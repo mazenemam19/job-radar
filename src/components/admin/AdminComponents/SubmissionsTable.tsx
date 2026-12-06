@@ -1,5 +1,4 @@
 "use client";
-// src/components/admin/AdminComponents/SubmissionsTable.tsx
 
 import { useState, useEffect, useCallback } from "react";
 import type { ATSSubmission } from "@/lib/types";

@@ -1,19 +1,8 @@
-// src/app/api/submit/route.ts
-// Public endpoint — no authentication required.
-// Inserts a row into ats_submissions with status='pending' for admin review.
-// Pure validation logic lives in lib/submit-route.ts.
-
 import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { dbErrorResponse } from "@/lib/api-errors";
 import { validateSubmitPost, countryFlag, type SubmitPostBody } from "@/lib/submit-route";
 
-// ---------------------------------------------------------------------------
-// Rate limiting — module-level, in-memory.
-// Not persistent across cold starts (serverless constraint — no Redis in this
-// stack). Provides real protection against burst submissions from a single IP
-// within a warm instance lifetime. Window: 5 submissions per 10 minutes.
-// ---------------------------------------------------------------------------
 const RATE_WINDOW_MS = 10 * 60 * 1000;
 const RATE_MAX = 5;
 const ipLog = new Map<string, number[]>();
@@ -53,7 +42,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: false, error: validation.error }, { status: 400 });
   }
 
-  // All required fields are guaranteed non-empty strings after validation.
   const companyName = body.company_name!.trim();
   const atsType = body.ats_type!;
   const slug = body.slug!.trim();

@@ -1,9 +1,7 @@
-// src/lib/__tests__/email-notification.test.ts
 import { describe, it, expect, vi } from "vitest";
 
 const sendMailMock = vi.fn().mockResolvedValue({ messageId: "test-123" });
 
-// Mock nodemailer before importing email module
 vi.mock("nodemailer", () => ({
   default: {
     createTransport: vi.fn(() => ({
@@ -50,7 +48,6 @@ describe("sendNewScanNotificationEmail", () => {
 
     const call = sendMailMock.mock.calls[0][0];
 
-    // Should not contain job-specific data
     expect(call.html).not.toContain("Senior Frontend Engineer");
     expect(call.html).not.toContain("total_score");
     expect(call.html).not.toContain("matched_skills");

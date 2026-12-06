@@ -1,6 +1,3 @@
-// src/lib/__tests__/compute-live-display-score.test.ts
-// Kept separate from scoring.test.ts (already over the file-size lint rule —
-// see docs/AUDIT_STATUS.md) instead of growing that file further.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { computeLiveDisplayScore, computeRecencyScore, scoreJob } from "../scoring";
 import type { RawJob, ResolvedSettings } from "../types";
@@ -116,7 +113,7 @@ describe("computeLiveDisplayScore", () => {
     const job = makeDisplayJob({
       date_unknown: true,
       fetched_at: new Date(NOW - 7 * 86_400_000).toISOString(),
-      posted_at: new Date(NOW).toISOString(), // would be "fresh" if wrongly used
+      posted_at: new Date(NOW).toISOString(),
     });
     const { recencyScore } = computeLiveDisplayScore(job);
     expect(recencyScore).toBe(computeRecencyScore(job.fetched_at));

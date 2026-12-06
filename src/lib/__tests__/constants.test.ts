@@ -1,4 +1,3 @@
-// src/lib/__tests__/constants.test.ts
 import { describe, it, expect } from "vitest";
 import { VALID_ATS, VALID_STATUSES, COUNTRY_MAP, COUNTRY_FLAGS } from "../constants";
 import type { ATSType, TrackerStatus } from "../types";

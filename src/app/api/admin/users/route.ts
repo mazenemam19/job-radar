@@ -1,6 +1,3 @@
-// src/app/api/admin/users/route.ts
-// Admin-only: list all users with their settings summary.
-
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdmin } from "@/lib/auth";

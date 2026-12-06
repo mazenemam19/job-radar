@@ -1,4 +1,3 @@
-// src/app/(protected)/OnboardingGuard.tsx
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
@@ -30,6 +29,5 @@ export default function OnboardingGuard({ profile, children }: OnboardingGuardPr
     }
   }, [profile, pathname, router]);
 
-  // While the check runs, render children (avoids flash)
   return <>{children}</>;
 }

@@ -1,5 +1,4 @@
 "use client";
-// src/components/admin/AdminComponents/UsersTable.tsx
 
 import { useState, useEffect } from "react";
 import type { AdminUserListItem } from "@/lib/types";

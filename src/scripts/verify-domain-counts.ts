@@ -1,23 +1,3 @@
-// src/scripts/verify-domain-counts.ts
-// Entry point: npx ts-node -r tsconfig-paths/register --project tsconfig.scripts.json src/scripts/verify-domain-counts.ts
-//
-// Round-trips a handful of increments through Supabase's
-// increment_domain_counts() RPC and confirms:
-//   1. A flush actually persists the count (basic round-trip).
-//   2. A second flush with nothing newly tracked does NOT change the value
-//      again (regression check for Finding D: domain_counts must never be
-//      double-counted by re-sending an already-flushed delta).
-//   3. The increment is additive on top of whatever's already there, not a
-//      blind overwrite (proves the atomic-increment fix actually works).
-//
-// Uses a sentinel host on the reserved `.invalid` TLD (RFC 2606) so this
-// never makes a real network request and never pollutes the real per-ATS
-// counts shown on the admin page. Cleans its own sentinel key back to its
-// starting value when done, pass or fail.
-//
-// NOTE: this script was referenced in the original PR #28 review brief but
-// was never committed to the repo — recreated here from that description.
-
 import { config } from "dotenv";
 import path from "path";
 

@@ -1,7 +1,4 @@
 "use client";
-// src/components/dashboard/JobScoreBreakdown.tsx
-// Expanded detail panel for a job card: per-component score bars plus the
-// Gemini reasoning string, when present.
 
 import ScoreBar from "./ScoreBar";
 import type { ScoredJob } from "@/lib/types";

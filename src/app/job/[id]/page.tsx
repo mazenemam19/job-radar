@@ -1,10 +1,4 @@
 "use client";
-// src/app/job/[id]/page.tsx
-// Job detail page. Rebuilt for v2 — the old version read from a file-storage
-// API route that no longer exists, used the pre-multi-tenant Job type, and
-// styled itself with CSS classes from the old (non-existent) stylesheet.
-// This version reads from the user's own cached scored jobs (same data their
-// dashboard shows) and matches the rest of the v2 dark-theme styling system.
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -113,7 +107,6 @@ export default function JobDetailPage() {
         ← Back
       </button>
 
-      {/* Header card */}
       <div
         className="mb-4 rounded-[10px] border border-[#1e1e30] bg-[#0d0d1a] px-7 py-6"
         style={{ borderLeft: `3px solid ${modeColor}` }}
@@ -138,12 +131,10 @@ export default function JobDetailPage() {
           </div>
         </div>
 
-        {/* Tags row */}
         <JobDetailBadges job={job} modeColor={modeColor} />
         <SearchProfileMatch job={job} />
         <JobEligibilityEvidence job={job} />
 
-        {/* Score breakdown */}
         <JobScoreBreakdown job={job} liveRecencyScore={liveRecencyScore} />
 
         <a
@@ -156,7 +147,6 @@ export default function JobDetailPage() {
         </a>
       </div>
 
-      {/* Description */}
       {cleanDescription && (
         <div
           className="rounded-[10px] border border-[#1e1e30] bg-[#0d0d1a] px-7 py-6 text-sm leading-relaxed text-slate-300"

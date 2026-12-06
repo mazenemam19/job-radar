@@ -1,10 +1,4 @@
 "use client";
-// src/components/settings/DeleteAccountSection.tsx
-//
-// "Danger zone" on the settings page — lets a user permanently delete their
-// own profile and everything linked to it (settings, salary reports, tracker
-// entries, cached jobs). Requires typing DELETE to confirm, since this is
-// irreversible.
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -21,7 +15,7 @@ export default function DeleteAccountSection() {
   const [error, setError] = useState<string | null>(null);
 
   function close() {
-    if (deleting) return; // don't allow closing mid-request
+    if (deleting) return;
     setOpen(false);
     setConfirmText("");
     setError(null);
@@ -41,8 +35,6 @@ export default function DeleteAccountSection() {
         return;
       }
 
-      // The account no longer exists server-side — clear the local session
-      // too, then send them back to the landing page.
       const supabase = createClient();
       await supabase.auth.signOut();
       router.push("/");

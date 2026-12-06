@@ -1,13 +1,3 @@
-// src/app/api/dashboard/route.ts
-// "Lazy C" model:
-//   GET → if cache is fresh, return cached jobs instantly.
-//         if stale → run user's Gemini filter + scoring → cache → return.
-//
-// The Gemini filter uses the user's own API key from user_profiles.gemini_api_key.
-// First load after a cron run takes 10-15s; all subsequent opens are instant.
-//
-// Rebuild logic lives in lib/dashboard-route.ts (pure, unit-testable).
-
 import { NextResponse } from "next/server";
 import { getUser, createServerClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -19,10 +9,9 @@ import { fetchFilteredRawJobs } from "@/lib/raw-jobs-query";
 import type { ScoredJob, PipelineLog } from "@/lib/types";
 import type { Json } from "@/lib/database.types";
 
-export const maxDuration = 60; // Vercel: allow up to 60s for Gemini filter
+export const maxDuration = 60;
 
 export async function GET(request: Request) {
-  // Reserve time for a cache write and response before the hosting limit.
   const requestDeadlineAt = Date.now() + 50_000;
   const user = await getUser();
   if (!user) {
@@ -30,23 +19,18 @@ export async function GET(request: Request) {
   }
 
   const db = await createServerClient();
-  // raw_jobs and app_config are global, not user-owned — RLS wasn't
-  // checked/granted for them, so they stay on the service-role client.
   const adminDb = createAdminClient();
 
-  // Update last_active_at (fire and forget)
   db.from("user_profiles")
     .update({ last_active_at: new Date().toISOString() })
     .eq("id", user.id)
     .then(() => {});
 
-  // Load user settings and profile (need API key)
   const [settings, { data: profile }] = await Promise.all([
     resolveUserSettings(user.id),
     db.from("user_profiles").select("gemini_api_key").eq("id", user.id).single(),
   ]);
 
-  // ── Cache check ──────────────────────────────────────────────
   const forceRebuild = new URL(request.url).searchParams.get("rebuild") === "1";
   const fresh = await isCacheFresh(user.id);
 
@@ -71,12 +55,6 @@ export async function GET(request: Request) {
     }
   }
 
-  // ── Fetch raw jobs for enabled pipelines, pre-filtered at the DB level ─
-  // Date, seniority, excluded-keywords, blacklisted-locations, and global-mode
-  // filtering now happen inside this call (see raw-jobs-query.ts and
-  // docs/plans/2026-07-11-db-level-job-filtering.md). Required-keywords and
-  // skill-match get a coarse superset here; buildFeed() below applies the
-  // exact precision recheck.
   let rawJobsResult;
   try {
     rawJobsResult = await fetchFilteredRawJobs(enabledModes(settings), settings);
@@ -84,7 +62,6 @@ export async function GET(request: Request) {
     return catchErrorResponse("dashboard:GET:fetchFilteredRawJobs", err);
   }
 
-  // ── Run pipeline (precision recheck → Gemini → score → merge) ───────
   const { finalJobs, pipelineLog } = await buildFeed(
     rawJobsResult.jobs,
     rawJobsResult.funnel,
@@ -95,7 +72,6 @@ export async function GET(request: Request) {
     requestDeadlineAt,
   );
 
-  // ── Write cache ──────────────────────────────────────────────
   const { data: appConfig } = await adminDb
     .from("app_config")
     .select("last_cron_at")
@@ -112,12 +88,6 @@ export async function GET(request: Request) {
     },
     { onConflict: "user_id" },
   );
-
-  // Note: Job alert emails are sent from the cron job (runner.ts) after
-  // the scrape completes, not from the dashboard route. This avoids the
-  // mismatch where email shows pre-Gemini jobs but the dashboard shows
-  // post-Gemini results. Users get a generic "scan complete" notification
-  // and open the dashboard to see their personalized results.
 
   return NextResponse.json({
     ok: true,

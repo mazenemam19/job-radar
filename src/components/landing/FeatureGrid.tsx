@@ -1,6 +1,3 @@
-// src/components/landing/FeatureGrid.tsx
-// Server Component — feature grid shown on the landing page
-
 const FEATURES = [
   {
     icon: "🧠",

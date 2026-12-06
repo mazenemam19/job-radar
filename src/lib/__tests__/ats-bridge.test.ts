@@ -1,7 +1,5 @@
-// src/lib/__tests__/ats-bridge.test.ts
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
-// Mock the ATS fetchers from the existing (read-only) ats-utils.ts
 vi.mock("@/lib/sources/ats-utils", () => ({
   fetchGreenhouse: vi.fn(),
   fetchLever: vi.fn(),
@@ -102,7 +100,6 @@ describe("fetchCompany", () => {
 
     const result = await fetchCompany(makeRow(), "global");
 
-    // Bridge passes through whatever the fetcher returns (HTML stripping happens in fetcher)
     expect(result.jobs[0].description).toBe(desc);
   });
 

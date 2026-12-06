@@ -1,14 +1,5 @@
-// src/lib/__tests__/settings.test.ts
-// Tests the settings merge logic: per-field user value wins over
-// defaults; null fields fall back to the signup snapshot (not live).
-
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { EMPTY_SEARCH_PROFILE, GERMANY_PILOT_SEARCH_PROFILE } from "../search-profile";
-
-// ── Mock Supabase clients ──────────────────────────────────────
-// getDefaultSettings() reads default_settings via the service-role client
-// (global config, not user-owned). getUserSettingsRow()/saveUserSettings()
-// read/write user_settings via the auth-aware client (RLS own-row policy).
 
 const mockAdminDb = {
   from: vi.fn(),
@@ -30,7 +21,6 @@ vi.mock("next/headers", () => ({
   cookies: () => ({ getAll: () => [], set: () => {} }),
 }));
 
-// Helper to create a mock Supabase query chain
 function mockQuery(returnData: unknown, returnError: unknown = null) {
   const chain = {
     select: vi.fn().mockReturnThis(),
@@ -41,8 +31,6 @@ function mockQuery(returnData: unknown, returnError: unknown = null) {
   };
   return chain;
 }
-
-// ── Test data ────────────────────────────────────────────────
 
 const DEFAULT_ROW = {
   id: 1,
@@ -67,26 +55,17 @@ const DEFAULT_ROW = {
   updated_at: "2025-01-01T00:00:00Z",
 };
 
-// ── Tests ────────────────────────────────────────────────────
-
 describe("resolveUserSettings", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
   it("never live-overrides a user's stored value with current defaults, even when other fields are null", async () => {
-    // Regression test: there used to be a `uses_defaults` flag that, when
-    // true, ignored the user's own row and read skills/prompt straight from
-    // default_settings on every request. That meant an admin editing
-    // default_settings silently changed what these users saw — effectively
-    // overwriting user-facing behavior without touching their stored data.
-    // resolveUserSettings must never do this: a non-null stored value always
-    // wins, full stop.
     const defaultQuery = mockQuery(DEFAULT_ROW);
     const userQuery = mockQuery({
       user_id: "u1",
-      expert_skills: ["Go", "Rust"], // user's own value, set at signup
-      secondary_skills: null, // genuinely unset — falls back
+      expert_skills: ["Go", "Rust"],
+      secondary_skills: null,
     });
 
     mockAdminDb.from.mockImplementation((table: string) =>
@@ -99,19 +78,17 @@ describe("resolveUserSettings", () => {
     const { resolveUserSettings } = await import("../settings");
     const result = await resolveUserSettings("u1");
 
-    // Stored value wins — defaults never override it.
     expect(result.expert_skills).toEqual(["Go", "Rust"]);
-    // Genuinely-unset field still falls back.
     expect(result.secondary_skills).toEqual(DEFAULT_ROW.secondary_skills);
   });
 
   it("uses user values when non-null", async () => {
     const userSettingsRow = {
       user_id: "u2",
-      expert_skills: ["Vue", "Svelte"], // overridden
-      secondary_skills: null, // inherit default
+      expert_skills: ["Vue", "Svelte"],
+      secondary_skills: null,
       bonus_skills: null,
-      job_age_days: 14, // overridden
+      job_age_days: 14,
       pipeline_local: null,
       pipeline_global: null,
       junior_keywords: null,
@@ -122,7 +99,7 @@ describe("resolveUserSettings", () => {
       gemini_filter_prompt: null,
       scoring_weights: null,
       score_denominator: null,
-      salary_reminder_enabled: false, // overridden — independent of email_alerts_enabled
+      salary_reminder_enabled: false,
     };
 
     const defaultQuery = mockQuery(DEFAULT_ROW);
@@ -138,18 +115,15 @@ describe("resolveUserSettings", () => {
     const { resolveUserSettings } = await import("../settings");
     const result = await resolveUserSettings("u2");
 
-    // User-overridden fields
     expect(result.expert_skills).toEqual(["Vue", "Svelte"]);
     expect(result.job_age_days).toBe(14);
     expect(result.seniority_levels).toEqual(DEFAULT_ROW.seniority_levels);
 
-    // Null user fields → inherit defaults
     expect(result.secondary_skills).toEqual(DEFAULT_ROW.secondary_skills);
     expect(result.pipeline_local).toBe(DEFAULT_ROW.pipeline_local);
     expect(result.gemini_filter_prompt).toBe(DEFAULT_ROW.gemini_filter_prompt);
 
-    // The two email toggles resolve independently of each other
-    expect(result.salary_reminder_enabled).toBe(false); // explicitly overridden
+    expect(result.salary_reminder_enabled).toBe(false);
   });
 
   it("does not turn negative sponsorship evidence into a hidden blacklist", async () => {
@@ -187,7 +161,6 @@ describe("resolveUserSettings", () => {
       seniority_levels: null,
       gemini_filter_prompt: null,
       score_denominator: null,
-      // Weights that don't sum to 1 (sum = 1.5)
       scoring_weights: { skill: 0.6, recency: 0.6, relocation: 0.3 },
     };
 
@@ -207,7 +180,6 @@ describe("resolveUserSettings", () => {
     const { skill, recency, relocation } = result.scoring_weights;
     const total = skill + recency + relocation;
 
-    // Normalised — must sum to exactly 1 (within floating point tolerance)
     expect(Math.abs(total - 1)).toBeLessThan(0.001);
   });
 
@@ -249,7 +221,6 @@ describe("resolveUserSettings", () => {
     const { resolveUserSettings } = await import("../settings");
     const result = await resolveUserSettings("u4");
 
-    // Should fall back to hardcoded FALLBACK_DEFAULTS
     expect(result.expert_skills).toContain("React");
     expect(result.score_denominator).toBe(18);
     expect(result.scoring_weights.skill).toBeCloseTo(0.6);

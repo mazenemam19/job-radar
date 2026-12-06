@@ -1,5 +1,4 @@
 "use client";
-// src/components/dashboard/DashboardClient.tsx
 
 import { useState } from "react";
 import JobCard from "./JobCard";
@@ -41,7 +40,6 @@ export default function DashboardClient() {
 
   return (
     <div className="px-8 py-7">
-      {/* Header */}
       <div className="mb-6 flex items-start justify-between">
         <div>
           <h1 className="m-0 mb-1 text-[22px] font-bold text-slate-200">Your Job Feed</h1>
@@ -74,7 +72,6 @@ export default function DashboardClient() {
         onChange={setFilter}
       />
 
-      {/* Job list */}
       {filtered.length === 0 ? (
         <div className="rounded-xl border border-dashed border-[#1e1e30] bg-[#0d0d1a] p-12 text-center">
           <div className="mb-3 text-3xl">🔍</div>
@@ -125,7 +122,6 @@ export default function DashboardClient() {
         </section>
       )}
 
-      {/* Modals */}
       <StrategyModal job={strategyJob} onClose={() => setStrategyJob(null)} />
       <TrackerModal
         job={trackerJob}

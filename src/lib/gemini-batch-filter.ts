@@ -1,37 +1,16 @@
-// src/lib/gemini-batch-filter.ts
-// Filters one batch of jobs (BATCH_SIZE at a time) through Gemini: builds the
-// prompt, calls the model-fallback loop, parses and validates the response,
-// and fails open (loudly) on any job that didn't get a real decision.
-// Split out of gemini.ts to keep that file focused on orchestration + the
-// public API, and under the project's line limit.
-
 import type { RawJob } from "./types";
 import { callWithModelFallback, GeminiQuotaExhaustedError } from "./gemini-model-fallback";
 
 export const BATCH_SIZE = 10;
 export const MAX_DESCRIPTION_CHARS = 2_000;
-// The initial model gets a meaningful amount of time for a multi-job prompt,
-// while callWithModelFallback keeps the rest of the dashboard budget for the
-// remaining models in its queue.
 export const MODEL_ATTEMPT_TIMEOUT_MS = 8_000;
 
-// Spacing between sequential batch calls. Firing dozens/hundreds of batches
-// back-to-back with zero pacing is what let a single cache rebuild burn
-// through a model's per-minute quota partway through (see gemini-review-cache.ts,
-// which reduces how many batches are needed in the first place -- the two
-// fixes compound).
 export const BATCH_DELAY_MS = 300;
 
 export function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-// Fixed, code-owned response-format contract. Deliberately NOT part of
-// gemini_filter_prompt (which is user-editable).
-// A stored, user-editable JSON contract is how this broke in the first place.
-// Index-based (not job.id) because asking a model to echo back long,
-// opaque composite ID strings character-for-character is fragile; a short
-// integer it can't mangle is not.
 const RESPONSE_FORMAT_INSTRUCTIONS = `Respond with ONLY a JSON array, no markdown, no preamble. Each element must be:
 { "idx": <number>, "pass": true/false, "reason": "<one short sentence>" }
 "idx" must exactly match the "idx" field given for that job below. Include a decision for every job listed — do not skip any.`;
@@ -46,13 +25,7 @@ export interface FilterResult {
   id: string;
   pass: boolean;
   reason: string | null;
-  // true only when Gemini returned a real, matched decision for this job's
-  // idx. false for both fail-open paths (missing idx in an otherwise-valid
-  // response, or total batch failure).
   reviewed: boolean;
-  // true only when the batch failed open specifically because every model
-  // was quota-exhausted (see GeminiQuotaExhaustedError). Optional because
-  // most FilterResult constructions never hit that path.
   quotaExhausted?: boolean;
 }
 
@@ -78,7 +51,6 @@ async function callGeminiWithinBudget(
 }
 
 function parseDecisions(text: string): GeminiDecision[] {
-  // Strip markdown fences if present
   const clean = text
     .replace(/```json/gi, "")
     .replace(/```/g, "")
@@ -93,9 +65,6 @@ function parseDecisions(text: string): GeminiDecision[] {
   }
 }
 
-// Turns Gemini's raw decisions into a resultMap, validating/deduping idx and
-// logging (loudly) any job that never got a matched decision. Split out of
-// filterBatch so the batch-level try/catch stays simple.
 function buildResultMap(
   jobs: RawJob[],
   decisions: GeminiDecision[],
@@ -134,8 +103,6 @@ function buildResultMap(
     });
   }
 
-  // Any job whose idx never appeared in a valid decision → fail open,
-  // but loudly (logged to console.error).
   const missing = jobs.filter((j) => !resultMap.has(j.id));
   if (missing.length > 0) {
     console.error(
@@ -147,8 +114,6 @@ function buildResultMap(
   return resultMap;
 }
 
-// If Gemini fails for the whole batch, every job passes through (fail-open),
-// tagged with why.
 function failOpenResultMap(jobs: RawJob[], err: unknown): Map<string, FilterResult> {
   console.error("[gemini] Batch filter failed:", err);
   const quotaExhausted = err instanceof GeminiQuotaExhaustedError;
@@ -182,9 +147,6 @@ export async function filterBatch(
     title: j.title,
     company: j.company,
     location: j.location,
-    // A dashboard rebuild has a hard 60-second request budget. The complete
-    // description remains stored and visible in Job Radar; Gemini receives a
-    // bounded excerpt so one broad age window cannot turn into a huge prompt.
     description: j.description.slice(0, MAX_DESCRIPTION_CHARS),
   }));
 
@@ -203,7 +165,6 @@ ${JSON.stringify(jobSummaries, null, 2)}`;
     resultMap = failOpenResultMap(jobs, err);
   }
 
-  // Any job not in Gemini's response → default to pass (fail-open)
   for (const j of jobs) {
     if (!resultMap.has(j.id)) {
       resultMap.set(j.id, { id: j.id, pass: true, reason: null, reviewed: false });

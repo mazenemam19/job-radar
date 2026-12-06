@@ -1,5 +1,3 @@
-// src/components/dashboard/DashboardLoadingState.tsx
-
 interface DashboardLoadingStateProps {
   rebuilding: boolean;
 }

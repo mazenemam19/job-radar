@@ -1,8 +1,3 @@
-// src/lib/__tests__/settings-form.test.ts
-// Covers the pure transforms behind SettingsForm: CSV parsing, hydrating
-// form state from a resolved settings object, and building the save payload
-// (including the relocation-weight validation guard).
-
 import { describe, it, expect } from "vitest";
 import {
   parseCsvList,

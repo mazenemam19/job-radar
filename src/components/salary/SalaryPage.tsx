@@ -1,5 +1,4 @@
 "use client";
-// src/components/salary/SalaryPage.tsx
 
 import { useState, useEffect, useCallback } from "react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
@@ -59,7 +58,6 @@ export default function SalaryPage() {
         </div>
       )}
 
-      {/* Submission form */}
       {showForm && (
         <SalarySubmissionForm
           onSubmitted={() => {
@@ -70,7 +68,6 @@ export default function SalaryPage() {
         />
       )}
 
-      {/* Filter */}
       <div className="mb-5 flex gap-2">
         {["", ...PIPELINES].map((p) => (
           <button
@@ -88,7 +85,6 @@ export default function SalaryPage() {
         ))}
       </div>
 
-      {/* Charts */}
       {loading ? (
         <div className="p-8 text-center text-[#64748b]">Loading salary data...</div>
       ) : aggregates.length === 0 ? (

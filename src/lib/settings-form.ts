@@ -1,7 +1,3 @@
-// src/lib/settings-form.ts
-// Pure logic backing SettingsForm — no React, no fetch. Every function here
-// is a plain transform so it can be unit tested without mounting a component.
-
 import type { ResolvedSettings, SettingsFormFields } from "@/lib/types";
 import { EMPTY_SEARCH_PROFILE } from "./search-profile";
 

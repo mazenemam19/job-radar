@@ -1,4 +1,3 @@
-// src/lib/__tests__/cron-fetch-jobs.test.ts
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 vi.mock("../ats-bridge", () => ({
@@ -78,10 +77,6 @@ describe("withConcurrencyLimit", () => {
   });
 
   it("never runs more than `limit` tasks concurrently", async () => {
-    // Regression test: a prior version called every task() synchronously
-    // before the limit check could stop it, so peak concurrency tracked
-    // total task count instead of `limit`. This asserts the actual peak,
-    // not just that results eventually come back.
     let current = 0;
     let peak = 0;
     const tasks = Array.from({ length: 266 }, () => async () => {
@@ -123,9 +118,6 @@ describe("taskBatchSize", () => {
 });
 
 describe("fetchAllCompanyJobs", () => {
-  // Deadline/cutoff far in the future — these tests aren't exercising the
-  // time budget or the hard cutoff, so nothing should ever be skipped or
-  // cut off early.
   const FAR_FUTURE_DEADLINE = Date.now() + 60_000;
   const FAR_FUTURE_CUTOFF = Date.now() + 120_000;
 
@@ -148,7 +140,7 @@ describe("fetchAllCompanyJobs", () => {
 
     const result = await fetchAllCompanyJobs(companies, FAR_FUTURE_DEADLINE, FAR_FUTURE_CUTOFF);
 
-    expect(fetchCompany).toHaveBeenCalledTimes(3); // a:local, a:global, b:local
+    expect(fetchCompany).toHaveBeenCalledTimes(3);
     expect(result.allJobs).toHaveLength(3);
     expect(result.errors).toHaveLength(0);
     expect(Object.keys(result.sourceHealth)).toHaveLength(3);
@@ -204,10 +196,6 @@ describe("fetchAllCompanyJobs", () => {
   });
 
   it("aggregates warnings separately from errors for an otherwise-successful fetch", async () => {
-    // Regression test for issue #52 part 2, priority 4 (Devsquad): a fetch
-    // that succeeds with a caveat (e.g. a few dead job-detail links) must
-    // not be reported as an error, but the caveat still needs to surface
-    // somewhere — this is that somewhere.
     const companies = [makeCompanyRow({ id: "a", name: "Devsquad", pipeline_global: true })];
 
     vi.mocked(fetchCompany).mockImplementation(async (row, mode) => ({
@@ -222,8 +210,8 @@ describe("fetchAllCompanyJobs", () => {
 
     const result = await fetchAllCompanyJobs(companies, FAR_FUTURE_DEADLINE, FAR_FUTURE_CUTOFF);
 
-    expect(result.errors).toHaveLength(0); // succeeded — must not read as a failure
-    expect(result.allJobs).toHaveLength(1); // and the jobs still made it through
+    expect(result.errors).toHaveLength(0);
+    expect(result.allJobs).toHaveLength(1);
     expect(result.warnings).toEqual([
       "Devsquad (global): 2/15 job detail fetches failed (dead/removed links) — used list description as fallback",
     ]);
@@ -238,20 +226,17 @@ describe("fetchAllCompanyJobs — time budget", () => {
   it("stops dispatching new fetches once the deadline has passed, recording the rest as skipped", async () => {
     vi.useFakeTimers();
     const start = Date.now();
-    vi.setSystemTime(start); // pin the fake clock's starting point explicitly
+    vi.setSystemTime(start);
 
-    // 5 companies, all under the 8-way concurrency limit, so every task
-    // reaches its deadline check in the same synchronous dispatch pass —
-    // this isolates the deadline check from the concurrency throttle.
     const deadline = start + 5000;
-    const hardCutoff = start + 60_000; // far beyond this test's ~6s of simulated time
+    const hardCutoff = start + 60_000;
     const companies = Array.from({ length: 5 }, (_, i) =>
       makeCompanyRow({ id: `c${i}`, name: `Company ${i}`, pipeline_local: true }),
     );
 
     let elapsed = 0;
     vi.mocked(fetchCompany).mockImplementation(async (row, mode) => {
-      elapsed += 3000; // each fetch "costs" 3s of wall-clock time
+      elapsed += 3000;
       vi.setSystemTime(Date.now() + 3000);
       return { company: row.name, mode, jobs: [makeRawJob(`${row.id}-${mode}`)], error: null };
     });
@@ -259,9 +244,6 @@ describe("fetchAllCompanyJobs — time budget", () => {
     try {
       const result = await fetchAllCompanyJobs(companies, deadline, hardCutoff);
 
-      // 2 real fetches fit inside the 5s budget (0s, 3s); the 3rd task
-      // starts at 6s, past the deadline, so it and everything after it
-      // is skipped without ever calling fetchCompany.
       expect(fetchCompany).toHaveBeenCalledTimes(2);
       expect(result.allJobs).toHaveLength(2);
       expect(elapsed).toBe(6000);
@@ -297,12 +279,6 @@ describe("fetchAllCompanyJobs — Workable gets its own concurrency pool", () =>
     vi.clearAllMocks();
   });
 
-  // Regression test for issue-52-504-recurrence-part5: a batch of Workable
-  // companies dispatching at once used to share the same global 8-slot pool
-  // as every other ATS type, so a pileup of slow/stuck Workable fetches
-  // could crowd out dispatch for unrelated companies until the fetch-phase
-  // deadline passed. Workable must now be capped at its own lane-sized pool,
-  // leaving the other pool's slots untouched.
   it("does not let a stalled batch of Workable fetches reduce dispatch for other ATS types", async () => {
     let workableCallCount = 0;
     let otherCallCount = 0;
@@ -311,9 +287,6 @@ describe("fetchAllCompanyJobs — Workable gets its own concurrency pool", () =>
     vi.mocked(fetchCompany).mockImplementation((row, mode) => {
       if (row.ats === "workable") {
         workableCallCount++;
-        // Never resolves on its own — simulates a Workable fetch stuck deep
-        // in its own lane/backoff loop. If these ever share a pool with the
-        // other ATS types, they'll eat slots those other fetches need.
         return new Promise((resolve) => {
           releaseWorkable.push(() => resolve({ company: row.name, mode, jobs: [], error: null }));
         });
@@ -322,9 +295,6 @@ describe("fetchAllCompanyJobs — Workable gets its own concurrency pool", () =>
       return Promise.resolve({ company: row.name, mode, jobs: [], error: null });
     });
 
-    // More Workable companies than WORKABLE_LANE_COUNT, and more other-ATS
-    // companies than would fit in the shared 8-slot pool if Workable were
-    // hogging most of it — this only stays green if the pools are separate.
     const companies = [
       ...Array.from({ length: 6 }, (_, i) =>
         makeCompanyRow({
@@ -345,20 +315,14 @@ describe("fetchAllCompanyJobs — Workable gets its own concurrency pool", () =>
     ];
 
     const deadline = Date.now() + 60_000;
-    const hardCutoff = Date.now() + 120_000; // real timer, unref'd — never actually waited on
+    const hardCutoff = Date.now() + 120_000;
     const pending = fetchAllCompanyJobs(companies, deadline, hardCutoff);
 
-    // Let dispatch actually happen without waiting on the stuck Workable
-    // promises, which never resolve on their own.
     await new Promise((r) => setTimeout(r, 10));
 
-    expect(workableCallCount).toBe(WORKABLE_LANE_COUNT); // capped at its own pool size
-    expect(otherCallCount).toBe(10); // every other-ATS task dispatched and finished regardless
+    expect(workableCallCount).toBe(WORKABLE_LANE_COUNT);
+    expect(otherCallCount).toBe(10);
 
-    // Drain the Workable pool wave-by-wave: releasing the current batch lets
-    // its workers pick up the next task, which pushes a fresh unresolved
-    // promise onto releaseWorkable — so a single one-shot release wouldn't
-    // reach every wave.
     while (releaseWorkable.length > 0) {
       releaseWorkable.splice(0, releaseWorkable.length).forEach((release) => release());
       await new Promise((r) => setTimeout(r, 0));

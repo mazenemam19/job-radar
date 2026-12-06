@@ -1,5 +1,3 @@
-// src/components/dashboard/DashboardErrorState.tsx
-
 interface DashboardErrorStateProps {
   error: string;
   onRetry: () => void;

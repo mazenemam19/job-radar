@@ -1,17 +1,6 @@
-// src/lib/__tests__/dashboard-route.test.ts
-// Covers buildFeed() and enabledModes() extracted from GET /api/dashboard
-// (audit row #18). Gemini is mocked; gate functions run from their real
-// implementations so the pipeline integration is exercised end-to-end.
-//
-// Date/location/job-type filtering stays in the DB query. The textual settings
-// gates run here on that bounded pool so a larger age window cannot cause a DB
-// statement timeout. This suite exercises the integration, while scoring.test
-// covers each individual gate's edge cases.
-
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { RawJob, ResolvedSettings } from "../types";
 
-// ── Mock Gemini (network call) ─────────────────────────────────
 vi.mock("../gemini", () => ({
   filterJobsWithGemini: vi.fn(),
 }));
@@ -21,13 +10,9 @@ const mockGemini = filterJobsWithGemini as ReturnType<typeof vi.fn>;
 
 import { buildFeed, enabledModes, shouldServeDashboardCache } from "../dashboard-route";
 
-// buildFeed just threads userId/db through to filterJobsWithGemini, which is
-// mocked above -- these never touch a real Supabase client in this file.
 const testUserId = "test-user-1";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const testDb = {} as any;
-
-// ── Fixtures ──────────────────────────────────────────────────
 
 function makeJob(overrides: Partial<RawJob> = {}): RawJob {
   return {
@@ -102,8 +87,6 @@ function makeDbFunnel(
   };
 }
 
-// ── enabledModes ──────────────────────────────────────────────
-
 describe("enabledModes", () => {
   it("returns both modes when both pipelines are enabled", () => {
     expect(enabledModes(makeSettings({ pipeline_local: true, pipeline_global: true }))).toEqual([
@@ -138,8 +121,6 @@ describe("shouldServeDashboardCache", () => {
     expect(shouldServeDashboardCache(false, false)).toBe(false);
   });
 });
-
-// ── buildFeed ─────────────────────────────────────────────────
 
 describe("buildFeed", () => {
   const settings = makeSettings();
@@ -182,9 +163,7 @@ describe("buildFeed", () => {
       testDb,
     );
 
-    // Gemini must not be called
     expect(mockGemini).not.toHaveBeenCalled();
-    // The job should still be scored and appear in the feed (gemini_pass = true, fail-open)
     expect(finalJobs.length).toBe(1);
     expect(finalJobs[0].gemini_reviewed).toBe(false);
   });
@@ -221,7 +200,6 @@ describe("buildFeed", () => {
 
   it("calls Gemini when an API key is supplied", async () => {
     const job = makeJob({ title: "Senior React Engineer" });
-    // Gemini marks the job as passing
     mockGemini.mockResolvedValue([
       {
         ...job,
@@ -284,9 +262,7 @@ describe("buildFeed", () => {
   });
 
   it("drops jobs with total_score ≤ 0 from the final feed", async () => {
-    // A job that is both very old (recency_score = 0) and has no skill matches
-    // (skill_match_score = 0) will have total_score = 0 and must be dropped.
-    const oldDate = new Date(Date.now() - 120 * 24 * 60 * 60 * 1000).toISOString(); // 120 days ago
+    const oldDate = new Date(Date.now() - 120 * 24 * 60 * 60 * 1000).toISOString();
     const staleZeroSkillJob = makeJob({
       title: "COBOL Programmer",
       description: "Needs COBOL experience only",
@@ -297,7 +273,7 @@ describe("buildFeed", () => {
     const settingsWideAge = makeSettings({
       job_age_days: 365,
       required_keywords: [],
-      expert_skills: ["React"], // no match against COBOL description
+      expert_skills: ["React"],
     });
     mockGemini.mockResolvedValue([
       {
@@ -318,12 +294,7 @@ describe("buildFeed", () => {
       testDb,
     );
 
-    // Both skill_match_score and recency_score are 0 → total_score = 0 → dropped
     expect(finalJobs).toHaveLength(0);
-    // The job DID pass Gemini -- it's the scoring stage that drops it. If these
-    // two numbers were still the same field (the old `after_gemini` bug), this
-    // job's rejection would get silently attributed to "failed your Gemini
-    // filter" when it never did.
     expect(pipelineLog.after_gemini_filter).toBe(1);
     expect(pipelineLog.after_scoring).toBe(0);
   });
@@ -353,8 +324,6 @@ describe("buildFeed", () => {
       testDb,
     );
 
-    // skill_match_score = 0 but recency_score is high (job is from today)
-    // → total_score > 0 → job survives
     expect(finalJobs).toHaveLength(1);
     expect(finalJobs[0].recency_score).toBeGreaterThan(0);
     expect(finalJobs[0].total_score).toBeGreaterThan(0);
@@ -395,11 +364,6 @@ describe("buildFeed", () => {
   });
 });
 
-// These two are a separate top-level suite (rather than nested inside
-// "buildFeed") because they test buildFeed's new contract specifically
-// (pre-filtered input + explicit funnel counts), not the pipeline stages
-// buildFeed still owns end-to-end -- and to keep the "buildFeed" describe's
-// arrow function under the project's max-lines-per-function lint limit.
 describe("buildFeed - DB-prefiltered input contract", () => {
   const settings = makeSettings();
 
@@ -408,8 +372,6 @@ describe("buildFeed - DB-prefiltered input contract", () => {
   });
 
   it("passes total_fetched/after_date_filter through from dbFunnelCounts unchanged, not derived from the array", async () => {
-    // Deliberately different from rawJobs.length (1) -- proves buildFeed no
-    // longer computes these itself, since it never sees the unfiltered pool.
     const job = makeJob({ title: "Senior React Engineer" });
     mockGemini.mockResolvedValue([
       {
@@ -462,21 +424,13 @@ describe("buildFeed - DB-prefiltered input contract", () => {
   });
 
   it("rejects a job that arrives from the DB pool but fails exact keyword matching", async () => {
-    // "react" appears exactly once, within the first 600 characters (the
-    // boilerplate window hasMeaningfulKeywordMatch ignores unless a second
-    // distinct keyword also matches, or a match lands past the window). A
-    // coarse "does react appear anywhere" SQL prefilter would pass this job
-    // through; buildFeed's exact recheck must still reject it.
     const longDescription = "React " + "filler ".repeat(100);
     const job = makeJob({
-      title: "Senior Frontend Engineer", // no "react" here, keeps the match count at exactly one
+      title: "Senior Frontend Engineer",
       description: longDescription,
     });
     const settingsWithRequired = makeSettings({
       required_keywords: ["react"],
-      // "filler" recurs throughout the string, including past the 600-char
-      // window, so skill-match passes easily -- isolating the rejection to
-      // the required-keywords precision check specifically.
       expert_skills: ["filler"],
       secondary_skills: [],
     });

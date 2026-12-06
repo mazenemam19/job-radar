@@ -1,6 +1,3 @@
-// src/lib/auth.ts
-// Shared auth helpers for API route handlers.
-
 import { getUser } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { User } from "@supabase/supabase-js";

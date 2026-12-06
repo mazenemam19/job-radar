@@ -1,5 +1,3 @@
-// src/lib/sources/ats/breezy.ts
-// Split out of ats-utils.ts (see AUDIT_STATUS.md row #2) — no behavior change.
 import type { ATSConfig, FetcherResult, BreezyJob } from "@/types";
 import type { JobMode } from "@/lib/types";
 import { safeFetchJson } from "./http";

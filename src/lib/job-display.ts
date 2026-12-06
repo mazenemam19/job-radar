@@ -1,7 +1,3 @@
-// src/lib/job-display.ts
-// Human-readable date labels for job listings. Shared between the dashboard
-// job card and the job detail page so the two never drift out of sync.
-
 import { normalizePostingLocation } from "./job-normalization";
 import type { RawJob } from "./types";
 

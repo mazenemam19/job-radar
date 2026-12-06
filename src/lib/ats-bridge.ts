@@ -1,12 +1,3 @@
-// src/lib/ats-bridge.ts
-// Bridges DB-sourced company rows (from public.ats_companies) to the existing
-// ATS fetcher functions, re-exported from src/lib/sources/ats-utils.ts (the
-// implementation now lives in src/lib/sources/ats/ — see AUDIT_STATUS.md row #2).
-//
-// IMPORTANT: We IMPORT the fetchers but NEVER change their behavior here.
-// The fetchers expect a company config object that matches what ALL_COMPANIES
-// currently provides. This file performs the structural translation.
-
 import {
   fetchGreenhouse,
   fetchLever,
@@ -24,7 +15,6 @@ import type { Job } from "@/types";
 
 import type { ATSConfig, FetcherResult } from "@/types";
 
-// All fetchers share this signature; dispatch is a lookup, not a branch per ATS.
 type Fetcher = (config: ATSConfig, mode: JobMode, signal?: AbortSignal) => Promise<FetcherResult>;
 
 const FETCHERS: Record<ATSConfig["ats"], Fetcher> = {
@@ -39,11 +29,6 @@ const FETCHERS: Record<ATSConfig["ats"], Fetcher> = {
 };
 
 function canonicalPostingId(ats: string, sourceId: string, url: string): string {
-  // Fetchers historically prefixed their provider job IDs with the pipeline
-  // name (for example `local_gh_acme_42` and `global_gh_acme_42`). The
-  // provider ID is the durable identity; URLs are only a fallback. In
-  // particular, some boards put that ID in a query parameter, so stripping
-  // every query parameter would incorrectly collapse different postings.
   let identity = sourceId.trim().replace(/^(?:local|global|visa)_/, "") || url.trim();
   try {
     const parsed = new URL(identity);
@@ -102,7 +87,6 @@ export async function fetchCompany(
   const fetchedMs = Date.parse(fetchedAt);
 
   try {
-    // All fetchers compute visa_sponsorship from content internally.
     const fetcher = FETCHERS[row.ats];
     if (!fetcher) throw new Error(`Unknown ATS type: ${row.ats}`);
 
@@ -111,7 +95,6 @@ export async function fetchCompany(
     const fetchError: string | null = result.error ?? null;
     const fetchWarnings = result.warnings;
 
-    // Normalise and detect date_unknown (fallback date)
     const jobs: RawJob[] = rawJobs.map((j) => {
       const postedAt = (j.postedAt ?? fetchedAt) as string;
       const postedMs = Date.parse(postedAt);

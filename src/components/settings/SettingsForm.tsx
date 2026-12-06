@@ -1,5 +1,4 @@
 "use client";
-// src/components/settings/SettingsForm.tsx
 
 import type { SeniorityLevel } from "@/lib/types";
 import { useSettingsForm } from "@/hooks/useSettingsForm";

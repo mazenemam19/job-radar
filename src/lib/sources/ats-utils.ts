@@ -1,12 +1,3 @@
-// src/lib/sources/ats-utils.ts
-// Barrel re-export. The implementation lives in src/lib/sources/ats/ — split
-// out of this single 962-line file per AUDIT_STATUS.md row #2 (815 lines,
-// complexity 16 → per-fetcher files, each under the max-lines/complexity
-// limits in .eslintrc.json). This file exists only so every existing
-// `from "@/lib/sources/ats-utils"` import keeps working unchanged; the
-// public API (every exported name below) is identical to before the split.
-//
-// Do not add new code here — add it to the relevant file under ./ats/.
 export {
   resetWorkableUsed,
   setWorkableBudgetConfig,

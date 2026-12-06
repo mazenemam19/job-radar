@@ -1,7 +1,4 @@
 "use client";
-// src/components/admin/AdminComponents/CompaniesTable.tsx
-// Thin render layer — all state and fetch logic lives in hooks/useCompaniesTable.ts;
-// filtering and form helpers live in lib/companies-table.ts.
 
 import { VALID_ATS } from "@/lib/constants";
 import {

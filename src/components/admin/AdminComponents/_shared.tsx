@@ -1,7 +1,4 @@
 "use client";
-// src/components/admin/AdminComponents/_shared.tsx
-// Style constants and tiny presentational components shared across the admin
-// panel files in this folder. Not exported from index.ts — internal only.
 
 export const INPUT_CLASS =
   "w-full rounded-lg border border-[#1e1e30] bg-[#0a0a18] px-3 py-2 text-[13px] text-[#e2e8f0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366f1]";

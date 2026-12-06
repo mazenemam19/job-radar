@@ -1,44 +1,11 @@
-// src/lib/sources/ats/http.ts
-// Split out of ats-utils.ts (see AUDIT_STATUS.md row #2) — no behavior change.
 import { trackDomainRequest } from "./run-state";
 
-// Per-host lane pool. Greenhouse, Lever, Ashby, SmartRecruiters,
-// Breezy, and Teamtailor each serve every company from a single shared host
-// (e.g. boards-api.greenhouse.io), but the runner's concurrency limit (8) has
-// no host awareness — 8 companies on the same ATS can fire simultaneously
-// with zero stagger, which is exactly the pattern that trips a shared API's
-// rate limiter. HOST_LANE_COUNT independent lanes per host cap concurrency
-// instead of eliminating it — mirrors workable.ts's WORKABLE_LANE_COUNT
-// pattern exactly, for the same reason: a single fully-serial chain (the
-// previous version of this function) scales wall-clock time linearly with
-// total request count on that host across every company in the run, which
-// is what caused the Workable 504 regression and was silently present here
-// too, just never exercised hard enough to notice — see
-// docs/solutions/bugs/issue-52-504-recurrence-part3.md.
 export const HOST_LANE_COUNT = 2;
 const hostLanes = new Map<string, Promise<unknown>[]>();
 const hostNextLane = new Map<string, number>();
 const HOST_STAGGER_MS = [200, 400, 600];
-// Some hosts need a third attempt to clear their limiter, so the retry
-// budget allows one more than the common case requires. The backoff cap is
-// wide enough to honor a Retry-After value up to 30s in full — a capped
-// wait shorter than the requested delay means retrying before the host
-// says it's ready, which defeats the point of reading the header at all.
-// This queue is per-run only; a host that stays hostile for an entire run's
-// retry budget needs cross-run cooldown tracking (see workable.ts's
-// isWorkableBlocked/markWorkable429 for the pattern), not a bigger budget.
 const MAX_429_RETRIES = 3;
 const RETRY_BACKOFF_CAP_MS = 30_000;
-// Hard ceiling on total wall-clock time a single safeFetch call — across
-// every attempt, queue wait, and backoff combined — is allowed to spend.
-// Without this, one slow or persistently-429ing host can hold a lane for
-// close to the full theoretical worst case (4 attempts x 45s timeout + 3 x
-// 30s backoff ~= 270s) — and because a lane is a serial chain, every other
-// request queued behind it in that lane waits for the whole thing,
-// regardless of any deadline the caller checks before dispatch. This cap is
-// independent of, and in addition to, the cron's own dispatch-time deadline
-// (see fetch-jobs.ts) — that one stops new work from starting; this one
-// stops work already in flight from running away.
 const MAX_TOTAL_FETCH_MS = 90_000;
 
 function queueByHost<T>(host: string, fn: () => Promise<T>): Promise<T> {
@@ -155,7 +122,7 @@ export async function safeFetch(
     }
     if (!(await waitFor(cappedBackoff, signal))) return null;
   }
-  return null; // unreachable — loop always returns
+  return null;
 }
 
 /**
@@ -179,11 +146,6 @@ export async function parseJsonBody<T>(
 
   const contentType = res.headers.get("content-type") ?? "";
   const text = await res.text();
-  // Match the base type exactly, or any "+json" structured syntax suffix
-  // (RFC 6839) — e.g. Teamtailor's public jobs.json now serves
-  // "application/feed+json" for JSON Feed (jsonfeed.org) responses, which
-  // `.includes("application/json")` used to reject outright even though
-  // the body parses as valid JSON.
   const mimeType = contentType.split(";")[0].trim().toLowerCase();
   const isJson = mimeType === "application/json" || mimeType.endsWith("+json");
   if (!isJson) {

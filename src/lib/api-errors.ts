@@ -1,6 +1,3 @@
-// src/lib/api-errors.ts
-// Shared error-response helpers for API route handlers.
-
 import { NextResponse } from "next/server";
 
 type ApiErrorBody = {

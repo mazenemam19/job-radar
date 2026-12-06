@@ -1,5 +1,4 @@
 "use client";
-// src/components/admin/AdminComponents/DefaultsForm.tsx
 
 import { INPUT_CLASS, Section2 } from "./_shared";
 import { useDefaultsForm } from "@/hooks/useDefaultsForm";

@@ -1,12 +1,6 @@
-// src/lib/__tests__/tracker-route.test.ts
-// Unit tests for lib/tracker-route.ts and PATCH/DELETE /api/tracker/[id]
-// (audit row #22).
-
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { NextRequest } from "next/server";
 import { buildTrackerPatch } from "../tracker-route";
-
-// ── lib/tracker-route.ts — pure helpers ────────────────────────
 
 describe("buildTrackerPatch", () => {
   const now = "2026-07-04T12:00:00.000Z";
@@ -47,8 +41,6 @@ describe("buildTrackerPatch", () => {
     expect(patch2.applied_at).toBeNull();
   });
 });
-
-// ── PATCH /api/tracker/[id] — route handler ────────────────────
 
 const mockServerDb = { from: vi.fn() };
 

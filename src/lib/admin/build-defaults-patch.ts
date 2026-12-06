@@ -1,8 +1,3 @@
-// src/lib/admin/build-defaults-patch.ts
-// Pure patch-builder for PUT /api/admin/defaults. Kept separate from the
-// route handler so it's unit-testable without mocking Next's request/response
-// or Supabase.
-
 import type { Database } from "@/lib/database.types";
 
 type DefaultsPatch = Database["public"]["Tables"]["default_settings"]["Update"];

@@ -105,9 +105,6 @@ function workArrangement(value: unknown): EgytechSeedRow["work_arrangement"] {
 }
 
 function sourceRecordKey(record: UnknownRecord): string {
-  // The upstream API intentionally does not expose an identifier. Hash only
-  // documented, non-identifying response fields so reruns stay deterministic
-  // even if the API changes response ordering or adds unrelated fields.
   const identity = {
     Timestamp: record.Timestamp,
     Title: record.Title,
@@ -132,8 +129,6 @@ export function mapEgytechParticipants(records: unknown[]): EgytechSeedResult {
       continue;
     }
 
-    // The API's non-EGP/hybrid records do not include the original currency.
-    // Never infer one from the EGP-named field or convert it incorrectly.
     if (candidate.IsEgp !== "EGP") {
       skipped.nonEgpOrHybrid++;
       continue;
@@ -155,8 +150,6 @@ export function mapEgytechParticipants(records: unknown[]): EgytechSeedResult {
       role_title: roleTitle,
       years_experience: Math.floor(years),
       years_experience_exact: years,
-      // salary_egp is a legacy integer column. Keep its compatibility value
-      // deterministic, while original_amount remains the exact source amount.
       salary_egp: Math.round(amount),
       salary_usd: null,
       currency: "EGP",

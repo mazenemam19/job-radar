@@ -1,7 +1,3 @@
-// Removes stale, untracked raw postings after each successful cron scrape.
-// A tracker snapshot is the user's durable record, so those job IDs are never
-// eligible for deletion here.
-
 import type { createAdminClient } from "../supabase/admin";
 
 export const RAW_JOB_RETENTION_DAYS = 90;
@@ -33,7 +29,6 @@ export async function pruneStaleUntrackedRawJobs(
   const cutoff = rawJobRetentionCutoff(now);
 
   // @ts-expect-error -- added by tracked SQL migration; regenerate DB types
-  // after applying supabase/migrations/20261107700000_prune_stale_raw_jobs.sql.
   const { data, error } = await db.rpc("jr_prune_stale_untracked_raw_jobs", {
     p_cutoff: cutoff,
   });

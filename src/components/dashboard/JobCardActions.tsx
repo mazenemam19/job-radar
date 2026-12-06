@@ -1,7 +1,4 @@
 "use client";
-// src/components/dashboard/JobCardActions.tsx
-// Action button row for a job card: details toggle, optional strategy/track
-// buttons, and the apply link.
 
 import type { ScoredJob } from "@/lib/types";
 

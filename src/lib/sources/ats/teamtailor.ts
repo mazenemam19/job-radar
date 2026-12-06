@@ -1,4 +1,3 @@
-// Reads Teamtailor's supported public job-feed formats.
 import type { ATSConfig, FetcherResult, Job, TeamtailorFeedItem, TeamtailorJob } from "@/types";
 import type { JobMode } from "@/lib/types";
 import { safeFetchJson } from "./http";
@@ -41,13 +40,6 @@ export async function fetchTeamtailor(
       ok: false,
     };
 
-  // safeFetchJson only confirms the body parsed as JSON — it doesn't confirm
-  // the shape. Teamtailor's public jobs.json serves one of two shapes
-  // depending on the company: the legacy JSON:API-style `data[]` (below), or
-  // JSON Feed's `items[]` (jsonfeed.org — confirmed live: Full Fabric).
-  // Yodo1's board (issue-52-429-404-followup-part3.md) returned valid JSON
-  // with neither array, which crashed the old `data.length` on `undefined` —
-  // guard both shapes explicitly instead of trusting either.
   if (Array.isArray(result.data.data)) {
     const jobs = result.data.data;
     const processed = processJobs(

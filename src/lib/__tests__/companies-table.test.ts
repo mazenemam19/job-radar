@@ -1,7 +1,3 @@
-// src/lib/__tests__/companies-table.test.ts
-// Covers the pure transforms extracted from CompaniesTable into
-// lib/companies-table.ts (audit row #21): filterCompanies and formFromRow.
-
 import { describe, it, expect } from "vitest";
 import {
   filterCompanies,
@@ -30,8 +26,6 @@ function makeCompany(overrides: Partial<ATSCompanyRow> = {}): ATSCompanyRow {
     ...overrides,
   };
 }
-
-// ── filterCompanies ───────────────────────────────────────────
 
 describe("filterCompanies", () => {
   const companies = [
@@ -67,9 +61,7 @@ describe("filterCompanies", () => {
   });
 
   it("returns all companies when search matches all (e.g. partial letter in every name)", () => {
-    // 'a' appears in Acme, Gamma — not Beta, but 'a' is in 'ashby' for company 3
-    // Let's use a letter that matches all three differently
-    const result = filterCompanies(companies, "e"); // Acme, Beta, greenhouse, lever
+    const result = filterCompanies(companies, "e");
     expect(result.length).toBeGreaterThan(1);
   });
 });
@@ -87,8 +79,6 @@ describe("formatCompanyCountry", () => {
     );
   });
 });
-
-// ── formFromRow ───────────────────────────────────────────────
 
 describe("formFromRow", () => {
   it("copies all editable fields from the row", () => {
@@ -130,8 +120,6 @@ describe("formFromRow", () => {
   });
 });
 
-// ── EMPTY_FORM ────────────────────────────────────────────────
-
 describe("EMPTY_FORM", () => {
   it("has the expected default shape", () => {
     expect(EMPTY_FORM.name).toBe("");
@@ -142,17 +130,12 @@ describe("EMPTY_FORM", () => {
     expect(EMPTY_FORM.is_featured).toBe(false);
   });
 
-  // EMPTY_FORM itself is exactly the state missingPipeline flags — this is
-  // the shape a brand-new "Add company" form starts in before either
-  // pipeline checkbox is touched (see issue-52 act 7).
   it("is itself a missingPipeline state", () => {
     expect(
       missingPipeline(EMPTY_FORM.is_active, EMPTY_FORM.pipeline_local, EMPTY_FORM.pipeline_global),
     ).toBe(true);
   });
 });
-
-// ── missingPipeline ───────────────────────────────────────────
 
 describe("missingPipeline", () => {
   it("is true for an active company with neither pipeline enabled", () => {

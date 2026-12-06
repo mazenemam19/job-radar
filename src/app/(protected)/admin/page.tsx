@@ -1,4 +1,3 @@
-// src/app/admin/page.tsx
 import { createAdminClient } from "@/lib/supabase/admin";
 import { CronRunPanel } from "@/components/admin/AdminComponents";
 import Link from "next/link";
@@ -60,7 +59,6 @@ export default async function AdminIndexPage() {
     <div className="p-8">
       <h1 className="m-0 mb-7 text-[22px] font-bold text-slate-200">Admin Dashboard</h1>
 
-      {/* Stats grid */}
       <div className="mb-8 grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-4">
         {stats.map((s) => (
           <StatCard key={s.label} {...s} />
@@ -69,7 +67,6 @@ export default async function AdminIndexPage() {
 
       <CronRunPanel lastRun={lastCron} />
 
-      {/* Workable rate-limit status */}
       <div className="mb-7 rounded-xl border border-[#1e1e30] bg-[#0d0d1a] p-5">
         <h2 className="m-0 mb-3 text-sm text-slate-400">Workable rate-limit status</h2>
         {workableBudget && (
@@ -103,7 +100,6 @@ export default async function AdminIndexPage() {
         )}
       </div>
 
-      {/* Domain request counts */}
       {appConfig?.domain_counts && Object.keys(appConfig.domain_counts as object).length > 0 && (
         <div className="mb-7 rounded-xl border border-[#1e1e30] bg-[#0d0d1a] p-5">
           <h2 className="m-0 mb-3 text-sm text-slate-400">Domain request counts (rate limiting)</h2>
@@ -128,7 +124,6 @@ export default async function AdminIndexPage() {
         </div>
       )}
 
-      {/* Quick links */}
       <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-3">
         {[
           {

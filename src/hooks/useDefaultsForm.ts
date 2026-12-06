@@ -1,11 +1,4 @@
 "use client";
-// src/hooks/useDefaultsForm.ts
-//
-// Owns the admin defaults form's state: fetches the current defaults on
-// mount, tracks edits as a single fields object, and saves. All CSV
-// parsing, hydration, and payload-building logic lives in
-// lib/defaults-form.ts so it can be unit tested without React — this hook
-// is just the wiring.
 
 import { useEffect, useState } from "react";
 import type { DefaultSettings } from "@/lib/types";

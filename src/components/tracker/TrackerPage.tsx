@@ -1,5 +1,4 @@
 "use client";
-// src/components/tracker/TrackerPage.tsx
 
 import { useState, useEffect } from "react";
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from "recharts";
@@ -56,7 +55,6 @@ export default function TrackerPage() {
     setEntries((prev) => prev.filter((e) => e.id !== id));
   }
 
-  // Build pie chart data
   const statusCounts = entries.reduce(
     (acc, e) => ({ ...acc, [e.status]: (acc[e.status] ?? 0) + 1 }),
     {} as Record<string, number>,
@@ -81,7 +79,6 @@ export default function TrackerPage() {
         <EmptyState />
       ) : (
         <>
-          {/* Pie chart */}
           {entries.length >= 2 && (
             <div className="mb-7 rounded-xl border border-[#1e1e30] bg-[#0d0d1a] p-5">
               <h2 className="m-0 mb-4 text-sm font-semibold text-slate-400">Status breakdown</h2>
@@ -111,7 +108,6 @@ export default function TrackerPage() {
             </div>
           )}
 
-          {/* Entries list */}
           <div className="grid gap-2.5">
             {entries.map((entry) => (
               <TrackerCard
@@ -163,7 +159,6 @@ function TrackerCard({
       </div>
 
       <div className="flex flex-col items-end gap-2">
-        {/* Status dropdown */}
         <select
           value={entry.status}
           onChange={(e) => onStatusChange(e.target.value as TrackerStatus)}

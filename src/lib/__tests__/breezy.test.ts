@@ -1,9 +1,3 @@
-// src/lib/__tests__/breezy.test.ts
-// Regression guard for the Artefactual Systems Inc. incident (issue #52):
-// a Cloudflare/WAF challenge page served with HTTP 200 used to crash
-// fetchBreezy's `res.json()` call with a misleading "Parse Error". Since the
-// migration to safeFetchJson, this must come back as a normal per-company
-// error instead of a thrown exception.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import type { ATSConfig } from "@/types";
 

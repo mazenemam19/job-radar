@@ -1,5 +1,3 @@
-// src/app/api/admin/companies/route.ts
-
 import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdmin } from "@/lib/auth";
@@ -40,10 +38,6 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  // A company with neither pipeline enabled gets zero fetch tasks queued in
-  // fetchAllCompanyJobs (see cron/fetch-jobs.ts's dispatch loop) — not
-  // skipped, not errored, just never dispatched or logged at all.
-  // is_active alone doesn't catch this, so it has to be rejected here.
   if (
     missingPipeline(
       body.is_active !== false,

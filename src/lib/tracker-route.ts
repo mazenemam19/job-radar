@@ -1,7 +1,3 @@
-// src/lib/tracker-route.ts
-// Pure utility for PATCH /api/tracker/[id].
-// Decoupled from Next.js and Supabase for direct unit testing.
-
 import { VALID_STATUSES } from "@/lib/constants";
 import type { TrackerStatus } from "@/lib/types";
 import type { Database } from "@/lib/database.types";

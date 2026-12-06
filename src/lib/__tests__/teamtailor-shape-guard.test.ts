@@ -1,13 +1,3 @@
-// src/lib/__tests__/teamtailor-shape-guard.test.ts
-//
-// Yodo1's Teamtailor board (issue-52-429-404-followup-part3.md) returned
-// HTTP 200, content-type application/json, and a body that parsed fine but
-// had no `data` array — the old code did `const { data } = await res.json()`
-// then `data.length`, which crashed with `TypeError: Cannot read properties
-// of undefined (reading 'length')`. safeFetchJson's content-type/parse check
-// doesn't catch this on its own, since the body IS valid JSON — this guards
-// the shape explicitly. This test fails if that guard is ever removed or
-// loosened.
 import { describe, it, expect, vi, afterEach } from "vitest";
 import type { ATSConfig } from "@/types";
 

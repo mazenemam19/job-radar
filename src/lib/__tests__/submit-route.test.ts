@@ -1,11 +1,5 @@
-// src/lib/__tests__/submit-route.test.ts
-// Covers lib/submit-route.ts helpers (validateSubmitPost, countryFlag) and
-// the POST /api/submit handler (audit row #20).
-
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { NextRequest } from "next/server";
-
-// ── lib/submit-route.ts — pure helpers ────────────────────────
 
 import { validateSubmitPost, countryFlag } from "../submit-route";
 import { VALID_ATS } from "../constants";
@@ -86,7 +80,6 @@ describe("validateSubmitPost", () => {
 
 describe("countryFlag", () => {
   it("returns the flag for a known country code", () => {
-    // EG is in COUNTRY_FLAGS
     expect(countryFlag("EG")).not.toBe("🌍");
     expect(countryFlag("EG")).toMatch(/\p{Emoji}/u);
   });
@@ -99,8 +92,6 @@ describe("countryFlag", () => {
     expect(countryFlag("ZZ")).toBe("🌍");
   });
 });
-
-// ── POST /api/submit — route handler ──────────────────────────
 
 const mockAdminDb = { from: vi.fn() };
 

@@ -1,11 +1,4 @@
 "use client";
-// src/components/ui/ModalShell.tsx
-//
-// Shared chrome for modal dialogs (TrackerModal, StrategyModal): overlay,
-// panel, header row with title/subtitle/close button, and the focus-trap /
-// Escape / focus-return behavior from useDialogA11y. Centralizes the
-// role="dialog" / aria-modal / aria-labelledby wiring so it's correct in one
-// place instead of two.
 
 import type { ReactNode } from "react";
 import { useDialogA11y } from "@/hooks/useDialogA11y";
@@ -28,7 +21,6 @@ export default function ModalShell({
   children,
   panelClassName,
 }: Props) {
-  // ModalShell only ever mounts while its modal is open, so isOpen is always true here.
   const dialogRef = useDialogA11y(true, onClose);
 
   return (

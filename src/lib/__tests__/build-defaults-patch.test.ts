@@ -1,4 +1,3 @@
-// src/lib/__tests__/build-defaults-patch.test.ts
 import { describe, it, expect } from "vitest";
 import { buildDefaultsPatch } from "../admin/build-defaults-patch";
 

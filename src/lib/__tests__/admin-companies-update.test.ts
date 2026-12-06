@@ -1,9 +1,3 @@
-// src/lib/__tests__/admin-companies-update.test.ts
-// Covers PUT /api/admin/companies/[id], in particular the merge-aware
-// pipeline-required check: a partial patch (e.g. just { is_active: true })
-// has to be validated against the row it would produce, not just the fields
-// present in the request body.
-
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { NextRequest } from "next/server";
 
@@ -64,8 +58,6 @@ describe("PUT /api/admin/companies/[id]", () => {
     const { getUser } = await import("../supabase/server");
     (getUser as ReturnType<typeof vi.fn>).mockResolvedValue({ id: "admin-user" });
 
-    // Current row already has both pipelines off (e.g. was created dead);
-    // this patch only re-activates it without touching either pipeline.
     const currentRowQuery = mockQuery({
       pipeline_local: false,
       pipeline_global: false,
@@ -73,8 +65,8 @@ describe("PUT /api/admin/companies/[id]", () => {
     });
     mockAdminDb.from = vi
       .fn()
-      .mockReturnValueOnce(mockQuery({ role: "admin" })) // requireAdmin
-      .mockReturnValueOnce(currentRowQuery); // fetch current row
+      .mockReturnValueOnce(mockQuery({ role: "admin" }))
+      .mockReturnValueOnce(currentRowQuery);
 
     const res = await callPut({ is_active: true });
     expect(res.status).toBe(400);

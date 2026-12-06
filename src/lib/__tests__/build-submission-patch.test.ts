@@ -1,4 +1,3 @@
-// src/lib/__tests__/build-submission-patch.test.ts
 import { describe, it, expect } from "vitest";
 import { buildSubmissionPatch } from "../admin/build-submission-patch";
 

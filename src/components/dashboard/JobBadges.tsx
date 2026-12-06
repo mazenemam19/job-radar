@@ -1,7 +1,4 @@
 "use client";
-// src/components/dashboard/JobBadges.tsx
-// Tag row for a job card: mode, visa sponsorship, seniority, AI-review
-// status, and matched/bonus skill chips.
 
 import { getDisplaySeniorityBadge } from "@/lib/scoring";
 import { MODE_LABELS } from "@/lib/constants";

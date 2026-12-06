@@ -1,4 +1,3 @@
-// src/app/api/jobs/[id]/route.test.ts
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { NextRequest } from "next/server";
 
@@ -105,7 +104,9 @@ describe("GET /api/jobs/[id]", () => {
   });
 
   it("returns an operation code when loading the cache fails", async () => {
-    mockServerDb.from.mockReturnValue(mockQuery(null, { message: "statement timeout", code: "57014" }));
+    mockServerDb.from.mockReturnValue(
+      mockQuery(null, { message: "statement timeout", code: "57014" }),
+    );
 
     const { GET } = await import("./route");
     const req = new Request("http://localhost/api/jobs/job_abc");

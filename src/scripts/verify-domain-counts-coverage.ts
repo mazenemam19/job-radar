@@ -1,11 +1,3 @@
-// src/scripts/verify-domain-counts-coverage.ts
-// Entry point: pnpm tsx src/scripts/verify-domain-counts-coverage.ts
-//
-// Runs the real fetch step against every active company in public.ats_companies
-// — same fetchCompany() dispatch runner.ts uses — but does NOT upsert into
-// raw_jobs and does NOT send any emails. The only side effect on Supabase is
-// the same domain_counts flush a normal cron run would do.
-
 import { config } from "dotenv";
 import path from "path";
 

@@ -1,6 +1,3 @@
-// src/components/landing/PipelineFunnel.tsx
-// Server Component — pipeline transparency funnel shown on the landing page
-
 const PIPELINE_STAGES = [
   { label: "847", sub: "fetched from\n95 companies", color: "#6366f1" },
   { label: "312", sub: "after\ndate filter", color: "#818cf8" },

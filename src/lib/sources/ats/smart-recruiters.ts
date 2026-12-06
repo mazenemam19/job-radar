@@ -1,5 +1,3 @@
-// src/lib/sources/ats/smart-recruiters.ts
-// Split out of ats-utils.ts (see AUDIT_STATUS.md row #2) — no behavior change.
 import type { ATSConfig, FetcherResult, SRJob, SRDetail } from "@/types";
 import type { JobMode } from "@/lib/types";
 import { safeFetch, safeFetchJson } from "./http";
@@ -23,19 +21,9 @@ export async function fetchSmartRecruiters(
       ok: false,
     };
 
-  // NOTE: no shape guard on `content` — same latent risk class as
-  // teamtailor.ts's fix, no live evidence for SmartRecruiters specifically.
-  // Flagged, not bundled in.
   const { content } = result.data;
   const rawCount = content.length;
 
-  // Per-job detail fetch is left on the old safeFetch + res.ok + try/catch
-  // pattern on purpose — same carve-out as workable.ts's detail path. A bad
-  // detail response here already degrades without crashing: it returns
-  // `null` and the job is filtered out below. That's a *different* defect
-  // (a job silently dropped, rather than a description falling back to the
-  // list description) — real, but pre-existing and out of scope for this
-  // migration, which targets the list-call crash class only.
   const detailedJobs = await pLimit(
     content.map((r) => async () => {
       const detailRes = await safeFetch(r.ref, undefined, undefined, signal);

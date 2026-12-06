@@ -1,12 +1,4 @@
-// src/lib/companies-table.ts
-// Pure logic backing CompaniesTable — no React, no fetch.
-// State and fetch operations live in hooks/useCompaniesTable.ts;
-// this file holds the types, constants, and transforms so they can be
-// unit tested without mounting a component.
-
 import type { ATSCompanyRow } from "@/lib/types";
-
-// ── Types & constants ─────────────────────────────────────────
 
 export type CompanyForm = Omit<ATSCompanyRow, "id" | "created_at" | "updated_at">;
 
@@ -47,8 +39,6 @@ export function formatCompanyCountry(
   }
   return `${company.country_flag} ${company.country}`;
 }
-
-// ── Pure transforms ───────────────────────────────────────────
 
 /** Filters the company list by name, country, or ATS type (case-insensitive). */
 export function filterCompanies(companies: ATSCompanyRow[], search: string): ATSCompanyRow[] {

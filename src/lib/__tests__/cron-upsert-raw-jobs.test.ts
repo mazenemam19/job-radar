@@ -1,4 +1,3 @@
-// src/lib/__tests__/cron-upsert-raw-jobs.test.ts
 import { describe, it, expect, vi } from "vitest";
 import { upsertRawJobs } from "../cron/upsert-raw-jobs";
 import type { RawJob } from "../types";
@@ -26,7 +25,6 @@ function makeRawJob(id: string): RawJob {
   };
 }
 
-// Minimal admin-client stub for the compatibility lookup and raw-job upsert.
 function makeDb(
   upsertImpl: (rows: unknown[]) => { error: { message: string } | null },
   existingIds: string[] = [],

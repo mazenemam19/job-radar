@@ -1,4 +1,3 @@
-// src/lib/__tests__/salary-route.test.ts
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { NextRequest } from "next/server";
 
@@ -41,7 +40,12 @@ describe("GET /api/salary", () => {
     const { getUser } = await import("../supabase/server");
     (getUser as ReturnType<typeof vi.fn>).mockResolvedValue(mockUser);
     const { getUsdConversion } = await import("../salary-fx");
-    (getUsdConversion as ReturnType<typeof vi.fn>).mockResolvedValue({ usdAmount: 700, usdConversionRate: 0.02, usdRateAsOf: "2026-11-08", usdRateSource: "test-rate-provider" });
+    (getUsdConversion as ReturnType<typeof vi.fn>).mockResolvedValue({
+      usdAmount: 700,
+      usdConversionRate: 0.02,
+      usdRateAsOf: "2026-11-08",
+      usdRateSource: "test-rate-provider",
+    });
   });
 
   it("returns 401 when unauthenticated", async () => {
@@ -103,7 +107,6 @@ describe("GET /api/salary", () => {
     const req = new Request("http://localhost/api/salary?role=%");
     await GET(req as unknown as NextRequest);
 
-    // % is stripped → ilike '%' matches nothing (not everything)
     expect(queryMock.ilike).toHaveBeenCalledWith("role_title", "%%");
   });
 
@@ -116,7 +119,6 @@ describe("GET /api/salary", () => {
     const req = new Request("http://localhost/api/salary?role=_");
     await GET(req as unknown as NextRequest);
 
-    // _ is stripped → ilike '%' instead of '%_%'
     expect(queryMock.ilike).toHaveBeenCalledWith("role_title", "%%");
   });
 
@@ -174,7 +176,7 @@ describe("GET /api/salary", () => {
     const json = await res.json();
 
     expect(res.status).toBe(200);
-    expect(json.data).toEqual([]); // single entry → suppressed
+    expect(json.data).toEqual([]);
   });
 
   it("returns 200 with empty data when no salary rows exist", async () => {
@@ -207,7 +209,12 @@ describe("POST /api/salary", () => {
     const { getUser } = await import("../supabase/server");
     (getUser as ReturnType<typeof vi.fn>).mockResolvedValue(mockUser);
     const { getUsdConversion } = await import("../salary-fx");
-    (getUsdConversion as ReturnType<typeof vi.fn>).mockResolvedValue({ usdAmount: 700, usdConversionRate: 0.02, usdRateAsOf: "2026-11-08", usdRateSource: "test-rate-provider" });
+    (getUsdConversion as ReturnType<typeof vi.fn>).mockResolvedValue({
+      usdAmount: 700,
+      usdConversionRate: 0.02,
+      usdRateAsOf: "2026-11-08",
+      usdRateSource: "test-rate-provider",
+    });
   });
 
   it("returns 401 when unauthenticated", async () => {

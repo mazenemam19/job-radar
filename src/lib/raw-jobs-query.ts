@@ -1,9 +1,3 @@
-// src/lib/raw-jobs-query.ts
-// Fetches the bounded candidate pool for the dashboard. The database applies
-// pipeline, date, location, and job-type criteria before its row limit. Text
-// settings gates remain in buildFeed(), where their existing semantics can run
-// without a wider age range causing a Postgres statement timeout.
-
 import { createAdminClient } from "./supabase/admin";
 import { filterWorkAuthorizationBlacklistTerms } from "./job-signals";
 import type { RawJob, ResolvedSettings, SeniorityLevel } from "./types";
@@ -93,8 +87,6 @@ export async function fetchFilteredRawJobs(
   );
 
   // @ts-expect-error -- the tracked SQL migration adds this RPC; generated DB
-  // types do not yet include it. Keep the RPC name and arguments inline so a
-  // later type regeneration validates the argument shape.
   const { data, error } = await db.rpc("jr_get_filtered_raw_jobs_for_profile", {
     p_modes: modes,
     p_job_age_days: settings.job_age_days,

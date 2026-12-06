@@ -1,7 +1,3 @@
-// src/app/(protected)/admin/layout.tsx
-// Admin sub-layout — enforces admin role access.
-// Non-admin users are redirected to /dashboard.
-
 import { redirect } from "next/navigation";
 import { getUser, getUserProfile } from "@/lib/supabase/server";
 

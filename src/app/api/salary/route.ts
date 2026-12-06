@@ -1,6 +1,3 @@
-// src/app/api/salary/route.ts
-// Pure logic lives in lib/salary-route.ts (unit-testable without route mocks).
-
 import { NextResponse, type NextRequest } from "next/server";
 import { getUser, createServerClient } from "@/lib/supabase/server";
 import { dbErrorResponse } from "@/lib/api-errors";
@@ -55,8 +52,6 @@ function buildSalaryInsert(
     role_title: (body.role_title as string).trim(),
     years_experience: body.years_experience as number,
     years_experience_exact: body.years_experience as number,
-    // Keep the legacy columns populated for older readers while the original
-    // amount/currency pair becomes the canonical representation.
     salary_egp: currency === "EGP" ? amount : null,
     salary_usd: currency === "USD" ? amount : null,
     currency,
@@ -90,8 +85,6 @@ function isSalaryProvenanceSchemaError(error: unknown): boolean {
     message.includes("original_amount")
   );
 }
-
-// ── GET /api/salary — aggregated charts data ──────────────
 
 export async function GET(request: NextRequest): Promise<NextResponse> {
   const user = await getUser();
@@ -153,9 +146,6 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     const { data: legacyData, error: legacyError } = await legacyQuery;
     if (legacyError) return { response: dbErrorResponse("salary:GET:legacy", legacyError) };
 
-    // Only a legacy USD value can be shown in the normalized chart. The old
-    // schema has no rate provenance for EGP/EUR/GBP, so those rows remain
-    // visibly excluded instead of being converted with a guessed rate.
     return {
       rows: (legacyData ?? []).map((row) => ({
         role_title: row.role_title,
@@ -168,8 +158,6 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     };
   }
 }
-
-// ── POST /api/salary — submit a report ────────────────────
 
 export async function POST(request: NextRequest) {
   const user = await getUser();
@@ -188,7 +176,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: false, error: validation.error }, { status: 400 });
   }
 
-  // All required fields are guaranteed valid after validateSalaryPost.
   const currency = body.currency!;
   const amount = getSubmittedAmount(body)!;
 

@@ -1,9 +1,3 @@
-// src/lib/__tests__/http-safe-fetch-json.test.ts
-// Regression guard for issue #52 (200-status responses with an HTML body):
-// a bot-challenge/WAF page served with HTTP 200 satisfies `res.ok`, so a
-// bare `res.json()` call crashes with a misleading "Parse Error". These
-// tests prove safeFetchJson() catches that case explicitly via content-type,
-// on top of the ordinary network/HTTP-error/malformed-JSON cases.
 import { describe, it, expect, vi, afterEach } from "vitest";
 
 describe("safeFetchJson", () => {

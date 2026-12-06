@@ -1,7 +1,3 @@
-// src/lib/__tests__/dashboard-client.test.ts
-// Covers the pure transforms behind DashboardClient: mode-count tallying and
-// filtering the job feed by pipeline (audit row #14).
-
 import { describe, it, expect } from "vitest";
 import { computeModeCounts, filterJobsByMode } from "../dashboard-client";
 import type { ScoredJob } from "../types";

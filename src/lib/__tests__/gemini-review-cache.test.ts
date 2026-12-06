@@ -1,11 +1,3 @@
-// src/lib/__tests__/gemini-review-cache.test.ts
-// Coverage for filterJobsWithGemini's persistent review cache: only calling
-// Gemini for jobs without a valid cached decision, and only ever persisting
-// real (reviewed: true) decisions -- see gemini-review-cache.ts and
-// supabase/migrations/20260714000000_gemini_review_cache.sql.
-// Split out of gemini.test.ts to keep that file under the project's
-// max-lines limit (same reasoning as dashboard-route.test.ts's split).
-
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { filterJobsWithGemini } from "../gemini";
 import type { RawJob } from "../types";
@@ -18,9 +10,6 @@ vi.mock("@google/genai", () => ({
   }),
 }));
 
-// Minimal chainable mock matching exactly the shape gemini-review-cache.ts calls:
-//   .from(...).select(...).eq(...).eq(...).in(...)   -- cache read
-//   .from(...).upsert(...)                            -- cache write
 function makeMockDb(
   options: {
     cachedRows?: Array<{ job_id: string; gemini_pass: boolean; gemini_reason: string | null }>;
@@ -91,7 +80,6 @@ describe("filterJobsWithGemini — persistent review cache", () => {
     expect(result).toHaveLength(1);
     expect(result[0].gemini_reason).toBe("cached: good fit");
     expect(result[0].gemini_reviewed).toBe(true);
-    // Nothing new to persist -- already-cached decisions aren't re-written.
     expect(mockDb.__upsertMock).not.toHaveBeenCalled();
   });
 
@@ -125,11 +113,9 @@ describe("filterJobsWithGemini — persistent review cache", () => {
       mockDb,
     );
 
-    // Only the uncached job should reach the model.
     expect(generateContentMock).toHaveBeenCalledTimes(1);
     expect(result.map((j) => j.id).sort()).toEqual(["cached-1", "new-1"]);
 
-    // Only the freshly-reviewed job gets persisted -- the already-cached one is untouched.
     expect(mockDb.__upsertMock).toHaveBeenCalledTimes(1);
     const persisted = mockDb.__upsertMock.mock.calls[0][0];
     expect(persisted).toHaveLength(1);
@@ -157,7 +143,6 @@ describe("filterJobsWithGemini — persistent review cache", () => {
     const mockDb = makeMockDb();
     generateContentMock.mockResolvedValue({
       text: JSON.stringify([{ idx: 0, pass: true, reason: "Good fit" }]),
-      // idx 1 ("b") never comes back -- fails open, must not be cached.
     });
 
     await filterJobsWithGemini("key", jobs, settings, "user-1", mockDb);
@@ -183,10 +168,6 @@ describe("filterJobsWithGemini — persistent review cache", () => {
   });
 
   it("a prompt change invalidates the old cache scope (different prompt_hash isn't looked up)", async () => {
-    // The mock's .eq("prompt_hash", ...) always returns cachedRows regardless of
-    // the actual hash value passed in real usage; what this test proves is the
-    // shape of the call, and that different prompts still reach Gemini when the
-    // (fake) cache genuinely has nothing for them.
     const job = makeJob({ id: "a" });
     const mockDb = makeMockDb({ cachedRows: [] });
     generateContentMock.mockResolvedValue({
@@ -208,8 +189,6 @@ describe("filterJobsWithGemini — persistent review cache", () => {
   it("processes more than one batch when there are enough uncached jobs, and combines both", async () => {
     const jobs = Array.from({ length: 20 }, (_, i) => makeJob({ id: `job-${i}` }));
     const mockDb = makeMockDb();
-    // Every batch call gets the same 15-decision response; idx beyond a given
-    // batch's actual size is out-of-range there and safely ignored (logged).
     generateContentMock.mockResolvedValue({
       text: JSON.stringify(
         Array.from({ length: 15 }, (_, i) => ({ idx: i, pass: true, reason: "ok" })),
@@ -218,7 +197,6 @@ describe("filterJobsWithGemini — persistent review cache", () => {
 
     const result = await filterJobsWithGemini("key", jobs, settings, "user-1", mockDb);
 
-    // 20 jobs / 15 per batch = 2 calls
     expect(generateContentMock).toHaveBeenCalledTimes(2);
     expect(result).toHaveLength(20);
   });

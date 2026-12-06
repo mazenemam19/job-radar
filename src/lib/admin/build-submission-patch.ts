@@ -1,8 +1,3 @@
-// src/lib/admin/build-submission-patch.ts
-// Pure patch-builder for PATCH /api/admin/submissions/[id]. Kept separate
-// from the route handler so it's unit-testable without mocking Next's
-// request/response or Supabase.
-
 import type { Database } from "@/lib/database.types";
 
 type SubmissionPatch = Database["public"]["Tables"]["ats_submissions"]["Update"];

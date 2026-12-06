@@ -1,5 +1,3 @@
-// src/app/api/admin/submissions/[id]/route.ts
-
 import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdmin } from "@/lib/auth";
@@ -8,8 +6,6 @@ import { buildSubmissionPatch } from "@/lib/admin/build-submission-patch";
 import { approveSubmission } from "@/lib/admin/approve-submission";
 
 type RouteContext = { params: Promise<{ id: string }> };
-
-// ── PATCH — approve / reject / edit a submission ─────────────
 
 export async function PATCH(request: NextRequest, { params }: RouteContext) {
   const { id } = await params;
@@ -26,7 +22,6 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
   const db = createAdminClient();
   const now = new Date().toISOString();
 
-  // If approving, also write to ats_companies
   if (body.status === "approved") {
     const result = await approveSubmission(db, id, body, now);
     if (!result.ok) return NextResponse.json({ ok: false, error: result.error }, { status: 404 });
@@ -43,8 +38,6 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
   if (error) return dbErrorResponse("admin/submissions/[id]:PATCH", error);
   return NextResponse.json({ ok: true, data });
 }
-
-// ── DELETE — remove a submission ─────────────────────────────
 
 export async function DELETE(_request: NextRequest, { params }: RouteContext) {
   const { id } = await params;

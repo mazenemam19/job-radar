@@ -1,7 +1,5 @@
-// src/lib/__tests__/domain-counts.test.ts
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
-// Mock the admin client before importing ats-utils
 const mockDb = {
   from: vi.fn(),
   rpc: vi.fn(),
@@ -41,11 +39,6 @@ describe("domain_counts persistence (atomic increment)", () => {
     const { loadWorkableStateFromDB } = await import("../sources/ats-utils");
     await loadWorkableStateFromDB();
 
-    // Regression guard for the double-count bug: domain_counts must never be
-    // read into the in-memory delta cache, since flushDomainCountsToDB() now
-    // ADDS that cache onto the DB's existing value via an atomic RPC. If this
-    // were ever re-seeded from the DB, every flush would add the old total
-    // back on top of itself.
     expect(mockDb.from).toHaveBeenCalledWith("app_config");
     const selectFn = mockDb.from.mock.results[0].value.select;
     expect(selectFn).toHaveBeenCalledWith("workable_blocked, workable_budget");
@@ -85,7 +78,7 @@ describe("domain_counts persistence (atomic increment)", () => {
 
     await safeFetch("https://boards.greenhouse.io/foo");
     await flushDomainCountsToDB();
-    await flushDomainCountsToDB(); // same warm process, nothing new tracked since
+    await flushDomainCountsToDB();
 
     expect(mockDb.rpc).toHaveBeenCalledTimes(1);
   });
@@ -99,8 +92,8 @@ describe("domain_counts persistence (atomic increment)", () => {
     const { flushDomainCountsToDB, safeFetch } = await import("../sources/ats-utils");
 
     await safeFetch("https://boards.greenhouse.io/foo");
-    await flushDomainCountsToDB(); // fails — must not clear the cache
-    await flushDomainCountsToDB(); // retry — should still include the same delta
+    await flushDomainCountsToDB();
+    await flushDomainCountsToDB();
 
     expect(mockDb.rpc).toHaveBeenCalledTimes(2);
     expect(mockDb.rpc).toHaveBeenNthCalledWith(2, "increment_domain_counts", {

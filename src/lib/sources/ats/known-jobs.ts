@@ -1,12 +1,3 @@
-// src/lib/sources/ats/known-jobs.ts
-// Run-scoped cache of Workable job descriptions already stored in raw_jobs,
-// keyed by raw_jobs.id. Populated once per cron run (loadKnownWorkableJobsFromDB,
-// called from runner.ts before dispatch) so fetchWorkable can skip a job's
-// detail-page fetch when it already has that job's description on file — see
-// docs/solutions/bugs/issue-52-504-recurrence-part6.md, Task 2. Follows the same
-// module-level-cache-plus-loader pattern as run-state.ts, deliberately, so
-// fetchWorkable's signature never has to change.
-
 let knownWorkableJobs = new Map<string, string>();
 
 /**

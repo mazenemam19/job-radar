@@ -1,6 +1,4 @@
 "use client";
-// src/components/dashboard/JobCard.tsx
-// Displays a single job card with live-computed recency score.
 
 import { useState } from "react";
 import Link from "next/link";
@@ -25,8 +23,6 @@ interface Props {
 export default function JobCard({ job, onTrack, onStrategy, isTracked, settings }: Props) {
   const [expanded, setExpanded] = useState(false);
 
-  // Recency and total score are recomputed live (never trust the stored
-  // snapshot) so the badge stays accurate as the job ages between loads.
   const { recencyScore: liveRecencyScore, totalScore: displayTotalScore } =
     computeLiveDisplayScore(job);
 
@@ -40,7 +36,6 @@ export default function JobCard({ job, onTrack, onStrategy, isTracked, settings 
       className="mb-3 rounded-[10px] border border-[#1e1e30] bg-[#0d0d1a] px-5 py-4 transition-[border-color] duration-150 ease-in-out"
       style={{ borderLeft: `3px solid ${modeColor}` }}
     >
-      {/* Header row */}
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <Link

@@ -1,15 +1,3 @@
-// src/lib/settings.ts
-// Resolves per-user settings by merging user_settings with default_settings.
-// Each field falls back to the default when the user's value is null.
-//
-// IMPORTANT: defaults are a one-time starting point, not a live subscription.
-// initializeUserSettingsForSignup() snapshots default_settings into a new
-// user's row at signup. From then on, the per-field `?? default` fallback
-// below only covers genuinely-missing data (e.g. a row that predates this
-// snapshot, or a field added after the user signed up) — it must never be
-// relied on as an ongoing sync path. An admin changing default_settings
-// must not change what an existing user sees.
-
 import { createAdminClient } from "./supabase/admin";
 import { createServerClient } from "./supabase/server";
 import { EMPTY_SEARCH_PROFILE, normalizeSearchProfile } from "./search-profile";
@@ -23,10 +11,6 @@ import type {
   ScoringWeights,
 } from "./types";
 
-// Pure evaluation criteria only — no response-format instructions here.
-// The JSON contract is owned by code (see RESPONSE_FORMAT_INSTRUCTIONS in
-// gemini.ts) precisely so a user editing this field can never again break
-// the parser.
 const FALLBACK_PROMPT = `You are a job filter for a Senior React/Next.js engineer. Evaluate each job listing on whether it's a genuine fit for this profile, based on seniority, relevant tech stack, and role type.`;
 
 const FALLBACK_DEFAULTS: ResolvedSettings = {
@@ -184,7 +168,6 @@ export async function getDefaultSettings(): Promise<DefaultSettings> {
   const { data, error } = await db.from("default_settings").select("*").eq("id", 1).single();
 
   if (error || !data) {
-    // Return a synthetic DefaultSettings matching the fallback
     return {
       id: 1,
       ...FALLBACK_DEFAULTS,
@@ -221,8 +204,6 @@ export async function resolveUserSettings(userId: string): Promise<ResolvedSetti
   return mergeWithDefaults(defaults, userRow);
 }
 
-// Fields that merge as plain `user ?? default`. Excludes gemini_filter_prompt
-// (needs a FALLBACK_PROMPT floor) and scoring_weights (needs normaliseWeights).
 const SIMPLE_MERGE_FIELDS = [
   "expert_skills",
   "secondary_skills",
@@ -255,7 +236,6 @@ function mergeWithDefaults(
   defaults: DefaultSettings,
   user: UserSettingsRow | null,
 ): ResolvedSettings {
-  // Cast is safe: SIMPLE_MERGE_FIELDS is typed against both source interfaces.
   const merged = {} as Record<SimpleMergeField, unknown>;
   for (const field of SIMPLE_MERGE_FIELDS) {
     merged[field] = user?.[field] ?? defaults[field];
@@ -303,7 +283,6 @@ export async function saveUserSettings(
 ): Promise<void> {
   const db = await createServerClient();
 
-  // Strip anything that isn't a settings field
   const safe: Record<string, unknown> = { updated_at: new Date().toISOString() };
   const allowed = [
     "expert_skills",
@@ -370,7 +349,7 @@ export async function initializeUserSettingsForSignup(userId: string): Promise<v
     .eq("user_id", userId)
     .maybeSingle();
 
-  if (existing) return; // already initialized — never clobber
+  if (existing) return;
 
   const defaults = await getDefaultSettings();
 
@@ -401,8 +380,5 @@ export async function initializeUserSettingsForSignup(userId: string): Promise<v
     updated_at: new Date().toISOString(),
   });
 
-  // Don't fail onboarding over this — resolveUserSettings() still falls
-  // back to live defaults per-field if the row is missing/partial, so the
-  // user isn't blocked. Surface it for visibility instead.
   if (error) console.error("initializeUserSettingsForSignup failed:", error.message);
 }

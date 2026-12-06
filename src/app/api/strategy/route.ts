@@ -1,5 +1,3 @@
-// src/app/api/strategy/route.ts
-
 import { NextResponse, type NextRequest } from "next/server";
 import { getUser, createServerClient } from "@/lib/supabase/server";
 import { generateApplicationStrategy } from "@/lib/gemini";

@@ -1,5 +1,3 @@
-// src/lib/sources/ats/ashby.ts
-// Split out of ats-utils.ts (see AUDIT_STATUS.md row #2) — no behavior change.
 import type { ATSConfig, FetcherResult, AshbyJob } from "@/types";
 import type { JobMode } from "@/lib/types";
 import { safeFetchJson } from "./http";
@@ -34,8 +32,6 @@ export async function fetchAshby(
     jobs.map((r) => ({
       id: `${mode}_ashby_${c.slug}_${r.id}`,
       title: r.title,
-      // Ashby's live public API calls this field `location`; use the legacy
-      // spelling only as a compatibility fallback.
       location: r.location ?? r.locationName ?? "",
       url: r.jobUrl,
       postedAt: r.publishedAt,

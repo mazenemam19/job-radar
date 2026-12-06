@@ -1,6 +1,3 @@
-// src/components/landing/LandingContent.tsx
-// Server Component — static landing page content (no client-side JS needed)
-
 import Image from "next/image";
 import Link from "next/link";
 import DemoJobCards from "./DemoJobCards";
@@ -14,7 +11,6 @@ interface LandingContentProps {
 export default function LandingContent({ isLoggedIn }: LandingContentProps) {
   return (
     <div className="min-h-screen overflow-hidden bg-[#08080f] font-sans text-slate-200">
-      {/* Floating background blobs */}
       <div
         className="blob-1 pointer-events-none fixed -left-[10%] -top-[20%] z-0 h-[500px] w-[500px] rounded-full"
         style={{
@@ -30,7 +26,6 @@ export default function LandingContent({ isLoggedIn }: LandingContentProps) {
         }}
       />
 
-      {/* Nav */}
       <nav className="sticky top-0 z-50 flex h-16 items-center justify-between border-b border-white/[0.06] bg-[#08080f]/80 px-8 backdrop-blur-xl">
         <div className="flex items-center gap-2 text-lg font-bold text-indigo-400">
           <Image src="/icon-192.png" alt="" width={20} height={20} className="h-5 w-5" />
@@ -44,7 +39,6 @@ export default function LandingContent({ isLoggedIn }: LandingContentProps) {
         </Link>
       </nav>
 
-      {/* Hero */}
       <section className="relative z-10 mx-auto max-w-[760px] px-8 pb-20 pt-24 text-center">
         <div className="mb-6 inline-block rounded-full border border-indigo-500/25 bg-indigo-500/[0.08] px-4 py-1 text-[13px] font-medium text-indigo-400">
           Multi-tenant · Per-user AI · Fully configurable
@@ -88,7 +82,6 @@ export default function LandingContent({ isLoggedIn }: LandingContentProps) {
 
       <FeatureGrid />
 
-      {/* CTA */}
       <section className="relative z-10 bg-gradient-to-b from-transparent to-indigo-500/[0.08] px-8 py-20 text-center">
         <h2
           className="m-0 mb-4 font-extrabold text-slate-200"
@@ -109,7 +102,6 @@ export default function LandingContent({ isLoggedIn }: LandingContentProps) {
         </Link>
       </section>
 
-      {/* Footer */}
       <footer className="relative z-10 border-t border-white/[0.04] px-8 py-6 text-center text-xs text-slate-600">
         Job Radar · Built on Next.js, Supabase, Google Gemini · No ads, no data selling ·{" "}
         <Link href="/submit" className="text-slate-500 no-underline">

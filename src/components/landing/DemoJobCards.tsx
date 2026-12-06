@@ -1,6 +1,3 @@
-// src/components/landing/DemoJobCards.tsx
-// Server Component — sample job cards shown on the landing page
-
 const DEMO_JOBS = [
   {
     title: "Senior Frontend Engineer",

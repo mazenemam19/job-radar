@@ -1,7 +1,3 @@
-// src/app/api/admin/test-ats/route.ts
-// Live-tests an ATS submission by calling the real fetcher with the provided slug.
-// No jobs are stored. Result is written back to ats_submissions.test_result.
-
 import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdmin } from "@/lib/auth";
@@ -26,7 +22,6 @@ export async function POST(request: NextRequest) {
 
   const db = createAdminClient();
 
-  // Fetch the submission
   const { data: sub, error: subErr } = await db
     .from("ats_submissions")
     .select("*")
@@ -37,7 +32,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: false, error: "Submission not found" }, { status: 404 });
   }
 
-  // Build a synthetic ATSCompanyRow for the bridge
   const mockRow: ATSCompanyRow = {
     id: sub.id,
     name: sub.company_name,
@@ -54,10 +48,8 @@ export async function POST(request: NextRequest) {
     updated_at: sub.submitted_at,
   };
 
-  // Pick a mode to test with (any enabled pipeline)
   const mode = sub.pipeline_local ? "local" : "global";
 
-  // Run the actual fetch (test-only, nothing is stored)
   const result = await fetchCompany(mockRow, mode);
 
   const testResult: ATSTestResult = {
@@ -67,7 +59,6 @@ export async function POST(request: NextRequest) {
     tested_at: new Date().toISOString(),
   };
 
-  // Persist the test result on the submission row
   await db
     .from("ats_submissions")
     .update({ test_result: testResult as unknown as Json })

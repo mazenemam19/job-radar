@@ -1,4 +1,3 @@
-// src/app/api/tracker/route.test.ts
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { NextRequest } from "next/server";
 
@@ -130,7 +129,11 @@ describe("POST /api/tracker", () => {
     const { POST } = await import("./route");
     const req = new Request("http://localhost/api/tracker", {
       method: "POST",
-      body: JSON.stringify({ job_id: "job_x", job_snapshot: { title: "Test" }, status: "invalid-status" }),
+      body: JSON.stringify({
+        job_id: "job_x",
+        job_snapshot: { title: "Test" },
+        status: "invalid-status",
+      }),
     });
     const res = await POST(req as unknown as NextRequest);
     expect(res.status).toBe(200);

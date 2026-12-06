@@ -1,12 +1,3 @@
-// src/lib/__tests__/workable-known-jobs.test.ts
-//
-// Issue #52 part 6, Task 2: most Workable request volume was redundant —
-// every cron run re-fetched every open role's detail page unconditionally,
-// even for jobs already on file with an unchanged description, and that
-// volume is very likely most of what trips Workable's rate limiter in the
-// first place. Regression guard: a job whose id is already in raw_jobs must
-// reuse its stored description and skip the detail-page network call; an
-// unseen id must still be fetched fresh.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import type { ATSConfig } from "@/types";
 
@@ -151,11 +142,11 @@ describe("fetchWorkable — skips detail fetch for known jobs", () => {
 
     expect(result.ok).toBe(true);
     expect(result.warnings).toBeUndefined();
-    expect(detailFetchedShortcodes).toEqual(["new-1"]); // known-1's detail page was never hit
+    expect(detailFetchedShortcodes).toEqual(["new-1"]);
 
     const knownJob = result.jobs.find((j) => j.id === "global_workable_acme_known-1");
     const newJob = result.jobs.find((j) => j.id === "global_workable_acme_new-1");
-    expect(knownJob?.description).toBe("stored desc for known-1"); // reused, not the list fallback
-    expect(newJob?.description).toBe("fresh detail desc"); // unseen job still fetched fresh
+    expect(knownJob?.description).toBe("stored desc for known-1");
+    expect(newJob?.description).toBe("fresh detail desc");
   });
 });

@@ -1,9 +1,3 @@
-// src/lib/types.ts
-// All shared TypeScript types for the SaaS layer.
-// Domain types for the SaaS layer.
-
-// ── ATS & Raw Jobs ──────────────────────────────────────────
-
 export type ATSType =
   | "greenhouse"
   | "lever"
@@ -110,22 +104,20 @@ export interface JobSearchProfile {
   employment_types: JobEmploymentType[];
 }
 
-// ── Scoring ─────────────────────────────────────────────────
-
 export interface ScoringWeights {
-  skill: number; // must sum to 1 with recency + relocation
+  skill: number;
   recency: number;
   relocation: number;
 }
 
 /** A job after scoring – stored in user_jobs_cache.jobs (JSONB array) */
 export interface ScoredJob extends RawJob {
-  skill_match_score: number; // 0-100
-  recency_score: number; // always computed live in UI, stored for reference
-  relocation_bonus: number; // 0 or 100
-  total_score: number; // weighted composite 0-100
-  matched_skills: string[]; // skills found in description
-  bonus_skills: string[]; // nice-to-have skills found, informational only — never scored
+  skill_match_score: number;
+  recency_score: number;
+  relocation_bonus: number;
+  total_score: number;
+  matched_skills: string[];
+  bonus_skills: string[];
   gemini_pass: boolean;
   gemini_reason: string | null;
   /** true only when Gemini returned a real, matched decision for this job;
@@ -157,8 +149,6 @@ export interface TrackerJobSnapshot {
   matched_skills: string[];
   posted_at: string;
 }
-
-// ── Settings ────────────────────────────────────────────────
 
 export interface DefaultSettings {
   id: 1;
@@ -274,8 +264,6 @@ export interface SettingsData {
   profile: { email: string; has_gemini_key: boolean; onboarding_complete: boolean };
 }
 
-// ── User Profile ────────────────────────────────────────────
-
 export interface UserProfile {
   id: string;
   email: string;
@@ -286,8 +274,6 @@ export interface UserProfile {
   created_at: string;
   last_active_at: string | null;
 }
-
-// ── Pipeline Log (stored in user_jobs_cache.pipeline_log) ───
 
 export interface PipelineLog {
   total_fetched: number;
@@ -307,8 +293,6 @@ export interface PipelineLog {
   cached_at: string;
 }
 
-// ── Tracker ─────────────────────────────────────────────────
-
 export type TrackerStatus = "applied" | "interviewing" | "offer" | "rejected" | "ghosted" | "saved";
 
 export interface TrackerEntry {
@@ -323,8 +307,6 @@ export interface TrackerEntry {
   created_at: string;
   updated_at: string;
 }
-
-// ── Salary ──────────────────────────────────────────────────
 
 export type SalaryCurrency = "EGP" | "USD" | "EUR" | "GBP";
 export type SalaryReportSource = "user" | "egytech" | string;
@@ -371,8 +353,6 @@ export interface SalaryAggregate {
   latest_reported_at: string;
 }
 
-// ── ATS Submissions ─────────────────────────────────────────
-
 export interface ATSTestResult {
   ok: boolean;
   jobs_found: number;
@@ -401,8 +381,6 @@ export interface ATSSubmission {
   reviewed_by: string | null;
 }
 
-// ── Admin ────────────────────────────────────────────────────
-
 /** Shape returned by GET /api/admin/users — user_profiles joined with user_settings */
 export interface AdminUserListItem {
   id: string;
@@ -413,8 +391,6 @@ export interface AdminUserListItem {
   created_at: string;
   last_active_at: string | null;
 }
-
-// ── Cron ────────────────────────────────────────────────────
 
 export interface EmailSendResult {
   email: string;

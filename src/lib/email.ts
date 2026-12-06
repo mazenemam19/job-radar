@@ -1,10 +1,5 @@
-// src/lib/email.ts
-// Sends scan-complete notifications and monthly salary reminder emails.
-
 import nodemailer from "nodemailer";
 import type { SalaryReport } from "./types";
-
-// ── Transporter (shared) ─────────────────────────────────────
 
 function createTransporter() {
   const host = process.env.SMTP_HOST!;
@@ -130,23 +125,11 @@ export async function sendNewScanNotificationEmail(
   });
 }
 
-// ── Salary reminder email ─────────────────────────────────────
-
-// ── PATCH: replace the two existing salary-reminder functions in src/lib/email.ts ──
-// Do NOT copy this whole file. Find `function buildSalaryReminderHtml` and
-// `export async function sendSalaryReminderEmail` in your local email.ts and
-// replace both with what's below.
-
 function buildSalaryReminderHtml(
   report: SalaryReport | null,
   updateUrl: string,
   dashboardUrl: string,
 ): string {
-  // Small header strip with the brand logo, shared by both branches below —
-  // mirrors the header in sendNewScanNotificationEmail's template so every
-  // "Job Radar" email carries the same mark. The 💼 emoji stays in the body
-  // copy as a topic icon (this email is about salary, specifically); the
-  // logo next to it is the brand mark, not a topic icon.
   const logoRow = `
               <table cellpadding="0" cellspacing="0" style="margin:0 auto 16px">
                 <tr><td>
@@ -155,7 +138,6 @@ function buildSalaryReminderHtml(
                 </td></tr>
               </table>`;
 
-  // No existing report — generic first-time prompt.
   if (!report) {
     return `
 <!DOCTYPE html>
@@ -198,7 +180,6 @@ function buildSalaryReminderHtml(
 </html>`;
   }
 
-  // Existing stale report — specific "time to update" prompt.
   const monthsAgo = Math.round(
     (Date.now() - Date.parse(report.last_updated_at)) / (1000 * 60 * 60 * 24 * 30),
   );

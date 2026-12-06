@@ -1,8 +1,4 @@
 "use client";
-// src/components/dashboard/JobDetailBadges.tsx
-// Tag row for the job detail page: mode, visa sponsorship, AI-review status,
-// and the full matched/bonus skill lists (unlike JobBadges, nothing here is
-// truncated — the detail page has the width to show all of it).
 
 import { MODE_LABELS } from "@/lib/constants";
 import type { ScoredJob } from "@/lib/types";

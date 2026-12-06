@@ -1,9 +1,6 @@
-// src/lib/__tests__/approve-submission.test.ts
 import { describe, it, expect, vi } from "vitest";
 import { approveSubmission } from "../admin/approve-submission";
 
-// Minimal fake Supabase client: each call to `from` returns a fresh
-// thenable chain so select/insert can be asserted independently.
 function fakeDb(selectResult: { data: unknown; error: unknown }) {
   const insert = vi.fn().mockResolvedValue({ data: null, error: null });
   const selectChain = {

@@ -1,7 +1,4 @@
 "use client";
-// src/app/page.tsx
-// Client wrapper for the landing page — handles auth state, OAuth redirect, and GSAP animations.
-// Static content lives in LandingContent (Server Component).
 
 import { useEffect, useState, useRef } from "react";
 import { createClient } from "@/lib/supabase/client";
@@ -41,8 +38,6 @@ export default function LandingPage() {
           );
         }
 
-        // Demo cards, feature cards, funnel nodes — gsap.querySelectorAll finds them
-        // in the rendered DOM after hydration (class-based selectors).
         gsap.fromTo(
           ".demo-card",
           { y: 60, opacity: 0, rotateX: 8 },

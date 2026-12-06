@@ -1,9 +1,3 @@
-// src/lib/__tests__/admin-companies-create.test.ts
-// Covers POST /api/admin/companies, in particular the pipeline-required
-// check added alongside issue-52 act 7 (see fetch-jobs.ts's dispatch loop —
-// a company with neither pipeline enabled gets zero fetch tasks queued,
-// ever, with nothing logged).
-
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { NextRequest } from "next/server";
 

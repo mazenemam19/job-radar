@@ -1,13 +1,3 @@
-// src/app/(protected)/layout.tsx
-// Auth-guarded layout for all protected pages.
-// This route group ((protected)) is used to isolate the auth check
-// away from public pages like /login and /submit.
-// URLs are NOT affected by the (protected) folder name.
-//
-// Middleware handles the unauthenticated redirect. This layout adds:
-//   - Blocked user check (sign out + redirect)
-//   - Onboarding gate (via OnboardingGuard client component)
-
 import { redirect } from "next/navigation";
 import { getUser, getUserProfile } from "@/lib/supabase/server";
 import { createServerClient } from "@supabase/ssr";
@@ -19,16 +9,10 @@ import OnboardingGuard from "./OnboardingGuard";
 export default async function ProtectedLayout({ children }: { children: React.ReactNode }) {
   const user = await getUser();
 
-  // Middleware handles redirects, but this is a server-side safety net
   if (!user) redirect("/login");
 
   const profile: UserProfile | null = await getUserProfile(user.id);
 
-  // ── Blocked user ─────────────────────────────────────────────
-  // Redundant fallback: proxy.ts now enforces this on every request,
-  // immune to the Router Cache staleness this layout-level check alone
-  // was exposed to. Kept here too in case a route ever reaches this layout
-  // without passing through the proxy.
   if (profile && !profile.is_active) {
     const cookieStore = await cookies();
     const supabase = createServerClient(
@@ -39,14 +23,10 @@ export default async function ProtectedLayout({ children }: { children: React.Re
           getAll() {
             return cookieStore.getAll();
           },
-          setAll() {
-            // no-op: we're about to redirect anyway
-          },
+          setAll() {},
         },
       },
     );
-    // Explicit global scope, matching proxy.ts — revokes every
-    // session this user has, not just this one.
     await supabase.auth.signOut({ scope: "global" });
     redirect("/login?error=blocked");
   }

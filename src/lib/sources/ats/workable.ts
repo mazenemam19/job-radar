@@ -1,4 +1,3 @@
-// src/lib/sources/ats/workable.ts
 import type { ATSConfig, ATSRawInput, FetcherResult, WorkableJob, WorkableDetail } from "@/types";
 import type { JobMode } from "@/lib/types";
 import { processJobs, stripHtml, pLimit } from "./job-processing";
@@ -13,19 +12,6 @@ import {
 } from "./run-state";
 import { getKnownWorkableDescription } from "./known-jobs";
 
-// Every Workable request — list or detail, local or global mode — hits the
-// same host (apply.workable.com). A single fully-serial queue is safe from
-// bursts but scales wall-clock time linearly with total request count across
-// every company in the run. WORKABLE_LANE_COUNT independent lanes cap
-// concurrency instead of eliminating it: at most this many requests are ever
-// in flight at once, so throughput scales with lane count while every
-// request still staggers behind the others in its own lane. Every
-// detail-page fetch routes through the same lane pool and gets the same 429
-// retry-with-backoff treatment as the list call, via fetchWorkableUrl below.
-//
-// Lane count is an informed default, not a measured one — validate against
-// cron_logs_v2 duration and 429 count after a live run; raise it if duration
-// is still too high with zero 429s, lower it if 429s reappear.
 export const WORKABLE_LANE_COUNT = 2;
 const workableLanes: Promise<unknown>[] = Array.from({ length: WORKABLE_LANE_COUNT }, () =>
   Promise.resolve(),
@@ -34,12 +20,6 @@ let nextLane = 0;
 const WORKABLE_STAGGER_MS = [1500, 2000, 3000];
 const WORKABLE_MAX_429_RETRIES = 3;
 const WORKABLE_BACKOFF_CAP_MS = 30_000;
-// Same reasoning as MAX_TOTAL_FETCH_MS in http.ts: a lane is a serial chain,
-// so one request stuck retrying holds up every other request behind it in
-// that lane regardless of any dispatch-level deadline. Kept as its own
-// constant (not imported from http.ts) since Workable's per-request timeout
-// (30s) and retry count differ from safeFetch's — the two ceilings are
-// allowed to diverge if that's ever warranted, but start at the same value.
 const WORKABLE_MAX_TOTAL_FETCH_MS = 90_000;
 
 function queueWorkable<T>(fn: () => Promise<T>): Promise<T> {
@@ -130,7 +110,7 @@ async function fetchWorkableUrl(
     }
     if (!(await waitFor(cappedBackoff, signal))) return null;
   }
-  return null; // unreachable — loop always returns
+  return null;
 }
 
 /**
@@ -166,7 +146,7 @@ async function resolveJobDescription(
       detailFailed: false,
     };
   } catch {
-    return { description: fallbackDesc, detailFailed: true, failureReason: "dead-link" }; // 200 but unexpected body shape
+    return { description: fallbackDesc, detailFailed: true, failureReason: "dead-link" };
   }
 }
 
@@ -228,33 +208,7 @@ export async function fetchWorkable(
 
   const rawJobs = parsed.data.jobs || [];
   const rawCount = rawJobs.length;
-  // NOTE: title pre-filtering was removed — all jobs now flow through
-  // to the per-user scoring pipeline where filtering actually belongs.
-  // Removed for the same reason as processJobs — role filtering is the
-  // user's call via /settings now, not a hardcoded gate. If Workable detail-fetch
-  // volume becomes a real budget concern, that's a separate, deliberate decision —
-  // not a silent side effect of this filter.
   const jobs = rawJobs;
-  // A job's detail page can 404/410 between the list call and this fetch
-  // (delisted, stale shortcode) — that's routine board churn, not a fetch
-  // failure. `dr === null` (network error, timeout, or slug blocked
-  // mid-fanout) is deliberately NOT counted here: those already surface
-  // via fetchWorkableUrl's own logging / markWorkable429, and conflating
-  // them with dead-link churn would blur two different problems together.
-  //
-  // The detail-fetch path below stays on its own inline .json()/try-catch
-  // (resolveJobDescription) rather than parseJsonBody, on purpose: it
-  // already degrades gracefully (falls back to the list description,
-  // counted as a warning, from 362bdd8) on any bad response, so it isn't
-  // the crash class this migration targets, and parseJsonBody's stricter
-  // content-type check would turn today's "fallback to list description"
-  // outcome into an identical outcome by a longer path for no gain.
-  //
-  // Jobs already on file (raw_jobs.id matches a row loaded by
-  // loadKnownWorkableJobsFromDB) skip the network call entirely and reuse
-  // that row's stored description — this is most of the request volume
-  // that trips Workable's limiter, since every prior run re-fetched every
-  // open role's detail page unconditionally, unchanged or not.
   let detailFailures = 0;
   let rateLimitedFailures = 0;
   const withDesc = await pLimit(

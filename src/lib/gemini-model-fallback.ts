@@ -1,21 +1,5 @@
-// src/lib/gemini-model-fallback.ts
-// Shared "try each model in MODEL_QUEUE, bail immediately on an invalid key,
-// otherwise fall through to the next model, and report whether every failure
-// was quota-related" loop. Used by both the batch-filtering pipeline
-// (gemini-batch-filter.ts) and generateApplicationStrategy (gemini.ts) --
-// this shape used to live duplicated in both, which pushed each over the
-// complexity limit on its own.
-
 import { GoogleGenAI } from "@google/genai";
 
-// Models tried in order; falls back to next on quota/error.
-// gemini-3.1-pro-preview was removed: this project's Gemini
-// account is unbilled, and 3.1-pro sits in Google's zero-allocation
-// "Free Tier" bucket (not the real "Free Usage Allowance" bucket) --
-// every call returns 429 limit:0 regardless of usage, load, or pacing.
-// It isn't rate-limited, it's structurally inaccessible on this billing
-// tier, so keeping it in the queue only bought a guaranteed-failed round
-// trip on every single batch before falling through to a model that works.
 export const MODEL_QUEUE = [
   "gemini-3.5-flash",
   "gemini-3.1-flash-lite-preview",
@@ -24,16 +8,10 @@ export const MODEL_QUEUE = [
   "gemini-2.5-flash-lite",
 ];
 
-// Recognizable shape of a Gemini quota/rate-limit error.
 function isQuotaError(msg: string): boolean {
   return msg.includes("429") || msg.includes("quota") || msg.includes("RESOURCE_EXHAUSTED");
 }
 
-// Thrown by callWithModelFallback only when every model in MODEL_QUEUE failed
-// and every one of those failures was specifically a quota/rate-limit error —
-// as opposed to a network error, bad response, or other transient failure.
-// Lets callers surface a distinct "quota exhausted" badge instead of a
-// generic failure.
 export class GeminiQuotaExhaustedError extends Error {
   constructor() {
     super("All Gemini models exhausted their quota");
@@ -44,14 +22,8 @@ export class GeminiQuotaExhaustedError extends Error {
 type ModelAttempt<T> = { value: T } | { retry: true; quota: boolean; msg: string };
 
 type FallbackOptions = {
-  // A caller-owned cancellation remains a hard stop. This is intentionally
-  // distinct from the timeout we create for one model attempt below.
   abortSignal?: AbortSignal;
-  // Total time available to try models in the queue. The queue stops when
-  // this budget is consumed, rather than letting one slow model consume the
-  // entire request.
   timeoutMs?: number;
-  // Maximum time to give one model before trying the next one.
   perModelTimeoutMs?: number;
 };
 

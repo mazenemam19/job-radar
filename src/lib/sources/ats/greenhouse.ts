@@ -1,5 +1,3 @@
-// src/lib/sources/ats/greenhouse.ts
-// Split out of ats-utils.ts (see AUDIT_STATUS.md row #2) — no behavior change.
 import type { ATSConfig, FetcherResult, GreenhouseJob } from "@/types";
 import type { JobMode } from "@/lib/types";
 import { safeFetchJson } from "./http";
@@ -23,11 +21,6 @@ export async function fetchGreenhouse(
       ok: false,
     };
 
-  // NOTE: no fallback/shape guard on `jobs` here, unlike teamtailor.ts — that
-  // guard was added because Yodo1 proved the failure live. No Greenhouse
-  // board has shown this shape in practice; adding a speculative guard here
-  // would be unfalsifiable. Flagged, not bundled in, same as this repo's own
-  // convention (see issue-52-429-404-followup-part3.md).
   const { jobs } = result.data;
   const rawCount = jobs.length;
   const processed = processJobs(
@@ -37,9 +30,6 @@ export async function fetchGreenhouse(
         .map((o) => o.name)
         .filter((n) => n && !/^remote$/i.test(n))
         .join(", ");
-      // A job posting's own location is more specific than a board-level
-      // office label (for example, "Constructor TECH"). A Remote office stays
-      // workplace metadata instead of replacing the geographic location.
       const location = r.location?.name || officeNames || (hasRemoteOffice ? "Remote" : "");
 
       return {

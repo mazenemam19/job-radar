@@ -1,13 +1,7 @@
-// src/lib/cron/upsert-raw-jobs.ts
-// Batch-upserts fetched jobs into public.raw_jobs, deduplicating within each
-// chunk (Postgres rejects ON CONFLICT DO UPDATE if the same key appears
-// twice in one statement). Extracted from runner.ts to keep runCronJob's
-// own complexity down.
-
 import type { createAdminClient } from "../supabase/admin";
 import type { RawJob } from "../types";
 
-const CHUNK_SIZE = 500; // stay under Supabase's row limit per statement
+const CHUNK_SIZE = 500;
 
 type AdminDb = ReturnType<typeof createAdminClient>;
 
@@ -85,7 +79,6 @@ async function findExistingTransitionIds(
   if (candidateIds.length === 0) return { ids: new Set(), error: null };
 
   const ids = new Set<string>();
-  // Keep PostgREST's generated URL comfortably below proxy limits.
   const LOOKUP_CHUNK_SIZE = 200;
   for (let i = 0; i < candidateIds.length; i += LOOKUP_CHUNK_SIZE) {
     const { data, error } = await db
@@ -119,8 +112,6 @@ export async function upsertRawJobs(db: AdminDb, jobs: RawJob[]): Promise<string
   const errors: string[] = [];
   const transition = await findExistingTransitionIds(db, jobs);
   if (transition.error) {
-    // Do not switch an existing posting to a new ID blindly. Missing one
-    // transition lookup is recoverable; duplicating tracked jobs is not.
     return [`Skipped raw-job upsert because the legacy ID lookup failed: ${transition.error}`];
   }
 
@@ -130,7 +121,7 @@ export async function upsertRawJobs(db: AdminDb, jobs: RawJob[]): Promise<string
     const chunk = dedupeById(rows.slice(i, i + CHUNK_SIZE));
     const { error } = await db.from("raw_jobs").upsert(chunk, {
       onConflict: "id",
-      ignoreDuplicates: false, // we want to update fetched_at
+      ignoreDuplicates: false,
     });
 
     if (error) {

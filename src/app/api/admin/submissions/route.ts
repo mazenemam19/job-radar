@@ -1,5 +1,3 @@
-// src/app/api/admin/submissions/route.ts
-
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdmin } from "@/lib/auth";

@@ -15,7 +15,6 @@ const ERROR_MESSAGES: Record<string, string> = {
 function LoginContent() {
   const params = useSearchParams();
 
-  // Safely extract params and avoid null-pointer or index type restrictions in TypeScript
   const errorParam = params ? params.get("error") : null;
   const nextParam = params ? params.get("next") : null;
 
@@ -26,7 +25,6 @@ function LoginContent() {
     try {
       const supabase = createClient();
 
-      // Strict client-side check for the window object
       const origin = typeof window !== "undefined" ? window.location.origin : "";
       const callbackUrl = `${origin}/auth/callback?next=${encodeURIComponent(nextRoute)}`;
 

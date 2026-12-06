@@ -1,10 +1,3 @@
-// src/lib/cron/send-scan-notifications.ts
-// Sends "scan complete" notification emails to all eligible users after a
-// cron run. No job listings included — users open the dashboard to see
-// their personalized (post-Gemini) results. This avoids the mismatch where
-// email showed pre-Gemini jobs but the dashboard later filtered them.
-// Extracted from runner.ts to keep runCronJob's own complexity down.
-
 import type { createAdminClient } from "../supabase/admin";
 import type { EmailSendResult } from "../types";
 
@@ -32,7 +25,7 @@ export async function sendScanNotifications(
     .from("user_profiles")
     .select("email, user_settings(email_alerts_enabled)")
     .eq("is_active", true)
-    .eq("onboarding_complete", true); // exclude users who haven't finished setup
+    .eq("onboarding_complete", true);
 
   if (!eligibleUsers?.length) {
     console.log("[cron email] 0 eligible users for scan notification");

@@ -1,4 +1,3 @@
-// Converts raw ATS postings into the shared job shape used by the scraper.
 import type { Job, BaseCompany, ATSRawInput } from "@/types";
 import type { JobMode } from "@/lib/types";
 import { detectWorkAuthorizationSignal } from "../../job-signals";
@@ -37,7 +36,6 @@ export function parseRelativeDate(text: string): string {
     return new Date(now.getTime() - value * msMap[unit]).toISOString();
   }
 
-  // Fallback to native parse
   const parsed = Date.parse(text);
   return isNaN(parsed) ? now.toISOString() : new Date(parsed).toISOString();
 }
@@ -65,10 +63,6 @@ export function processJobs(raw: ATSRawInput[], company: BaseCompany, mode: JobM
   for (const r of raw) {
     const title = r.title.trim();
 
-    // NOTE: All filtering (date, seniority, skills, timezone, Gemini) is now
-    // applied downstream in the per-user pipeline (scoring.ts + dashboard route).
-    // processJobs() only normalizes raw ATS data into the Job shape.
-
     const workAuthorization = detectWorkAuthorizationSignal(`${title}\n${r.description}`);
     const actualSponsorship = workAuthorization.status === "sponsorship_available";
     const normalizedLocation = normalizePostingLocation(r.location || "", title);
@@ -94,7 +88,6 @@ export function processJobs(raw: ATSRawInput[], company: BaseCompany, mode: JobM
       languageRequirements: languageClues.requirements,
       languageEvidence: languageClues.evidence,
       url: r.url,
-      // Full description stored — no ceiling.
       description: r.description,
       isRemote: workplaceType === "remote",
       postedAt: r.postedAt || now,
@@ -102,10 +95,6 @@ export function processJobs(raw: ATSRawInput[], company: BaseCompany, mode: JobM
       visaSponsorship: actualSponsorship,
       workAuthorizationStatus: workAuthorization.status,
       workAuthorizationEvidence: workAuthorization.evidence,
-      // These fields are vestigial on the legacy `Job` type — nothing downstream
-      // reads them (the dashboard pipeline computes its own scores in JobCard.tsx via
-      // computeRecencyScore/passesSettingsGate against the user's real settings).
-      // Kept as neutral defaults only to satisfy the existing type contract.
       matchedSkills: [],
       bonusSkills: [],
       missingSkills: [],

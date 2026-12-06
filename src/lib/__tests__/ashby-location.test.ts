@@ -1,5 +1,3 @@
-// Regression coverage for Ashby's current public API shape. The board returns
-// `location`, not the historical `locationName` field.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ATSConfig } from "@/types";
 

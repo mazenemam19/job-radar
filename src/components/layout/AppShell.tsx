@@ -1,5 +1,4 @@
 "use client";
-// src/components/layout/AppShell.tsx
 
 import Image from "next/image";
 import Link from "next/link";
@@ -54,9 +53,7 @@ export default function AppShell({ children, isAdmin, userEmail }: Props) {
         onSignOut={handleSignOut}
       />
 
-      {/* Desktop sidebar */}
       <aside className="hidden w-[220px] shrink-0 flex-col border-r border-[#1e1e30] bg-[#0d0d1a] py-6 md:flex">
-        {/* Logo */}
         <div className="mb-4 border-b border-[#1e1e30] px-5 pb-6">
           <div className="flex items-center gap-2 text-lg font-bold tracking-tight text-indigo-400">
             <Image src="/icon-192.png" alt="" width={20} height={20} className="h-5 w-5" />
@@ -65,7 +62,6 @@ export default function AppShell({ children, isAdmin, userEmail }: Props) {
           <div className="mt-0.5 text-[11px] text-slate-600">Multi-tenant</div>
         </div>
 
-        {/* Main nav */}
         <nav className="flex-1 px-3" aria-label="Main navigation">
           {NAV.map((item) => (
             <NavLink key={item.href} item={item} active={(pathname || "") === item.href} />
@@ -91,7 +87,6 @@ export default function AppShell({ children, isAdmin, userEmail }: Props) {
           )}
         </nav>
 
-        {/* User footer */}
         <div className="border-t border-[#1e1e30] px-5 py-4">
           {userEmail && <div className="mb-2 truncate text-xs text-slate-500">{userEmail}</div>}
           <button
@@ -103,7 +98,6 @@ export default function AppShell({ children, isAdmin, userEmail }: Props) {
         </div>
       </aside>
 
-      {/* Main content */}
       <main className="min-w-0 flex-1 overflow-x-auto">{children}</main>
     </div>
   );

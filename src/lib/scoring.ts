@@ -1,16 +1,5 @@
-// src/lib/scoring.ts
-// Job scoring: recency, skill match, seniority gating, and merging.
-//
-// Recency is always computed live from postedAt (never stored/frozen).
-// date_unknown jobs use fetched_at as postedAt so recency decays from fetch time.
-// Recency is computed independently of the skill gate.
-// Seniority is multi-label set-overlap with four editable term arrays.
-//             Junior is just another selectable level.
-
 import type { RawJob, ResolvedSettings, ScoredJob, ScoringWeights, SeniorityLevel } from "./types";
 import { detectWorkAuthorizationSignal, hasRelocationSupportEvidence } from "./job-signals";
-
-// ── Seniority: term-array classification ─────────────────────
 
 /** Ordinal rank for display badge purposes only (highest-wins). */
 const SENIORITY_RANK: SeniorityLevel[] = ["junior", "mid", "senior", "staff"];
@@ -52,7 +41,7 @@ export function getMatchedLevels(job: RawJob, settings: ResolvedSettings): Senio
  */
 export function passesSeniorityGate(job: RawJob, settings: ResolvedSettings): boolean {
   const matched = getMatchedLevels(job, settings);
-  if (matched.length === 0) return true; // unlabelled — unchanged behavior
+  if (matched.length === 0) return true;
   return matched.some((l) => settings.seniority_levels.includes(l));
 }
 
@@ -67,14 +56,11 @@ export function getDisplaySeniorityBadge(
 ): SeniorityLevel | null {
   const matched = getMatchedLevels(job, settings);
   if (matched.length === 0) return null;
-  // Iterate from highest rank downward, return first match found
   for (let i = SENIORITY_RANK.length - 1; i >= 0; i--) {
     if (matched.includes(SENIORITY_RANK[i])) return SENIORITY_RANK[i];
   }
   return null;
 }
-
-// ── Boilerplate-aware keyword matching ──────────────────────
 
 /**
  * Many ATS postings open with a long "About [Company]" boilerplate
@@ -118,8 +104,6 @@ export function hasMeaningfulKeywordMatch(text: string, keywords: string[]): boo
   return matchOutsideWindow || distinctMatchCount >= 2;
 }
 
-// ── Recency ──────────────────────────────────────────────────
-
 /**
  * Compute recency score LIVE from a date string.
  * Recency is always computed live from postedAt.
@@ -162,8 +146,6 @@ export function computeLiveDisplayScore(
   return { recencyScore, totalScore };
 }
 
-// ── Skill matching ───────────────────────────────────────────
-
 /** Returns list of skills found in the description (case-insensitive). */
 export function matchSkills(description: string, skills: string[]): string[] {
   const lower = description.toLowerCase();
@@ -189,8 +171,6 @@ export function computeSkillMatchScore(
   };
 }
 
-// ── Relocation bonus ─────────────────────────────────────────
-
 export function hasRelocationSupport(job: RawJob): boolean {
   const text = `${job.title}\n${job.description}`;
   const signal = detectWorkAuthorizationSignal(text);
@@ -198,8 +178,6 @@ export function hasRelocationSupport(job: RawJob): boolean {
   if (signal.status === "sponsorship_available") return true;
   return job.visa_sponsorship || hasRelocationSupportEvidence(text);
 }
-
-// ── Settings gate & Pre-filters ──────────────────────────────
 
 /** Word-boundary test: does any word in `words` appear as a whole word in `text`? */
 function matchesAnyWholeWord(text: string, words: string[]): boolean {
@@ -240,8 +218,6 @@ export function passesBlacklistedLocationsGate(job: RawJob, settings: ResolvedSe
   }
   const textCombined = `${job.title} ${job.description} ${job.location}`.toLowerCase();
   const hasBlacklisted = settings.blacklisted_locations.some(
-    // Work authorization belongs in the evidence panel. Older per-user
-    // blacklist values are ignored so they cannot silently hide postings.
     (word) =>
       !/visa|sponsor|work permit|relocation/i.test(word) &&
       (matchesAnyWholeWord(textCombined, [word]) || textCombined.includes(word.toLowerCase())),
@@ -271,8 +247,6 @@ export function passesSettingsGate(job: RawJob, settings: ResolvedSettings): boo
   );
 }
 
-// ── Global mode gate ────────────────────────────────────────
-
 /**
  * Evaluates whether a job passes the user's global mode timezone/region filter.
  */
@@ -298,8 +272,6 @@ export function passesGlobalModeGate(job: RawJob, settings: ResolvedSettings): b
   return true;
 }
 
-// ── Date gate ────────────────────────────────────────────────
-
 /**
  * Returns true if the job is within the configured age window.
  */
@@ -310,8 +282,6 @@ export function passesDateGate(job: RawJob, maxAgeDays: number): boolean {
   const ageDays = (Date.now() - ms) / 86_400_000;
   return ageDays <= maxAgeDays;
 }
-
-// ── Main scoring function ────────────────────────────────────
 
 /**
  * Score a raw job against user settings.
@@ -324,7 +294,6 @@ export function scoreJob(
   geminiReviewed = false,
   geminiQuotaExhausted = false,
 ): ScoredJob | null {
-  // Seniority hard gate – null means "do not store at all"
   if (!passesSeniorityGate(job, settings)) {
     return null;
   }
@@ -360,8 +329,6 @@ export function scoreJob(
     scoring_weights: { ...settings.scoring_weights },
   };
 }
-
-// ── Merge / dedup ────────────────────────────────────────────
 
 /**
  * Merges new scored jobs into an existing array.

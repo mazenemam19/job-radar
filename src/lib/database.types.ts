@@ -1,7 +1,3 @@
-// src/lib/database.types.ts
-// Supabase database type definitions.
-// These types are used by the Supabase client to properly type query results.
-
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
 export type Database = {

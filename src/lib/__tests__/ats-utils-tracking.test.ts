@@ -1,9 +1,3 @@
-// src/lib/__tests__/ats-utils-tracking.test.ts
-// Regression guard for Finding E (feat/track-teamtailor-breezy-requests):
-// fetchTeamtailor() and fetchBreezy() used to call raw fetch() directly,
-// which meant they were invisible in domain_counts and had no rate-limiting
-// of any kind, unlike every other ATS fetcher. This confirms both now route
-// through safeFetch() and get tracked like the rest.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import type { ATSConfig } from "@/types";
 

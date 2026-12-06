@@ -1,8 +1,3 @@
-// src/lib/dashboard-client.ts
-// Pure logic backing DashboardClient — no React, no fetch. Data-fetching and
-// state ownership live in hooks/useDashboardFeed.ts; this file is just the
-// transforms so they can be unit tested without mounting a component.
-
 import type { ScoredJob, FilterMode } from "@/lib/types";
 
 export function computeModeCounts(jobs: ScoredJob[]): Record<string, number> {

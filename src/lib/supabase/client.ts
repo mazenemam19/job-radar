@@ -1,7 +1,3 @@
-// src/lib/supabase/client.ts
-// Browser-side Supabase client for use in Client Components ("use client").
-// Singleton pattern – safe to call multiple times.
-
 import { createBrowserClient } from "@supabase/ssr";
 import type { Database } from "../database.types";
 

@@ -1,10 +1,3 @@
-// src/lib/__tests__/workable-detail-warnings.test.ts
-//
-// Issue #52 part 2, priority 4 (Devsquad): a job's detail page can 404
-// between the list call and the detail fetch (delisted, stale shortcode).
-// That's routine board churn, not a fetch failure — the company must still
-// report success, with the failure count surfaced as a non-blocking
-// warning instead of silently vanishing into a list-description fallback.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import type { ATSConfig } from "@/types";
 
@@ -54,7 +47,6 @@ describe("fetchWorkable — per-job detail-fetch warnings", () => {
             ),
           );
         }
-        // jobs 0 and 1 are dead links, the rest resolve fine
         const idx = Number(url.match(/job-(\d+)/)?.[1]);
         if (idx < 2) {
           return Promise.resolve({ status: 404, ok: false, headers: new Headers() });
@@ -73,9 +65,9 @@ describe("fetchWorkable — per-job detail-fetch warnings", () => {
     await vi.advanceTimersByTimeAsync(ADVANCE_MS);
     const result = await pending;
 
-    expect(result.ok).toBe(true); // the company fetch overall still succeeds
-    expect(result.error).toBeUndefined(); // dead links are not a fetch error
-    expect(result.jobs).toHaveLength(5); // every job still comes through
+    expect(result.ok).toBe(true);
+    expect(result.error).toBeUndefined();
+    expect(result.jobs).toHaveLength(5);
     expect(result.warnings).toEqual([
       "2/5 job detail fetches failed (dead/removed links) — used list description as fallback",
     ]);

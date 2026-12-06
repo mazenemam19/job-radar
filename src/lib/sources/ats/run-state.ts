@@ -1,24 +1,9 @@
-// src/lib/sources/ats/run-state.ts
-// Run-scoped state shared by all ATS fetchers: per-host request counts and
-// Workable's rate-limit cooldown/budget. Split out of ats-utils.ts (see
-// AUDIT_STATUS.md row #2) — no behavior change, same exports.
 import type { DomainCounts, WorkableCooldownEntry, WorkableBudgetConfig } from "@/types";
 import type { JobMode } from "@/lib/types";
 import type { Json } from "@/lib/database.types";
 
 let workableBlockedCache: WorkableCooldownEntry[] = [];
-// Holds ONLY this run's not-yet-flushed increments — NOT the full historical
-// total. flushDomainCountsToDB() adds these onto the DB's existing value via
-// an atomic Postgres function (increment_domain_counts), so this cache must
-// never be seeded from the DB's current value, or every flush would
-// double-count the baseline on top of itself. Reset to null after a
-// successful flush so a warm/reused process doesn't resend an already-
-// persisted delta on its next run.
 let domainCountsCache: DomainCounts | null = null;
-// Set by loadWorkableStateFromDB() once the app_config row has actually been
-// read. loadDomainCounts() relies on call-order (runner.ts always loads state
-// before any fetch happens) — this flag makes that ordering requirement
-// visible instead of silently returning {} if it's ever violated.
 let stateLoaded = false;
 
 function loadDomainCounts(): DomainCounts {
@@ -72,12 +57,6 @@ export function incrementWorkableUsed(mode: JobMode): void {
   workableUsedByMode[mode] += 1;
 }
 
-// Workable rate-limit state (Supabase-backed).
-// Persisted to app_config so the limiter survives across serverless invocations.
-// GitHub Actions runs are both stateless per run) — meaning blocks and budget
-// config silently reset to defaults on every single cron run. Persisting to
-// app_config makes this actually work across runs.
-
 export async function loadWorkableStateFromDB(): Promise<void> {
   const { createAdminClient } = await import("@/lib/supabase/admin");
   const db = createAdminClient();
@@ -111,17 +90,12 @@ export async function flushDomainCountsToDB(): Promise<void> {
   }
   const { createAdminClient } = await import("@/lib/supabase/admin");
   const db = createAdminClient();
-  // Atomic server-side add via increment_domain_counts(increments) instead of
-  // a read-modify-write .update() — see the function comment in the
-  // migration SQL for why a blind overwrite loses updates when two cron runs
-  // overlap. domainCountsCache here is ONLY this run's delta (see comment on
-  // its declaration), which is exactly what an additive RPC needs.
   const { error } = await db.rpc("increment_domain_counts", {
     increments: domainCountsCache as unknown as Json,
   });
   if (error) {
     console.error("[ats-utils] flushDomainCountsToDB rpc failed:", error.message);
-    return; // keep the unflushed delta around so a retry on a warm process can still send it
+    return;
   }
   console.log(
     `[ats-utils] flushDomainCountsToDB: flushed ${Object.keys(domainCountsCache).length} hosts`,
@@ -170,13 +144,6 @@ const workable429SlugsThisRun = new Set<string>();
 export function getWorkable429SlugsThisRun(): string[] {
   return Array.from(workable429SlugsThisRun);
 }
-// Jittered instead of a flat 864e5 (24h): a batch of slugs 429'd together in
-// the same run used to get the exact same expiry, so they all came OFF
-// cooldown together too, ~24h later — walking straight back into the same
-// thundering herd that blocked them in the first place. Each slug now gets
-// its own random point in [20h, 28h), so a blocked batch unblocks staggered
-// across ~8 real hours instead of one narrow window. See
-// docs/solutions/bugs/issue-52-504-recurrence-part5.md.
 const WORKABLE_COOLDOWN_MIN_MS = 20 * 3600e3;
 const WORKABLE_COOLDOWN_MAX_MS = 28 * 3600e3;
 
@@ -191,10 +158,5 @@ export function markWorkableSlugsBlocked24h(slugs: string[]): void {
 
 export function markWorkable429(slug: string): void {
   workable429SlugsThisRun.add(slug);
-  // Block for the remainder of THIS run too, not just future ones —
-  // flushWorkable429sToDB only persists to the DB after the whole fetch
-  // phase finishes, so without this, isWorkableBlocked() stays blind to a
-  // slug that just 429'd until tomorrow's run. See
-  // docs/solutions/bugs/issue-52-504-recurrence-part4.md.
   setWorkableBlocked(slug, new Date(Date.now() + 864e5));
 }

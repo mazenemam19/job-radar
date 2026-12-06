@@ -1,9 +1,4 @@
 "use client";
-// src/hooks/useDialogA11y.ts
-//
-// Shared keyboard/focus behavior for modal dialogs (StrategyModal, TrackerModal):
-// traps Tab focus inside the dialog while open, closes on Escape, moves focus
-// into the dialog on open, and returns focus to whatever triggered it on close.
 
 import { useEffect, useRef } from "react";
 
@@ -14,12 +9,6 @@ export function useDialogA11y(isOpen: boolean, onClose: () => void) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
 
-  // Track the latest onClose via a ref instead of an effect dependency.
-  // Callers often pass an inline closure that captures local state (e.g. a
-  // confirm-text input inside the dialog itself), which gets a new identity
-  // on every keystroke. If onClose were a dependency, every keystroke would
-  // re-run this effect and re-focus the dialog's first focusable element —
-  // which visibly steals focus away from whatever the user is typing into.
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
 

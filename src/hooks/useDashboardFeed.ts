@@ -1,10 +1,4 @@
 "use client";
-// src/hooks/useDashboardFeed.ts
-//
-// Owns the dashboard's data: loads the scored job feed, loads which jobs are
-// already tracked, and exposes a rebuild action. All of this used to live
-// inline in DashboardClient.tsx (audit row #14) — pulled out so the component
-// file is just rendering.
 
 import { useCallback, useEffect, useState } from "react";
 import type { ScoredJob, PipelineLog, TrackerEntry, ResolvedSettings } from "@/lib/types";
@@ -44,7 +38,6 @@ export function useDashboardFeed() {
     }
   }, []);
 
-  // Load tracker entry IDs to show "tracked" state on cards
   const loadTrackedIds = useCallback(async () => {
     const res = await fetch("/api/tracker");
     const data = await res.json();

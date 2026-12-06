@@ -1,7 +1,3 @@
-// src/lib/supabase/server.ts
-// Cookie-based Supabase client for use in Server Components, Route Handlers,
-// and Server Actions (Next.js App Router).
-// Requires: @supabase/ssr
 import { createServerClient as createSSRClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import type { Database } from "../database.types";
@@ -33,10 +29,7 @@ export async function createServerClient() {
             cookiesToSet.forEach(({ name, value, options }) =>
               cookieStore.set(name, value, options),
             );
-          } catch {
-            // setAll can throw in Server Components (read-only context).
-            // The proxy will refresh the session cookie instead.
-          }
+          } catch {}
         },
       },
     },
@@ -74,8 +67,6 @@ export async function getUserProfile(userId: string): Promise<UserProfile | null
 
   return {
     ...data,
-    // The DB stores role as plain string; narrow it to the typed union.
-    // Any unrecognised value (e.g. future roles) falls back to 'user'.
     role: data.role === "admin" ? "admin" : "user",
   } satisfies UserProfile;
 }

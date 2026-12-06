@@ -1,4 +1,3 @@
-// src/app/layout.tsx
 import React from "react";
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
@@ -9,12 +8,6 @@ export const metadata: Metadata = {
     "A personal job aggregator scraping career pages of companies known to sponsor visas. Direct. No aggregators.",
 };
 
-// favicon.ico, icon.png, apple-icon.png, and manifest.ts are all picked up
-// automatically by Next's file-convention metadata — nothing to wire up
-// here for those. themeColor lives in `viewport`, not `metadata`, per
-// the current App Router metadata API. Matches --bg in globals.css — the same background color
-// the app, the email templates, and the icon's own flatten background all
-// already use.
 export const viewport: Viewport = {
   themeColor: "#08080f",
 };

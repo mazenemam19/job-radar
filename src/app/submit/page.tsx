@@ -1,7 +1,4 @@
 "use client";
-// src/app/submit/page.tsx
-// Public page — no authentication required.
-// HR managers submit their company ATS details for admin review.
 
 import { useState } from "react";
 import Link from "next/link";

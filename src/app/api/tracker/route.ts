@@ -1,13 +1,9 @@
-// src/app/api/tracker/route.ts
-
 import { NextResponse, type NextRequest } from "next/server";
 import { getUser, createServerClient } from "@/lib/supabase/server";
 import { dbErrorResponse } from "@/lib/api-errors";
 import { VALID_STATUSES } from "@/lib/constants";
 import type { TrackerStatus, TrackerJobSnapshot } from "@/lib/types";
 import type { Json } from "@/lib/database.types";
-
-// ── GET /api/tracker ──────────────────────────────────────
 
 export async function GET() {
   const user = await getUser();
@@ -24,8 +20,6 @@ export async function GET() {
 
   return NextResponse.json({ ok: true, data });
 }
-
-// ── POST /api/tracker ─────────────────────────────────────
 
 export async function POST(request: NextRequest) {
   const user = await getUser();

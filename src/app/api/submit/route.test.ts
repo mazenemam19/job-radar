@@ -1,4 +1,3 @@
-// src/app/api/submit/route.test.ts
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import type { NextRequest } from "next/server";
 
@@ -21,7 +20,6 @@ function mockQuery(data: unknown, error: unknown = null) {
 
 let ipCounter = 0;
 function makeSubmitRequest(body: Record<string, unknown>, headers?: Record<string, string>) {
-  // Each call gets a unique IP to avoid module-level rate limit pollution between tests
   const defaultIp = `10.0.${Math.floor(ipCounter / 256)}.${ipCounter % 256}`;
   ipCounter++;
   return new Request("http://localhost/api/submit", {
@@ -159,7 +157,6 @@ describe("POST /api/submit", () => {
 
     const { POST } = await import("./route");
 
-    // Submit 5 times successfully
     for (let i = 0; i < 5; i++) {
       const res = await POST(
         makeSubmitRequest(
@@ -176,7 +173,6 @@ describe("POST /api/submit", () => {
       expect(res.status).toBe(201);
     }
 
-    // 6th should be rate limited
     const limited = await POST(
       makeSubmitRequest(
         {

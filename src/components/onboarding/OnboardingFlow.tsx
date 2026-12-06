@@ -1,10 +1,4 @@
 "use client";
-// src/components/onboarding/OnboardingFlow.tsx
-//
-// The Gemini key is now optional.
-// now, which removes the only reason this was ever a 2-step flow (gate
-// Step 2 behind a required Step 1). Single screen: key field (skippable)
-// + the defaults-vs-customize choice, both saved in one PATCH call.
 
 import { useState } from "react";
 import Image from "next/image";
@@ -48,15 +42,6 @@ export default function OnboardingFlow() {
         setLoading(false);
         return;
       }
-      // The (protected) layout is a Server Component that fetched `profile`
-      // once and handed it down to OnboardingGuard. A client-side navigation
-      // (router.push) to a sibling route under the same layout can reuse
-      // that already-rendered layout — including the now-stale
-      // onboarding_complete: false — via Next's Router Cache, even after a
-      // router.refresh() call (refresh and push race independently, with no
-      // guaranteed ordering). A full browser navigation always asks the
-      // server for a brand new page load, so the layout re-runs
-      // getUserProfile() and gets the freshly-saved value every time.
       window.location.href = choice === "customize" ? "/settings" : "/dashboard";
     } catch {
       setKeyError("Network error. Please try again.");
@@ -67,7 +52,6 @@ export default function OnboardingFlow() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-[#08080f] p-4 font-sans">
       <div className="w-full max-w-[520px] rounded-2xl border border-[#1e1e30] bg-[#0d0d1a] px-9 py-10">
-        {/* Logo */}
         <div className="mb-7 text-center">
           <Image
             src="/icon-192.png"
@@ -80,7 +64,6 @@ export default function OnboardingFlow() {
           <p className="mt-2 text-sm text-[#64748b]">Your personal AI-powered job feed</p>
         </div>
 
-        {/* Gemini key — optional */}
         <div className="mb-6 rounded-[10px] border border-[#1e1e30] bg-[#0a0a18] p-4">
           <p className="text-[13px] leading-relaxed text-[#94a3b8]">
             Add your own <strong className="text-[#818cf8]">Gemini API key</strong> to have jobs
@@ -121,7 +104,6 @@ export default function OnboardingFlow() {
           and is used only for your own filter and strategy generation.
         </p>
 
-        {/* Defaults or customise — same screen */}
         <p className="mb-4 text-[15px] leading-relaxed text-[#94a3b8]">
           Now choose how you want your feed configured:
         </p>

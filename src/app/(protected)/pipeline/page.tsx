@@ -1,4 +1,3 @@
-// src/app/pipeline/page.tsx
 "use client";
 
 import { useState, useEffect } from "react";
@@ -11,7 +10,6 @@ export default function PipelinePage() {
 
   useEffect(() => {
     (async () => {
-      // Reuse the dashboard endpoint — it returns pipeline_log
       const res = await fetch("/api/dashboard");
       const data = await res.json();
       if (data.ok) setLog(data.data.pipeline_log);

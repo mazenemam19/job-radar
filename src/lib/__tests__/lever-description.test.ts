@@ -1,4 +1,3 @@
-// Lever places requirements in `lists` for boards such as ResearchGate.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ATSConfig } from "@/types";
 

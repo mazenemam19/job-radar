@@ -1,7 +1,3 @@
-// src/lib/__tests__/gemini.test.ts
-// Coverage for index-based matching: Gemini responses are matched to
-// jobs by positional index, not by echoing the job ID.
-
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { filterJobsWithGemini, generateApplicationStrategy } from "../gemini";
 import { callWithModelFallback } from "../gemini-model-fallback";
@@ -14,10 +10,6 @@ vi.mock("@google/genai", () => ({
     return { models: { generateContent: generateContentMock } };
   }),
 }));
-
-// Minimal chainable mock matching exactly the shape gemini.ts calls:
-//   .from(...).select(...).eq(...).eq(...).in(...)   -- cache read
-//   .from(...).upsert(...)                            -- cache write
 
 function makeMockDb(
   options: {
@@ -103,12 +95,10 @@ describe("filterJobsWithGemini — index-based matching", () => {
     const jobs = [makeJob({ id: "a" }), makeJob({ id: "b" })];
     generateContentMock.mockResolvedValue({
       text: JSON.stringify([{ idx: 0, pass: true, reason: "Good fit" }]),
-      // idx 1 never comes back
     });
 
     const result = await filterJobsWithGemini("key", jobs, settings, "user-1", makeMockDb());
 
-    // job "b" still fails open (passes), but it's now logged instead of silent
     expect(result.map((j) => j.id).sort()).toEqual(["a", "b"]);
     const bResult = result.find((j) => j.id === "b");
     expect(bResult?.gemini_reason).toBeNull();
@@ -161,7 +151,6 @@ describe("filterJobsWithGemini — index-based matching", () => {
 
   it("does NOT flag gemini_quota_exhausted when failures are a mix of quota and other errors", async () => {
     const jobs = [makeJob({ id: "a" })];
-    // Some models hit quota, but not all — the overall failure isn't purely quota-caused.
     generateContentMock
       .mockRejectedValueOnce(new Error("429 quota exceeded"))
       .mockRejectedValueOnce(new Error("500 internal server error"))
@@ -182,7 +171,6 @@ describe("filterJobsWithGemini — index-based matching", () => {
 
     const result = await filterJobsWithGemini("key", jobs, settings, "user-1", makeMockDb());
 
-    // fails open since no decisions parsed
     expect(result).toHaveLength(1);
     expect(result[0].gemini_pass).toBe(true);
     expect(result[0].gemini_reason).toBeNull();
@@ -242,10 +230,6 @@ describe("generateApplicationStrategy", () => {
     generateContentMock.mockRejectedValue(new Error("429 RESOURCE_EXHAUSTED"));
 
     await expect(generateApplicationStrategy("key", job, skills)).rejects.toThrow("quota");
-    // MODEL_QUEUE isn't exported; 5 is its current length (gemini-3.1-pro-preview
-    // was removed 2026-07-15 and replaced with gemini-3.5-flash — see
-    // gemini-model-fallback.ts) — asserts every model in the queue was tried
-    // before giving up.
     expect(generateContentMock).toHaveBeenCalledTimes(5);
   });
 });

@@ -43,12 +43,10 @@ export interface FetcherResult {
    * succeeded with a caveat worth surfacing. */
   warnings?: string[];
   durationMs?: number;
-  ok?: boolean; // CURRENT run success
-  success?: number; // Lifetime success count
-  total?: number; // Lifetime total count
+  ok?: boolean;
+  success?: number;
+  total?: number;
 }
-
-// ── ATS Specific Response Types ───────────────────────────────────────────
 
 export interface GreenhouseJob {
   id: number;
@@ -199,12 +197,10 @@ export interface BambooDetail {
   };
 }
 
-// ── Internal Fetcher Types ───────────────────────────────────────────────
-
 export interface GeminiFilterResult {
   passed: boolean;
   reason: string;
-  quote?: string; // Supporting quote from the description for rejections
+  quote?: string;
   id: string;
   redFlags?: string[];
 }

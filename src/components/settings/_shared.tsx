@@ -1,7 +1,4 @@
 "use client";
-// src/components/settings/_shared.tsx
-// Style constants and tiny presentational components shared across the
-// settings form. Not exported from an index — internal to this folder.
 
 import type { ReactNode } from "react";
 

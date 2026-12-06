@@ -1,4 +1,3 @@
-// src/lib/__tests__/job-display.test.ts
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { formatJobLocation, formatRelativeDate, formatPostedLabel } from "../job-display";
 
@@ -60,7 +59,7 @@ describe("formatPostedLabel", () => {
     const job = {
       date_unknown: true,
       fetched_at: new Date(NOW - 5 * 86_400_000).toISOString(),
-      posted_at: new Date(NOW).toISOString(), // ignored — must not be used
+      posted_at: new Date(NOW).toISOString(),
     };
     expect(formatPostedLabel(job)).toBe("~5d ago (date unknown)");
   });

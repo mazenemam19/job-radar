@@ -1,5 +1,3 @@
-// src/app/api/admin/companies/[id]/route.ts
-
 import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdmin } from "@/lib/auth";
@@ -28,12 +26,6 @@ export async function PUT(request: NextRequest, { params }: RouteContext) {
 
   const db = createAdminClient();
 
-  // A patch touching only one field (e.g. { is_active: true }) still has to
-  // be validated against the row it produces, not just the fields present in
-  // this request — so fetch the current state and merge before checking.
-  // Same fetchAllCompanyJobs blind spot as the POST route above: an active
-  // company with neither pipeline enabled gets zero fetch tasks queued, ever,
-  // with nothing logged.
   const { data: current } = await db
     .from("ats_companies")
     .select("pipeline_local, pipeline_global, is_active")
@@ -76,21 +68,16 @@ export async function DELETE(_request: NextRequest, { params }: RouteContext) {
 
   const db = createAdminClient();
 
-  // Fetch the company first so we can clean up its raw_jobs entries by name.
-  // raw_jobs has no FK to ats_companies (linked by company name + ats_type),
-  // so orphaned jobs would linger in the pool forever after deletion.
   const { data: company } = await db
     .from("ats_companies")
     .select("name, ats")
     .eq("id", id)
     .single();
 
-  // Delete raw_jobs that belong to this company (matched by name + ats)
   if (company) {
     await db.from("raw_jobs").delete().eq("ats_type", company.ats).eq("company", company.name);
   }
 
-  // Delete the company itself
   const { error } = await db.from("ats_companies").delete().eq("id", id);
 
   if (error) return dbErrorResponse("admin/companies/[id]:DELETE", error);

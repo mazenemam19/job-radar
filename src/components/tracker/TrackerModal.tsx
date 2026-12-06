@@ -1,5 +1,4 @@
 "use client";
-// src/components/tracker/TrackerModal.tsx
 
 import { useState } from "react";
 import type { ScoredJob, TrackerStatus, TrackerJobSnapshot } from "@/lib/types";
@@ -85,7 +84,6 @@ export default function TrackerModal({ job, onClose, onSaved }: Props) {
       subtitle={`${job.title} · ${job.company}`}
       onClose={onClose}
     >
-      {/* Status */}
       <fieldset className="mb-4 border-0 p-0">
         <legend className="mb-1.5 text-xs font-medium text-[#64748b]">Status</legend>
         <div className="flex flex-wrap gap-2">
@@ -106,7 +104,6 @@ export default function TrackerModal({ job, onClose, onSaved }: Props) {
         </div>
       </fieldset>
 
-      {/* Applied date (optional) */}
       {(status === "applied" || status === "interviewing" || status === "offer") && (
         <>
           <label htmlFor="tracker-applied-at" className={LABEL_CLASS}>
@@ -122,7 +119,6 @@ export default function TrackerModal({ job, onClose, onSaved }: Props) {
         </>
       )}
 
-      {/* Notes */}
       <label htmlFor="tracker-notes" className={LABEL_CLASS}>
         Notes (optional)
       </label>

@@ -1,13 +1,6 @@
-// src/lib/submit-route.ts
-// Pure validation logic for POST /api/submit.
-// Kept separate from the route handler so it's unit-testable without
-// mocking Next.js or Supabase.
-
 import { VALID_ATS, COUNTRY_FLAGS } from "@/lib/constants";
 import { missingPipeline } from "@/lib/companies-table";
 import type { ATSType } from "@/lib/types";
-
-// ── Types ─────────────────────────────────────────────────────
 
 /**
  * The parsed JSON body of POST /api/submit.
@@ -27,8 +20,6 @@ export type SubmitPostBody = {
 };
 
 export type SubmitValidationResult = { ok: true } | { ok: false; error: string };
-
-// ── Validation ────────────────────────────────────────────────
 
 /** Validates the required fields of a POST /api/submit body.
  *  Returns ok or the first validation error found. */
@@ -50,8 +41,6 @@ export function validateSubmitPost(body: SubmitPostBody): SubmitValidationResult
   }
   return { ok: true };
 }
-
-// ── Country flag lookup ───────────────────────────────────────
 
 /** Returns the emoji flag for a country code, falling back to 🌍. */
 export function countryFlag(countryCode: string): string {

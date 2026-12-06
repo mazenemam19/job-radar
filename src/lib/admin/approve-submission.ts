@@ -1,9 +1,3 @@
-// src/lib/admin/approve-submission.ts
-// Approval side-effect for PATCH /api/admin/submissions/[id]: fetches the
-// submission and inserts the resulting ats_companies row. Kept out of the
-// route handler so the handler's branching stays flat and the flow here is
-// unit-testable with a mocked db client.
-
 import type { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 

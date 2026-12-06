@@ -1,7 +1,3 @@
-// src/lib/__tests__/defaults-form.test.ts
-// Covers the pure transforms behind DefaultsForm: hydrating form state from
-// a fetched DefaultSettings object, and building the save payload.
-
 import { describe, it, expect } from "vitest";
 import { DEFAULT_FORM_FIELDS, hydrateFormFields, buildDefaultsPayload } from "../defaults-form";
 import type { DefaultSettings } from "../types";

@@ -1,5 +1,3 @@
-// src/lib/sources/ats/lever.ts
-// Split out of ats-utils.ts (see AUDIT_STATUS.md row #2) — no behavior change.
 import type { ATSConfig, FetcherResult, LeverJob } from "@/types";
 import type { JobMode } from "@/lib/types";
 import { safeFetchJson } from "./http";
@@ -23,15 +21,10 @@ export async function fetchLever(
       ok: false,
     };
 
-  // NOTE: no shape guard on the body being an array — same latent risk class
-  // as teamtailor.ts's fix, no live evidence for Lever specifically. Flagged,
-  // not bundled in, per this repo's convention (issue-52-429-404-followup-part3.md).
   const jobs = result.data;
   const rawCount = jobs.length;
   const processed = processJobs(
     jobs.map((r) => {
-      // Lever keeps many postings' actual requirements in named `lists`
-      // sections instead of the introductory `description` field.
       const description = [
         r.description,
         r.descriptionBody,

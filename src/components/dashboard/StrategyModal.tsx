@@ -1,5 +1,4 @@
 "use client";
-// src/components/dashboard/StrategyModal.tsx
 
 import { useState } from "react";
 import type { ScoredJob } from "@/lib/types";

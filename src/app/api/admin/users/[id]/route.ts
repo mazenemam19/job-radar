@@ -1,7 +1,3 @@
-// src/app/api/admin/users/[id]/route.ts
-// Admin-only: activate or block a user account.
-// Role escalation is explicitly forbidden — `role` is stripped from all payloads.
-
 import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdmin } from "@/lib/auth";
@@ -22,13 +18,10 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
     return NextResponse.json({ ok: false, error: "Invalid JSON" }, { status: 400 });
   }
 
-  // CRITICAL SECURITY: role can NEVER be set via any API endpoint.
-  // It is silently stripped here and also immutable via RLS.
   delete body.role;
   delete body.id;
   delete body.email;
 
-  // Only allow is_active to be changed via this endpoint
   const patch: Database["public"]["Tables"]["user_profiles"]["Update"] = {};
   if (typeof body.is_active === "boolean") patch.is_active = body.is_active;
 
@@ -36,7 +29,6 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
     return NextResponse.json({ ok: false, error: "Nothing to update" }, { status: 400 });
   }
 
-  // Prevent admin from deactivating themselves
   if (id === admin.id && patch.is_active === false) {
     return NextResponse.json(
       { ok: false, error: "Cannot deactivate your own account" },

@@ -1,6 +1,3 @@
-// Covers pure salary-route helpers: USD-only aggregation, privacy suppression,
-// and input validation before the server records conversion provenance.
-
 import { describe, it, expect } from "vitest";
 import {
   pickAmount,

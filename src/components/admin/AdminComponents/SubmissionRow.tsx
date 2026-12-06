@@ -1,7 +1,4 @@
 "use client";
-// src/components/admin/AdminComponents/SubmissionRow.tsx
-// Single row in the ATS submissions table: metadata, test-result badge,
-// and either the pending-review actions or the final status badge.
 
 import type { ATSSubmission } from "@/lib/types";
 import { ActionBtn } from "./_shared";

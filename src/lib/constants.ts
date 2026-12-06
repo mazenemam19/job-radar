@@ -1,8 +1,4 @@
-// src/lib/constants.ts
-
 import type { ATSType, JobMode, TrackerStatus } from "./types";
-
-// ── Shared Constants ─────────────────────────────────────────────────────
 
 export const VALID_ATS: ATSType[] = [
   "greenhouse",
@@ -90,7 +86,6 @@ export const COUNTRY_MAP: Record<string, { name: string; flag: string }> = {
   uae: { name: "UAE", flag: "🇦🇪" },
   dubai: { name: "UAE", flag: "🇦🇪" },
   riyadh: { name: "Saudi Arabia", flag: "🇸🇦" },
-  // Added: countries present in COUNTRY_FLAGS but previously missing here
   "czech republic": { name: "Czech Republic", flag: "🇨🇿" },
   czechia: { name: "Czech Republic", flag: "🇨🇿" },
   prague: { name: "Czech Republic", flag: "🇨🇿" },
@@ -167,8 +162,8 @@ export const COUNTRY_FLAGS: Record<string, string> = {
   IN: "🇮🇳",
   ID: "🇮🇩",
   PH: "🇵🇭",
-  SA: "🇸🇦", // previously missing — Saudi Arabia
-  AE: "🇦🇪", // previously missing — UAE
+  SA: "🇸🇦",
+  AE: "🇦🇪",
 };
 
 export const MODE_COLORS: Record<JobMode, string> = {

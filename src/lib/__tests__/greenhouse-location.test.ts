@@ -1,5 +1,3 @@
-// Regression coverage for a common Greenhouse shape: the board exposes a
-// `Remote` office but no structured workplace field on the posting itself.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ATSConfig } from "@/types";
 

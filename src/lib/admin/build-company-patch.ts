@@ -1,8 +1,3 @@
-// src/lib/admin/build-company-patch.ts
-// Pure patch-builder for PUT /api/admin/companies/[id]. Kept separate from
-// the route handler so it's unit-testable without mocking Next's
-// request/response or Supabase.
-
 import { VALID_ATS } from "@/lib/constants";
 import type { ATSType } from "@/lib/types";
 import type { Database } from "@/lib/database.types";

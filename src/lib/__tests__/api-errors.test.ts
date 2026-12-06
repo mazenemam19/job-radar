@@ -1,7 +1,5 @@
-// src/lib/__tests__/api-errors.test.ts
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-// Mock NextResponse before importing the module under test
 vi.mock("next/server", () => ({
   NextResponse: {
     json: (body: unknown, init: { status: number }) => ({

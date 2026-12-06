@@ -1,7 +1,3 @@
-// src/lib/__tests__/cron-fetch-jobs-rotation.test.ts
-// The scheduled-company batch has a stable rotating order so every active
-// source eventually receives a turn instead of repeatedly favoring the same
-// leading records.
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 vi.mock("../ats-bridge", () => ({
@@ -48,11 +44,6 @@ describe("fetchAllCompanyJobs — dispatch rotation cursor", () => {
       makeCompanyRow({ id, created_at: `2025-01-${String(i + 1).padStart(2, "0")}T00:00:00Z` }),
     );
 
-    // Run 1: a 2500ms budget with a 1000ms-per-fetch cost fits exactly 3 of
-    // 5 companies before the deadline check trips on the 4th (all 5 workers
-    // dispatch in the same synchronous pass, so each one sees the clock
-    // already advanced by every worker before it: 0ms, 1000ms, 2000ms,
-    // 3000ms — the last two land at/past the 2500ms budget).
     vi.useFakeTimers();
     const start = Date.now();
     vi.setSystemTime(start);
@@ -68,18 +59,11 @@ describe("fetchAllCompanyJobs — dispatch rotation cursor", () => {
       vi.useRealTimers();
     }
 
-    expect(dispatchedOrder).toEqual(["c0", "c1", "c2"]); // c3, c4 skipped — time budget exceeded
+    expect(dispatchedOrder).toEqual(["c0", "c1", "c2"]);
 
-    // Run 2: same process, cursor persisted in-memory from run 1 (the DB
-    // round-trip itself is covered separately in dispatch-cursor.test.ts).
-    // A far-future deadline this time, so nothing gets skipped — only
-    // dispatch *order* is under test here.
     dispatchedOrder.length = 0;
     await fetchAllCompanyJobs(companies, Date.now() + 60_000, Date.now() + 120_000);
 
-    // c3 was next after c2 (the last one dispatched in run 1) — it and c4
-    // (the other company skipped last run) now go first, instead of
-    // restarting at c0.
     expect(dispatchedOrder).toEqual(["c3", "c4", "c0", "c1", "c2"]);
   });
 
@@ -93,8 +77,6 @@ describe("fetchAllCompanyJobs — dispatch rotation cursor", () => {
 
     const { fetchAllCompanyJobs } = await import("../cron/fetch-jobs");
 
-    // Workable rows deliberately have created_at values out of input order.
-    // The batch scheduler must use the same stable order for every ATS.
     const companies = [
       makeCompanyRow({ id: "w-late", ats: "workable", created_at: "2025-03-01T00:00:00Z" }),
       makeCompanyRow({ id: "other-1", created_at: "2025-01-01T00:00:00Z" }),

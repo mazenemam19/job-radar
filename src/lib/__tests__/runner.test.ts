@@ -1,7 +1,5 @@
-// src/lib/__tests__/runner.test.ts
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-// Mock the admin client, ats-bridge, and email before importing runner
 vi.mock("../supabase/admin", () => ({
   createAdminClient: () => mockDb,
 }));
@@ -26,8 +24,6 @@ import { fetchCompany } from "../ats-bridge";
 import { sendNewScanNotificationEmail } from "../email";
 import { pruneStaleUntrackedRawJobs } from "../cron/prune-raw-jobs";
 import type { ATSCompanyRow, RawJob } from "../types";
-
-// ── Mock database ─────────────────────────────────────────────
 
 interface ChainMock extends PromiseLike<{ data: unknown; error: unknown }> {
   select: ReturnType<typeof vi.fn>;
@@ -78,8 +74,6 @@ function makeChain(data: unknown, error: unknown = null): ChainMock {
   return self as ChainMock;
 }
 
-// ── Test fixtures ────────────────────────────────────────────
-
 function makeCompanyRow(overrides: Partial<ATSCompanyRow> = {}): ATSCompanyRow {
   return {
     id: "comp-1",
@@ -123,8 +117,6 @@ function makeRawJob(id: string, overrides: Partial<RawJob> = {}): RawJob {
   };
 }
 
-// ── Tests ────────────────────────────────────────────────────
-
 describe("runCronJob", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -136,7 +128,6 @@ describe("runCronJob", () => {
   });
 
   it("returns error when no active companies", async () => {
-    // DB returns empty companies list
     mockDb.from.mockReturnValue(makeChain([]));
 
     const { runCronJob } = await import("../runner");
@@ -173,7 +164,6 @@ describe("runCronJob", () => {
     const { runCronJob } = await import("../runner");
     await runCronJob("manual");
 
-    // Should be called once (local pipeline only)
     expect(fetchCompany).toHaveBeenCalledTimes(1);
     expect(fetchCompany).toHaveBeenCalledWith(company, "local", expect.any(AbortSignal));
     expect(pruneStaleUntrackedRawJobs).toHaveBeenCalledWith(mockDb);
@@ -306,7 +296,7 @@ describe("runCronJob — email notifications", () => {
           {
             email: "newuser@example.com",
             onboarding_complete: true,
-            user_settings: null, // no settings row yet — should still default to sending
+            user_settings: null,
           },
         ]);
       if (table === "default_settings") return makeChain({});
@@ -345,7 +335,7 @@ describe("isCacheFresh", () => {
   it("returns false when user has no cache row", async () => {
     mockDb.from.mockImplementation((table: string) => {
       if (table === "app_config") return makeChain({ last_cron_at: "2025-06-01T09:00:00Z" });
-      if (table === "user_jobs_cache") return makeChain(null); // no row
+      if (table === "user_jobs_cache") return makeChain(null);
       return makeChain(null);
     });
 
@@ -357,7 +347,7 @@ describe("isCacheFresh", () => {
   it("returns false when cache is older than last cron run", async () => {
     mockDb.from.mockImplementation((table: string) => {
       if (table === "app_config") return makeChain({ last_cron_at: "2025-06-01T09:00:00Z" });
-      if (table === "user_jobs_cache") return makeChain({ cached_at: "2025-05-31T09:00:00Z" }); // stale
+      if (table === "user_jobs_cache") return makeChain({ cached_at: "2025-05-31T09:00:00Z" });
       return makeChain(null);
     });
 
@@ -369,7 +359,7 @@ describe("isCacheFresh", () => {
   it("returns true when cache is newer than last cron run", async () => {
     mockDb.from.mockImplementation((table: string) => {
       if (table === "app_config") return makeChain({ last_cron_at: "2025-06-01T09:00:00Z" });
-      if (table === "user_jobs_cache") return makeChain({ cached_at: "2025-06-01T10:00:00Z" }); // fresh
+      if (table === "user_jobs_cache") return makeChain({ cached_at: "2025-06-01T10:00:00Z" });
       return makeChain(null);
     });
 
@@ -387,6 +377,6 @@ describe("isCacheFresh", () => {
 
     const { isCacheFresh } = await import("../runner");
     const fresh = await isCacheFresh("u1");
-    expect(fresh).toBe(true); // no cron = nothing to invalidate
+    expect(fresh).toBe(true);
   });
 });

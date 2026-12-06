@@ -1,7 +1,4 @@
-// src/lib/__tests__/account-delete.test.ts
 import { describe, it, expect, vi, beforeEach } from "vitest";
-
-// ── Mock Supabase clients ──────────────────────────────────────
 
 const mockAdminDb = {
   from: vi.fn(),
@@ -21,7 +18,6 @@ vi.mock("next/headers", () => ({
   cookies: () => ({ getAll: () => [], set: () => {} }),
 }));
 
-// select("role").eq("id", ...).single() — the caller-profile lookup
 function mockRoleQuery(role: string | null, error: unknown = null) {
   return {
     select: vi.fn().mockReturnThis(),
@@ -30,7 +26,6 @@ function mockRoleQuery(role: string | null, error: unknown = null) {
   };
 }
 
-// select("id", { count, head }).eq("role", "admin") — the admin headcount
 function mockCountQuery(count: number, error: unknown = null) {
   return {
     select: vi.fn().mockReturnThis(),
@@ -38,15 +33,12 @@ function mockCountQuery(count: number, error: unknown = null) {
   };
 }
 
-// delete().eq(...) — every per-table cleanup step
 function mockDeleteQuery(error: unknown = null) {
   return {
     delete: vi.fn().mockReturnThis(),
     eq: vi.fn().mockResolvedValue({ error }),
   };
 }
-
-// ── Tests ─────────────────────────────────────────────────────
 
 describe("DELETE /api/account", () => {
   beforeEach(() => {
@@ -78,27 +70,27 @@ describe("DELETE /api/account", () => {
     mockAdminDb.from = vi
       .fn()
       .mockImplementationOnce((table: string) => {
-        calls.push(table); // user_profiles (role check)
+        calls.push(table);
         return roleQuery;
       })
       .mockImplementationOnce((table: string) => {
-        calls.push(table); // tracker_entries
+        calls.push(table);
         return trackerQuery;
       })
       .mockImplementationOnce((table: string) => {
-        calls.push(table); // salary_reports
+        calls.push(table);
         return salaryQuery;
       })
       .mockImplementationOnce((table: string) => {
-        calls.push(table); // user_jobs_cache
+        calls.push(table);
         return cacheQuery;
       })
       .mockImplementationOnce((table: string) => {
-        calls.push(table); // user_settings
+        calls.push(table);
         return settingsQuery;
       })
       .mockImplementationOnce((table: string) => {
-        calls.push(table); // user_profiles (delete)
+        calls.push(table);
         return profileDeleteQuery;
       });
 
@@ -115,8 +107,6 @@ describe("DELETE /api/account", () => {
     expect(settingsQuery.eq).toHaveBeenCalledWith("user_id", "user-123");
     expect(profileDeleteQuery.eq).toHaveBeenCalledWith("id", "user-123");
 
-    // Role check first, then dependent tables, then the profile row, before
-    // the irreversible auth.users deletion.
     expect(calls).toEqual([
       "user_profiles",
       "tracker_entries",
@@ -133,7 +123,7 @@ describe("DELETE /api/account", () => {
     (getUser as ReturnType<typeof vi.fn>).mockResolvedValue({ id: "admin-1" });
 
     const roleQuery = mockRoleQuery("admin");
-    const countQuery = mockCountQuery(1); // only one admin left — the caller
+    const countQuery = mockCountQuery(1);
 
     mockAdminDb.from = vi.fn().mockReturnValueOnce(roleQuery).mockReturnValueOnce(countQuery);
 
@@ -152,7 +142,7 @@ describe("DELETE /api/account", () => {
     (getUser as ReturnType<typeof vi.fn>).mockResolvedValue({ id: "admin-1" });
 
     const roleQuery = mockRoleQuery("admin");
-    const countQuery = mockCountQuery(2); // another admin exists
+    const countQuery = mockCountQuery(2);
 
     mockAdminDb.from = vi
       .fn()
@@ -186,9 +176,6 @@ describe("DELETE /api/account", () => {
   });
 
   it("succeeds when optional tables (salary, tracker) have zero rows for the user", async () => {
-    // delete().eq() on a table with no matching rows is not an error in
-    // Supabase — it just affects zero rows. Confirm the route treats that
-    // as success, since most users never submit a salary report.
     const { getUser } = await import("../supabase/server");
     (getUser as ReturnType<typeof vi.fn>).mockResolvedValue({ id: "user-456" });
 

@@ -1,7 +1,3 @@
-// src/lib/runner.ts
-// Cron orchestrator: fetches jobs from all ATS sources, scores them,
-// persists to raw_jobs, and sends scan-complete emails.
-
 import { createAdminClient } from "./supabase/admin";
 import { fetchAllCompanyJobs } from "./cron/fetch-jobs";
 import { upsertRawJobs } from "./cron/upsert-raw-jobs";
@@ -16,16 +12,8 @@ import { loadKnownWorkableJobsFromDB } from "./sources/ats/known-jobs";
 import { loadDispatchCursorFromDB, flushDispatchCursorToDB } from "./cron/dispatch-cursor";
 import type { ATSCompanyRow, CronRunResult } from "./types";
 
-// ── Main cron function ───────────────────────────────────────
-
-// Vercel Hobby + Fluid Compute caps this route at 300s (see maxDuration in
-// src/app/api/cron/route.ts). FETCH_TIME_BUDGET_MS stops new scheduled tasks;
-// HARD_FETCH_CUTOFF_MS aborts active ATS requests and preserves time for the
-// database, logging, and notification work that follows.
 const FETCH_TIME_BUDGET_MS = 270_000;
 
-// The hard cutoff leaves a margin under the platform maximum for upsert,
-// app-config, logs, and notification delivery.
 const HARD_FETCH_CUTOFF_MS = 250_000;
 
 /** Pushes message onto errors if non-null. Keeps null-check branches out of runCronJob itself. */
@@ -52,7 +40,6 @@ export async function runCronJob(
   const startMs = Date.now();
   console.log(`[cron] run started (trigger=${trigger})`);
 
-  // 1. Load active companies
   const { data: companies, error: companiesError } = await db
     .from("ats_companies")
     .select("*")
@@ -61,20 +48,12 @@ export async function runCronJob(
     `[cron] loaded ${companies?.length ?? 0} active companies (+${Date.now() - startMs}ms)`,
   );
 
-  // Load Workable rate-limit state (blocked slugs, budget config) from the DB
-  // before fetching anything — this is what actually persists it across runs,
-  // since serverless invocations don't share memory or /tmp.
   await loadWorkableStateFromDB();
   console.log(`[cron] workable state loaded (+${Date.now() - startMs}ms)`);
 
-  // Load descriptions for Workable jobs already on file, so fetchWorkable can
-  // skip re-fetching a detail page it already has the text for — this is
-  // most of the request volume that trips Workable's rate limiter in the
-  // first place (see docs/solutions/bugs/issue-52-504-recurrence-part6.md).
   await loadKnownWorkableJobsFromDB();
   console.log(`[cron] known workable jobs loaded (+${Date.now() - startMs}ms)`);
 
-  // Load the persisted position for the next scheduled company batch.
   await loadDispatchCursorFromDB();
   console.log(`[cron] dispatch cursor loaded (+${Date.now() - startMs}ms)`);
 
@@ -90,8 +69,6 @@ export async function runCronJob(
     };
   }
 
-  // 2-4. Fetch one bounded, rotating task batch. The stored task cursor
-  // resumes after the last completed local/global pipeline on the next run.
   const deadline = startMs + FETCH_TIME_BUDGET_MS;
   const hardCutoffAt = startMs + HARD_FETCH_CUTOFF_MS;
   console.log(
@@ -107,7 +84,6 @@ export async function runCronJob(
     `[cron] fetch phase done: ${allJobs.length} jobs, ${errors.length} errors, ${warnings.length} warnings (+${Date.now() - startMs}ms)`,
   );
 
-  // 5. Upsert into raw_jobs (chunked, deduplicated within each chunk)
   errors.push(...(await upsertRawJobs(db, allJobs)));
   console.log(`[cron] upsert done (+${Date.now() - startMs}ms)`);
 
@@ -121,7 +97,6 @@ export async function runCronJob(
     );
   }
 
-  // 6. Bump app_config.last_cron_at → invalidates all user_jobs_cache entries
   const { error: configError } = await db
     .from("app_config")
     .update({ last_cron_at: new Date().toISOString(), updated_at: new Date().toISOString() })
@@ -136,22 +111,17 @@ export async function runCronJob(
     console.log(`[cron] app_config updated (+${Date.now() - startMs}ms)`);
   }
 
-  // Persist any Workable 429s detected this run, so the next run actually
-  // skips those companies instead of hammering them again immediately.
   await flushWorkable429sToDB();
   console.log(`[cron] workable 429 flush done (+${Date.now() - startMs}ms)`);
 
-  // Persist domain request counts for rate-limiting accuracy across runs.
   await flushDomainCountsToDB();
   console.log(`[cron] domain counts flush done (+${Date.now() - startMs}ms)`);
 
-  // Persist where this scheduled batch stopped so the next run starts after it.
   pushError(errors, await flushDispatchCursorToDB());
   console.log(`[cron] dispatch cursor flush done (+${Date.now() - startMs}ms)`);
 
   const durationMs = Date.now() - startMs;
 
-  // 7. Log the cron run
   const { error: logError } = await db.from("cron_logs_v2").insert({
     run_at: new Date().toISOString(),
     total_fetched: allJobs.length,
@@ -163,11 +133,6 @@ export async function runCronJob(
   });
 
   if (logError) {
-    // Nothing left to push this into — cron_logs_v2 IS the error sink. This
-    // is the one failure in the whole function that only console.error can
-    // carry, which is exactly why it needs its own explicit line: a silent
-    // failure here is indistinguishable from a hard kill with no trace at
-    // all (see docs/solutions/bugs/issue-52-504-recurrence-part3.md).
     console.error(
       `[cron] cron_logs_v2 insert failed: ${logError.message} (+${Date.now() - startMs}ms)`,
     );
@@ -175,7 +140,6 @@ export async function runCronJob(
     console.log(`[cron] cron_logs_v2 insert done (+${Date.now() - startMs}ms)`);
   }
 
-  // 8. Send "scan complete" notification to all eligible users.
   console.log(`[cron] email phase starting (+${Date.now() - startMs}ms)`);
   const { emailResults, errors: emailErrors } = await sendScanNotifications(
     db,
@@ -195,8 +159,6 @@ export async function runCronJob(
   };
 }
 
-// ── Per-user dashboard rebuild ────────────────────────────────
-
 /**
  * Checks if the user's job cache is stale (older than the last cron run).
  * If stale, returns false so the dashboard can trigger a rebuild.
@@ -210,7 +172,7 @@ export async function isCacheFresh(userId: string): Promise<boolean> {
   ]);
 
   if (!cache?.cached_at) return false;
-  if (!config?.last_cron_at) return true; // no cron run yet
+  if (!config?.last_cron_at) return true;
 
   return cache.cached_at > config.last_cron_at;
 }

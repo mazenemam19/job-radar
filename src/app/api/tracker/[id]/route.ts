@@ -1,14 +1,9 @@
-// src/app/api/tracker/[id]/route.ts
-// Pure patch-building logic is extracted to lib/tracker-route.ts.
-
 import { NextResponse, type NextRequest } from "next/server";
 import { getUser, createServerClient } from "@/lib/supabase/server";
 import { dbErrorResponse } from "@/lib/api-errors";
 import { buildTrackerPatch, type TrackerPatchBody } from "@/lib/tracker-route";
 
 type RouteContext = { params: Promise<{ id: string }> };
-
-// ── PATCH /api/tracker/[id] ───────────────────────────────
 
 export async function PATCH(request: NextRequest, { params }: RouteContext) {
   const { id } = await params;
@@ -29,7 +24,7 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
     .from("tracker_entries")
     .update(patch)
     .eq("id", id)
-    .eq("user_id", user.id) // RLS-equivalent guard at app layer
+    .eq("user_id", user.id)
     .select()
     .single();
 
@@ -38,8 +33,6 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
 
   return NextResponse.json({ ok: true, data });
 }
-
-// ── DELETE /api/tracker/[id] ──────────────────────────────
 
 export async function DELETE(_request: NextRequest, { params }: RouteContext) {
   const { id } = await params;

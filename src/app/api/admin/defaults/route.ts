@@ -1,5 +1,3 @@
-// src/app/api/admin/defaults/route.ts
-
 import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdmin } from "@/lib/auth";
@@ -41,11 +39,10 @@ export async function PUT(request: NextRequest) {
 
   if (error) return dbErrorResponse("admin/defaults:PUT", error);
 
-  // Invalidate ALL user caches (their resolved settings have changed)
   await db
     .from("user_jobs_cache")
     .update({ cached_at: "2000-01-01T00:00:00Z" })
-    .neq("user_id", "00000000-0000-0000-0000-000000000000"); // update all rows
+    .neq("user_id", "00000000-0000-0000-0000-000000000000");
 
   return NextResponse.json({ ok: true, data });
 }

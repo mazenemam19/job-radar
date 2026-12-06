@@ -1,4 +1,3 @@
-// src/lib/__tests__/scoring.test.ts
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
   computeRecencyScore,
@@ -17,8 +16,6 @@ import {
   getDisplaySeniorityBadge,
 } from "../scoring";
 import type { RawJob, ResolvedSettings } from "../types";
-
-// ── Fixtures ──────────────────────────────────────────────────
 
 const NOW = new Date("2025-06-01T12:00:00Z").getTime();
 
@@ -76,9 +73,6 @@ const DEFAULT_SETTINGS: ResolvedSettings = {
   salary_reminder_enabled: true,
 };
 
-// ── computeRecencyScore ───────────────────────────────────────
-// Recency is always computed live from job.posted_at, never cached.
-
 describe("computeRecencyScore", () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -118,8 +112,6 @@ describe("computeRecencyScore", () => {
     expect(score2).toBeLessThan(score1);
   });
 });
-
-// ── computeSkillMatchScore ────────────────────────────────────
 
 describe("computeSkillMatchScore", () => {
   it("matches expert skills (×3 each)", () => {
@@ -177,8 +169,6 @@ describe("computeSkillMatchScore", () => {
   });
 });
 
-// ── getMatchedLevels (Tier 5c) ────────────────────────────────
-
 describe("getMatchedLevels", () => {
   it("matches senior keywords", () => {
     const job = makeJob({ title: "Senior React Developer" });
@@ -222,8 +212,6 @@ describe("getMatchedLevels", () => {
   });
 });
 
-// ── getDisplaySeniorityBadge (Tier 5c) ────────────────────────
-
 describe("getDisplaySeniorityBadge", () => {
   it("returns null for unlabelled jobs", () => {
     const job = makeJob({ title: "Frontend Engineer" });
@@ -250,8 +238,6 @@ describe("getDisplaySeniorityBadge", () => {
     expect(getDisplaySeniorityBadge(job, DEFAULT_SETTINGS)).toBe("junior");
   });
 });
-
-// ── passesSeniorityGate (Tier 5c: multi-label set-overlap) ────
 
 describe("passesSeniorityGate", () => {
   it("rejects junior roles when junior not in selected levels", () => {
@@ -303,9 +289,6 @@ describe("passesSeniorityGate", () => {
   });
 });
 
-// ── passesDateGate ───────────────────────────────────────────
-// Date gate uses fetched_at as fallback when date_unknown = true.
-
 describe("passesDateGate", () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -345,10 +328,6 @@ describe("passesDateGate", () => {
     expect(passesDateGate(job, 7)).toBe(false);
   });
 });
-
-// ── scoreJob ─────────────────────────────────────────────────
-// Skill match and recency are scored independently; recency is
-// counted even when skill match is zero.
 
 describe("scoreJob", () => {
   beforeEach(() => {
@@ -421,10 +400,6 @@ describe("scoreJob", () => {
   });
 });
 
-// ── mergeJobs ────────────────────────────────────────────────
-// Merges old and new jobs, deduplicates by id (keeping fresher),
-// and drops zero-score entries.
-
 describe("mergeJobs", () => {
   function makeScoredJob(id: string, score: number, fetchedAt = NOW) {
     return {
@@ -493,8 +468,6 @@ describe("mergeJobs", () => {
     expect(result.map((job) => job.id)).toEqual(["local_gh_123", "local_gh_124"]);
   });
 });
-
-// ── passesSettingsGate ───────────────────────────────────────
 
 describe("passesSettingsGate", () => {
   it("passes a valid senior React developer job", () => {
@@ -577,8 +550,6 @@ describe("passesSettingsGate", () => {
   });
 });
 
-// ── passesSettingsGate sub-gates (audit row #12) ─────────────
-
 describe("passesExcludedKeywordsGate", () => {
   it("passes when no excluded_keywords are set", () => {
     const job = makeJob({ title: "Senior React Engineer" });
@@ -634,8 +605,6 @@ describe("passesSkillMatchGate", () => {
     expect(passesSkillMatchGate(job, settings)).toBe(false);
   });
 });
-
-// ── passesGlobalModeGate ─────────────────────────────────────
 
 describe("passesGlobalModeGate", () => {
   it("allows a job with no blocked or allowed keywords", () => {

@@ -1,5 +1,4 @@
 "use client";
-// src/components/pipeline/FunnelView.tsx
 
 import type { PipelineLog } from "@/lib/types";
 
@@ -124,7 +123,6 @@ export default function FunnelView({ log, loading }: Props) {
         Last built: {new Date(log.cached_at).toLocaleString()}
       </p>
 
-      {/* Funnel nodes */}
       <div className="flex items-center gap-0 overflow-x-auto pb-4">
         {STAGES.map((stage, i) => {
           const count = counts[stage.key];
@@ -134,7 +132,6 @@ export default function FunnelView({ log, loading }: Props) {
 
           return (
             <div key={stage.key} className="flex shrink-0 items-center">
-              {/* Arrow between nodes */}
               {i > 0 && (
                 <div className="flex flex-col items-center px-2">
                   <div className="text-xl text-slate-600">→</div>
@@ -146,13 +143,11 @@ export default function FunnelView({ log, loading }: Props) {
                 </div>
               )}
 
-              {/* Node */}
               <div
                 title={stage.filterLabel}
                 className="flex min-w-[100px] flex-col items-center rounded-xl border bg-[#0d0d1a] px-3 py-5 cursor-help"
                 style={{ borderColor: `${stage.color}40` }}
               >
-                {/* Circle with count */}
                 <div
                   className="flex items-center justify-center rounded-full border-2 transition-all duration-300 ease-in-out"
                   style={{
@@ -180,7 +175,6 @@ export default function FunnelView({ log, loading }: Props) {
         })}
       </div>
 
-      {/* Explanatory table */}
       <div className="mt-8 overflow-hidden rounded-xl border border-[#1e1e30] bg-[#0d0d1a]">
         <div className="border-b border-[#1e1e30] px-5 py-3.5 text-[13px] font-semibold text-slate-500">
           What was filtered at each stage

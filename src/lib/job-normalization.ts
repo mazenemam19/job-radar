@@ -94,9 +94,6 @@ const COUNTRY_NAMES: Record<string, string> = {
   PH: "Philippines",
 };
 
-// These are unambiguous country-level location terms observed in live ATS
-// records. They are deliberately separate from CITY_COUNTRIES: a state should
-// identify the posting country, but must not be presented as a city match.
 const LOCATION_COUNTRY_ALIASES: Record<string, { country: string; code: string }> = {
   california: { country: "USA", code: "US" },
 };
@@ -231,14 +228,13 @@ export function normalizePostingLocation(
   const firstPart = sourceLocation.split(/[;,|]/, 1)[0] ?? "";
   const cityCandidate = cleanCityCandidate(firstPart);
   const cityCountry = matchKnownCity(sourceLocation);
-  const city = cityCountry?.city ??
+  const city =
+    cityCountry?.city ??
     (cityCandidate && !matchCountry(cityCandidate) && !matchLocationCountry(cityCandidate)
       ? cityCandidate
       : null);
-  const sourceResolved = sourceCountry ?? cityCountry ?? matchLocationCountry(sourceLocation) ?? null;
-  // A concrete ATS location is stronger evidence than a job title. Some ATS
-  // feeds provide only a regional label (for example, EMEA); in that narrow
-  // case an explicit country in the title is still useful and reviewable.
+  const sourceResolved =
+    sourceCountry ?? cityCountry ?? matchLocationCountry(sourceLocation) ?? null;
   const titleCountry =
     !sourceResolved && isRegionalOrUnspecifiedLocation(sourceLocation) ? matchCountry(title) : null;
   const resolved = sourceResolved ?? titleCountry;
@@ -263,10 +259,6 @@ export function inferWorkplaceType(
   if (/^(hybrid|flexible)$/.test(metadata)) return "hybrid";
   if (/^(on_site|onsite|office)$/.test(metadata)) return "on_site";
 
-  // Most ATS adapters expose the source location even when they do not
-  // provide structured workplace metadata. A standalone `Remote` location is
-  // an explicit arrangement, unlike a generic description mentioning remote
-  // work, so it is safe to classify it here.
   if (/\bremote\b/i.test(rawLocation)) return "remote";
 
   const locationAndTitle = `${rawLocation} ${title}`;

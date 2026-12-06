@@ -1,14 +1,3 @@
-// src/lib/gemini.ts
-// Per-user Gemini filtering and strategy generation.
-// Each user's API key is fetched from user_profiles.gemini_api_key.
-// Falls back to the environment GEMINI_API_KEY for admin/default operations only.
-//
-// Split across a few files by concern:
-//   gemini-model-fallback.ts  -- try-each-model-in-order infrastructure
-//   gemini-batch-filter.ts    -- call Gemini for one batch, parse/validate response
-//   gemini-review-cache.ts    -- persistent per-(user,job,prompt) decision cache
-//   gemini.ts (this file)     -- public API: filterJobsWithGemini, generateApplicationStrategy
-
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { RawJob, ResolvedSettings } from "./types";
 import type { Database } from "./database.types";
@@ -25,9 +14,6 @@ type GeminiReviewedJob = RawJob & {
   gemini_quota_exhausted: boolean;
 };
 
-// Leave time for settings loading, cache writes, and a final response within
-// the route's 60-second hosting limit. Deferred jobs stay visible and are
-// explicitly marked as unreviewed instead of making the dashboard hang.
 const DASHBOARD_REVIEW_BUDGET_MS = 25_000;
 
 function deferReview(jobs: RawJob[]): GeminiReviewedJob[] {
@@ -63,8 +49,6 @@ function recordBatchDecisions(
   }
 }
 
-// Splits jobs into ones with a usable cached decision (mapped straight to
-// the final output shape) and ones that still need a real Gemini call.
 function partitionByCache(
   jobs: RawJob[],
   cached: Map<string, CachedDecision>,
@@ -78,9 +62,6 @@ function partitionByCache(
       jobsNeedingReview.push(job);
       continue;
     }
-    // A cached "fail" means Gemini already rejected this job under this
-    // exact prompt -- honor it without spending another call. A cached
-    // "pass" gets included, same as a fresh pass would be.
     if (decision.pass) {
       fromCache.push({
         ...job,
@@ -94,8 +75,6 @@ function partitionByCache(
   return { fromCache, jobsNeedingReview };
 }
 
-// Runs the uncached jobs through Gemini in paced batches, returning both the
-// passing jobs (final shape) and the real decisions that should be persisted.
 async function reviewUncachedJobs(
   apiKey: string,
   jobsNeedingReview: RawJob[],
@@ -131,8 +110,6 @@ async function reviewUncachedJobs(
   }
   return { reviewed, toPersist };
 }
-
-// ── Main export: filter all jobs ─────────────────────────────
 
 /**
  * Filters a list of raw jobs using the user's Gemini API key and custom prompt.
@@ -173,8 +150,6 @@ export async function filterJobsWithGemini(
 
   return [...fromCache, ...reviewed];
 }
-
-// ── Strategy generation ───────────────────────────────────────
 
 export interface StrategyResult {
   strategies: string[];

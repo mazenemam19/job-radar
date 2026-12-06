@@ -1,4 +1,3 @@
-// src/lib/__tests__/dispatch-cursor.test.ts
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const mockDb = {
@@ -94,10 +93,8 @@ describe("sortAndRotate", () => {
   it("resumes from the next active company by sort key when the cursor company is gone (FR4)", async () => {
     const { sortAndRotate, recordDispatchCursor } = await import("../cron/dispatch-cursor");
     const allRows = makeRows(["a", "b", "c", "d"]);
-    recordDispatchCursor(allRows, new Set(["b"])); // cursor = b
+    recordDispatchCursor(allRows, new Set(["b"]));
 
-    // Next run: "b" has since been deactivated or deleted — it's simply
-    // absent from the active rows, with no lookup needed to place it.
     const stillActive = allRows.filter((r) => r.id !== "b");
     expect(sortAndRotate(stillActive).map((r) => r.id)).toEqual(["c", "d", "a"]);
   });
@@ -105,7 +102,7 @@ describe("sortAndRotate", () => {
   it("wraps to the start when the (now-gone) cursor company was at the tail (FR4 + FR5 combined)", async () => {
     const { sortAndRotate, recordDispatchCursor } = await import("../cron/dispatch-cursor");
     const allRows = makeRows(["a", "b", "c"]);
-    recordDispatchCursor(allRows, new Set(["c"])); // cursor = c, the tail
+    recordDispatchCursor(allRows, new Set(["c"]));
 
     const stillActive = allRows.filter((r) => r.id !== "c");
     expect(sortAndRotate(stillActive).map((r) => r.id)).toEqual(["a", "b"]);
@@ -121,31 +118,26 @@ describe("recordDispatchCursor", () => {
     const { sortAndRotate, recordDispatchCursor } = await import("../cron/dispatch-cursor");
     recordDispatchCursor([], new Set());
     const rows = makeRows(["a", "b"]);
-    expect(sortAndRotate(rows).map((r) => r.id)).toEqual(["a", "b"]); // unchanged — no cursor set
+    expect(sortAndRotate(rows).map((r) => r.id)).toEqual(["a", "b"]);
   });
 
   it("is a no-op when nothing was dispatched this run", async () => {
     const { sortAndRotate, recordDispatchCursor } = await import("../cron/dispatch-cursor");
     const rows = makeRows(["a", "b"]);
-    recordDispatchCursor(rows, new Set()); // everything skipped before any dispatch
+    recordDispatchCursor(rows, new Set());
     expect(sortAndRotate(rows).map((r) => r.id)).toEqual(["a", "b"]);
   });
 
   it("finds the last dispatched company in the given order, ignoring a skipped tail", async () => {
     const { sortAndRotate, recordDispatchCursor } = await import("../cron/dispatch-cursor");
     const [a, b, c, d, e] = makeRows(["a", "b", "c", "d", "e"]);
-    const rotatedThisRun = [c, d, e, a, b]; // e.g. a prior rotation already in effect
-    recordDispatchCursor(rotatedThisRun, new Set(["c", "d", "e", "a"])); // only "b" skipped
+    const rotatedThisRun = [c, d, e, a, b];
+    recordDispatchCursor(rotatedThisRun, new Set(["c", "d", "e", "a"]));
 
-    // "a" was the last one actually dispatched (in THIS run's order) — so
-    // the very next company after it, "b", should lead next run.
     const canonical = [a, b, c, d, e];
     expect(sortAndRotate(canonical).map((r) => r.id)).toEqual(["b", "c", "d", "e", "a"]);
   });
 
-  // Directly proves the Success Criteria claim: across N consecutive
-  // time-budget-limited runs, every company gets dispatched at least once
-  // per bucket-sized rotation cycle — not the same tail every time.
   it("cycles every company through the skipped position exactly once per full rotation", async () => {
     const { sortAndRotate, recordDispatchCursor } = await import("../cron/dispatch-cursor");
     const ids = ["a", "b", "c", "d", "e"];
@@ -155,8 +147,6 @@ describe("recordDispatchCursor", () => {
     let dispatchOrder = sortAndRotate(canonical);
 
     for (let run = 0; run < 5; run++) {
-      // Adversarial worst case: only the first 4 of this run's dispatch
-      // order fit the time budget; the tail always gets skipped.
       const dispatched = new Set(dispatchOrder.slice(0, 4).map((r) => r.id));
       skippedEachRun.push(dispatchOrder[4].id);
 
@@ -164,7 +154,7 @@ describe("recordDispatchCursor", () => {
       dispatchOrder = sortAndRotate(canonical);
     }
 
-    expect(new Set(skippedEachRun).size).toBe(5); // every company skipped exactly once
+    expect(new Set(skippedEachRun).size).toBe(5);
     expect(skippedEachRun.slice().sort()).toEqual(ids.slice().sort());
   });
 });
@@ -256,8 +246,8 @@ describe("flushDispatchCursorToDB", () => {
     const rows = makeRows(["a"]);
     recordDispatchCursor(rows, new Set(["a"]));
 
-    const firstResult = await flushDispatchCursorToDB(); // fails — must not clear the pending cursor
-    const secondResult = await flushDispatchCursorToDB(); // retry — should still attempt the write
+    const firstResult = await flushDispatchCursorToDB();
+    const secondResult = await flushDispatchCursorToDB();
 
     expect(firstResult).toBe("Failed to persist dispatch cursor: conn reset");
     expect(secondResult).toBeNull();
@@ -273,7 +263,7 @@ describe("flushDispatchCursorToDB", () => {
     const rows = makeRows(["a"]);
     recordDispatchCursor(rows, new Set(["a"]));
     await flushDispatchCursorToDB();
-    const secondResult = await flushDispatchCursorToDB(); // nothing new recorded since — must not re-send
+    const secondResult = await flushDispatchCursorToDB();
 
     expect(secondResult).toBeNull();
     expect(update).toHaveBeenCalledTimes(1);

@@ -1,9 +1,4 @@
 "use client";
-// src/hooks/useCompaniesTable.ts
-//
-// Owns CompaniesTable state: fetches the company list on mount, handles
-// create/edit/delete operations, and tracks form/edit-id state.
-// Pure transforms (filtering, form hydration) live in lib/companies-table.ts.
 
 import { useState, useEffect, useCallback } from "react";
 import type { ATSCompanyRow } from "@/lib/types";

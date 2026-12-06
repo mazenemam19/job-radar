@@ -1,11 +1,6 @@
-// src/scripts/cron.ts
-// Entry point for: pnpm run cron
-// Runs the full multi-tenant scrape scan.
-
 import { config } from "dotenv";
 import path from "path";
 
-// Load local environment variables
 config({ path: path.resolve(process.cwd(), ".env.local") });
 
 import { runCronJob } from "../lib/runner";

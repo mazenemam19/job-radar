@@ -1,10 +1,4 @@
 "use client";
-// src/hooks/useSettingsForm.ts
-//
-// Owns the settings form's state: fetches the current settings on mount,
-// tracks edits as a single fields object, and saves. All CSV parsing,
-// hydration, and payload-building logic lives in lib/settings-form.ts so it
-// can be unit tested without React — this hook is just the wiring.
 
 import { useEffect, useState } from "react";
 import type { SettingsData, SettingsFormFields, SeniorityLevel } from "@/lib/types";

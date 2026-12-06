@@ -1,8 +1,3 @@
-// src/lib/supabase/admin.ts
-// Service-role Supabase client that bypasses RLS.
-// ONLY import this in server-side code (API routes, cron handlers).
-// NEVER expose to the browser – this key has full DB access.
-
 import { createClient } from "@supabase/supabase-js";
 
 import type { Database } from "../database.types";

@@ -1,10 +1,3 @@
-// src/app/api/jobs/[id]/route.ts
-// Returns a single scored job for the detail page, looked up from the
-// requesting user's own cached jobs (the same data their dashboard shows).
-// This guarantees the detail page always matches what the user saw on their
-// dashboard — same score, same gemini_reason — rather than recomputing with
-// settings that may have changed since.
-
 import { NextResponse, type NextRequest } from "next/server";
 import { getUser, createServerClient } from "@/lib/supabase/server";
 import { dbErrorResponse } from "@/lib/api-errors";

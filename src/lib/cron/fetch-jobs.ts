@@ -11,10 +11,6 @@ import type { ATSCompanyRow, CronRunResult, JobMode, RawJob } from "../types";
 const CONCURRENCY_LIMIT = 8;
 const WORKABLE_CONCURRENCY_LIMIT = WORKABLE_LANE_COUNT;
 
-// This is a count of pipeline tasks, not companies: an enabled local and
-// global pipeline are separately resumable work items. It keeps each cron
-// invocation bounded while the persisted cursor eventually covers the whole
-// catalog. Operators can tune it from observed cron duration without deploy.
 export const DEFAULT_TASK_BATCH_SIZE = 40;
 
 export function taskBatchSize(value = process.env.CRON_TASK_BATCH_SIZE): number {

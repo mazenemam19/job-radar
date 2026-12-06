@@ -1,7 +1,3 @@
-// src/lib/salary-route.ts
-// Pure logic for GET + POST /api/salary — no Next.js, no Supabase calls.
-// Kept separate so it's unit-testable without mocking the route layer.
-
 import type {
   SalaryAggregate,
   SalaryCurrency,
@@ -9,8 +5,6 @@ import type {
   EmploymentType,
   WorkArrangement,
 } from "@/lib/types";
-
-// ── Types ─────────────────────────────────────────────────────
 
 export type RawSalaryRow = {
   role_title: string;
@@ -22,8 +16,6 @@ export type RawSalaryRow = {
 };
 
 export const VALID_CURRENCIES: readonly SalaryCurrency[] = ["EGP", "USD", "EUR", "GBP"];
-
-// ── POST validation ───────────────────────────────────────────
 
 /**
  * The parsed JSON body of POST /api/salary.
@@ -83,14 +75,12 @@ export function getSubmittedAmount(body: SalaryPostBody): number | null {
       ? body.salary_egp
       : body.currency === "USD"
         ? body.salary_usd
-        : body.salary_usd ?? body.salary_egp;
+        : (body.salary_usd ?? body.salary_egp);
 
   return typeof legacyAmount === "number" && Number.isFinite(legacyAmount) && legacyAmount > 0
     ? legacyAmount
     : null;
 }
-
-// ── Aggregation ───────────────────────────────────────────────
 
 type AggKey = string;
 type AggMeta = {
@@ -146,7 +136,8 @@ function buildGroups(rows: RawSalaryRow[]): {
       });
     } else {
       const existing = meta.get(key)!;
-      if (row.reported_at < existing.earliestReportedAt) existing.earliestReportedAt = row.reported_at;
+      if (row.reported_at < existing.earliestReportedAt)
+        existing.earliestReportedAt = row.reported_at;
       if (row.reported_at > existing.latestReportedAt) existing.latestReportedAt = row.reported_at;
     }
     groups.get(key)!.push(amount);
@@ -164,7 +155,7 @@ export function aggregateSalaries(rows: RawSalaryRow[]): SalaryAggregate[] {
   const results: SalaryAggregate[] = [];
 
   for (const [key, amounts] of groups) {
-    if (amounts.length < 2) continue; // privacy floor: suppress micro-samples
+    if (amounts.length < 2) continue;
 
     const sorted = [...amounts].sort((a, b) => a - b);
     const m = meta.get(key)!;

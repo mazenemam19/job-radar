@@ -1,5 +1,4 @@
 "use client";
-// src/components/dashboard/ScoreBar.tsx
 
 export default function ScoreBar({ value, color }: { value: number; color: string }) {
   return (

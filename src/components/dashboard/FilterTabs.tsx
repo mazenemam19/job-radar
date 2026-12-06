@@ -1,5 +1,4 @@
 "use client";
-// src/components/dashboard/FilterTabs.tsx
 
 import type { FilterMode } from "@/lib/types";
 

@@ -1,5 +1,3 @@
-// src/app/api/settings/route.ts
-
 import { NextResponse, type NextRequest } from "next/server";
 import { getUser, createServerClient } from "@/lib/supabase/server";
 import { dbErrorResponse, catchErrorResponse } from "@/lib/api-errors";
@@ -9,15 +7,12 @@ import {
   initializeUserSettingsForSignup,
 } from "@/lib/settings";
 
-// ── GET /api/settings ─────────────────────────────────────
-
 export async function GET() {
   const user = await getUser();
   if (!user) return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
 
   const [resolved, db] = await Promise.all([resolveUserSettings(user.id), createServerClient()]);
 
-  // Also return the raw user settings row (for the form's initial state)
   const { data: rawSettings, error: rawSettingsError } = await db
     .from("user_settings")
     .select("*")
@@ -48,8 +43,6 @@ export async function GET() {
   });
 }
 
-// ── PATCH /api/settings ───────────────────────────────────
-
 export async function PATCH(request: NextRequest) {
   const user = await getUser();
   if (!user) return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
@@ -61,12 +54,10 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ ok: false, error: "Invalid JSON" }, { status: 400 });
   }
 
-  // Strip any attempt to set role (security guard — role is immutable from app layer)
   delete body.role;
 
   const db = await createServerClient();
 
-  // Handle gemini_api_key separately (stored in user_profiles, not user_settings)
   if ("gemini_api_key" in body) {
     const key = typeof body.gemini_api_key === "string" ? body.gemini_api_key.trim() : null;
 
@@ -82,7 +73,6 @@ export async function PATCH(request: NextRequest) {
     delete body.gemini_api_key;
   }
 
-  // Handle onboarding_complete separately
   if (body.onboarding_complete === true) {
     const { error: onboardingError } = await db
       .from("user_profiles")
@@ -92,8 +82,6 @@ export async function PATCH(request: NextRequest) {
       return dbErrorResponse("settings:PATCH:onboarding_complete", onboardingError);
     }
 
-    // One-time snapshot: copy today's defaults into this user's row so
-    // later admin changes to default_settings never affect them.
     try {
       await initializeUserSettingsForSignup(user.id);
     } catch (err) {
@@ -103,7 +91,6 @@ export async function PATCH(request: NextRequest) {
     delete body.onboarding_complete;
   }
 
-  // Save remaining fields to user_settings
   if (Object.keys(body).length > 0) {
     try {
       await saveUserSettings(user.id, body as Parameters<typeof saveUserSettings>[1]);
@@ -112,10 +99,9 @@ export async function PATCH(request: NextRequest) {
     }
   }
 
-  // Invalidate the user's cache so they get fresh results with new settings
   const { error: cacheError } = await db
     .from("user_jobs_cache")
-    .update({ cached_at: "2000-01-01T00:00:00Z" }) // epoch forces rebuild
+    .update({ cached_at: "2000-01-01T00:00:00Z" })
     .eq("user_id", user.id);
   if (cacheError) return dbErrorResponse("settings:PATCH:invalidate_cache", cacheError);
 

@@ -1,8 +1,3 @@
-// src/lib/dashboard-route.ts
-// Pure rebuild logic for GET /api/dashboard.
-// No Next.js Request/Response, no Supabase calls — only transforms.
-// Kept separate so it's unit-testable without mocking the route layer.
-
 import { filterJobsWithGemini } from "@/lib/gemini";
 import { explainSearchProfileMatch } from "@/lib/search-profile-match";
 import { scoreJob, mergeJobs, passesSettingsGate, passesGlobalModeGate } from "@/lib/scoring";
@@ -89,20 +84,14 @@ export async function buildFeed(
     settings.required_keywords.length > 0 ? settings.required_keywords : settings.expert_skills;
   const skillTerms = [...settings.expert_skills, ...settings.secondary_skills];
 
-  // Cheap substring checks shrink the profile-scoped pool before the richer
-  // regex gates scan long ATS descriptions. Exact gates below remain the
-  // authority for a final match.
   const quickTextCandidates = rawJobs.filter((job) =>
     passesQuickTextCandidate(job, requiredTerms, skillTerms),
   );
 
-  // Stage: settings gates. The database bounds this by date/location/type;
-  // text matching here uses the full, well-tested application semantics.
   const afterSettingsFilter = quickTextCandidates.filter(
     (job) => passesSettingsGate(job, settings) && passesGlobalModeGate(job, settings),
   );
 
-  // Stage: Gemini filter — skipped when no key, fails open on error
   const geminiFiltered = geminiApiKey
     ? requestDeadlineAt === undefined
       ? await filterJobsWithGemini(geminiApiKey, afterSettingsFilter, settings, userId, db)
@@ -122,7 +111,6 @@ export async function buildFeed(
         gemini_quota_exhausted: false,
       }));
 
-  // Stage: Score — jobs with total_score ≤ 0 are discarded here
   const scoredJobs: ScoredJob[] = [];
   for (const job of geminiFiltered) {
     const scored = scoreJob(
@@ -138,9 +126,6 @@ export async function buildFeed(
     }
   }
 
-  // Stage: Merge — deduplicates and sorts by total_score descending.
-  // Empty first arg is intentional: this is a full rebuild path, not an
-  // incremental merge — there are no pre-existing cached jobs to preserve.
   const finalJobs = mergeJobs([], scoredJobs).map((job) => {
     const locationUncertain = hasLocationToConfirm(settings) && !job.country_code;
     const locationMatchStatus: ScoredJob["location_match_status"] = locationUncertain

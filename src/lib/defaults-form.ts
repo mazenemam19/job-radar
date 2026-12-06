@@ -1,7 +1,3 @@
-// src/lib/defaults-form.ts
-// Pure logic backing DefaultsForm — no React, no fetch. Every function here
-// is a plain transform so it can be unit tested without mounting a component.
-
 import type { DefaultSettings } from "@/lib/types";
 import { csvListToString, parseCsvList } from "@/lib/settings-form";
 

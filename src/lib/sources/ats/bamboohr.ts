@@ -1,5 +1,3 @@
-// src/lib/sources/ats/bamboohr.ts
-// Split out of ats-utils.ts (see AUDIT_STATUS.md row #2) — no behavior change.
 import type { ATSConfig, ATSRawInput, FetcherResult, BambooJob, BambooDetail } from "@/types";
 import type { JobMode } from "@/lib/types";
 import { safeFetch, safeFetchJson } from "./http";
@@ -25,14 +23,6 @@ export async function fetchBambooHR(
 
   const jobs = result.data.result ?? [];
   const rawCount = jobs.length;
-  // BambooHR's list endpoint never includes a description.
-  // Fetch each job's detail page for the real description,
-  // mirroring fetchWorkable's detail-fetch pattern.
-  //
-  // Per-job detail fetch is left on the old safeFetch + res.ok + try/catch
-  // pattern on purpose — same carve-out as workable.ts's detail path. A bad
-  // detail response here already degrades gracefully (empty description,
-  // job still kept), so it isn't the crash class this migration targets.
   const withDesc = await pLimit(
     jobs.map((r) => async () => {
       let description = "";

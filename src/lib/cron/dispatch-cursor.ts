@@ -1,6 +1,3 @@
-// Durable rotation cursor for individual scheduled fetch tasks. A company can
-// have both local and global pipelines, so the cursor includes its mode and
-// never skips one pipeline merely because the other one started first.
 import type { ATSCompanyRow, JobMode } from "../types";
 import type { Json } from "../database.types";
 import type { DispatchCursor } from "@/types";
@@ -32,8 +29,6 @@ function compareTasks(a: ScheduledFetchTask, b: ScheduledFetchTask): number {
 function isAfterCursor(task: ScheduledFetchTask, cursor: DispatchCursor): boolean {
   if (task.row.created_at !== cursor.createdAt) return task.row.created_at > cursor.createdAt;
   if (task.row.id !== cursor.companyId) return task.row.id > cursor.companyId;
-  // Old persisted cursors did not include a mode. They refer to the whole
-  // company, so resume at the following company rather than re-running it.
   return cursor.mode ? compareModes(task.mode, cursor.mode) > 0 : false;
 }
 
