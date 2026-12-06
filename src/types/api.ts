@@ -1,4 +1,4 @@
-import { Job } from "./job";
+import { Job, JobMode } from "./job";
 
 export interface BaseCompany {
   name: string;
@@ -219,7 +219,7 @@ export interface DispatchCursor {
   createdAt: string;
   /** A company can have two enabled pipelines. Keeping the mode makes the
    * persisted cursor resume after the exact task that completed. */
-  mode?: "global" | "local";
+  mode?: JobMode;
 }
 
 export type CronRunTrigger = "github_actions" | "vercel_cron" | "manual";

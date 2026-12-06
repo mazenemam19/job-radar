@@ -302,7 +302,7 @@ export type SalaryCurrency = "EGP" | "USD" | "EUR" | "GBP";
 export type SalaryReportSource = "user" | "egytech" | string;
 export type EmploymentType = "full-time" | "part-time" | "contract" | "freelance";
 export type WorkArrangement = "onsite" | "remote" | "hybrid";
-export type Pipeline = "local" | "global";
+export type Pipeline = JobMode;
 
 export interface SalaryReport {
   id: string;
