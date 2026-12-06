@@ -1,10 +1,14 @@
 # AGENTS.md — Job Radar
 
+<!-- BEGIN:nextjs-agent-rules -->
+
 ## This is NOT the Next.js you know
 
 This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
 
 ## Engineering & Codebase Rules
 
@@ -68,7 +72,7 @@ You are operating in a codebase designed for high-velocity, high-trust changes. 
 ### Solved Problems
 
 - `docs/solutions/<category>/` — root-cause writeups for non-trivial bugs and
-  integrations (bugs/, integrations/, architecture/, performance/, tooling/).
+  integrations (bugs/, features/).
   Check here before re-investigating something that smells like it's happened
   before.
 
@@ -91,8 +95,8 @@ You are operating in a codebase designed for high-velocity, high-trust changes. 
 - App has **only Google OAuth** login (`signInWithOAuth`) — no email/password, no OTP
 - Login page (`src/app/login/page.tsx`) — single "Continue with Google" button
 - Auth callback (`src/app/auth/callback/route.ts`) — exchanges code, upserts user_profiles, redirects to /onboarding or /dashboard
-- Middleware (`src/middleware.ts`) — protects /dashboard, /admin, /pipeline, /salary, /settings, /tracker, /onboarding. Unauthenticated users are redirected to /login.
-- `ONBOARDING_EXEMPT` set: `["/onboarding", "/login"]`
+- Proxy (`src/proxy.ts`, the Next.js 16 replacement for `middleware.ts`; the `middleware.ts` convention is deprecated) — matcher covers /onboarding, /dashboard, /admin, /pipeline, /salary, /settings, /tracker. Unauthenticated requests redirect to `/login?next=…`; users with `is_active = false` are signed out and redirected to `/login?error=blocked`. Public paths: `/`, `/login`, `/submit` (a logged-in user hitting /login goes to /dashboard).
+- Onboarding enforcement is client-side: `(protected)/layout.tsx` passes `onboardingComplete` into `OnboardingGuard` (`src/app/(protected)/OnboardingGuard.tsx`), which redirects to /onboarding only when the flag is explicitly `false`.
 
 ## How to Test Auth (working)
 
@@ -111,7 +115,7 @@ The code was NEVER broken. The e2e-login route at `src/app/api/test/e2e-login/ro
 1. **Wrong E2E_TEST_SECRET** — A truncated secret was hardcoded in the test HTML. The real secret is 64 chars. The route returned `{ error: "not found" }` on every request.
 2. **Missing .env.local** — The worktree had no `.env.local`, so `E2E_TEST_SECRET` was undefined → route 404s.
 3. **No node_modules** — `pnpm install` hadn't been run in the worktree.
-4. **Wrong Next.js version** — `npx next dev` downloaded Next.js 16 (Turbopack), incompatible with the project. Must use `node_modules/.bin/next` (v14.2.35).
+4. **Wrong Next.js version** — bare `npx next` resolves to whatever version npx fetches, not the project's pinned version. Always run the pinned binary, `node_modules/.bin/next` (currently Next.js 16.4.5; earlier notes claiming v14.2.35 were wrong — the project has been on 16.x since the proxy.ts migration).
 5. **Never verified cookie landed** — Test HTML used `window.location.href = '/dashboard'` immediately after fetch without checking `document.cookie` first.
 
 **The rule for future work:**
