@@ -2,10 +2,9 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getUser, createServerClient } from "@/lib/supabase/server";
 import { dbErrorResponse } from "@/lib/api-errors";
 import type { ScoredJob } from "@/lib/types";
+import type { IdRouteContext } from "@/types";
 
-type RouteContext = { params: Promise<{ id: string }> };
-
-export async function GET(_req: NextRequest, { params }: RouteContext) {
+export async function GET(_req: NextRequest, { params }: IdRouteContext) {
   const { id } = await params;
   const user = await getUser();
   if (!user) {

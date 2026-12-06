@@ -4,10 +4,9 @@ import { requireAdmin } from "@/lib/auth";
 import { dbErrorResponse } from "@/lib/api-errors";
 import { buildSubmissionPatch } from "@/lib/admin/build-submission-patch";
 import { approveSubmission } from "@/lib/admin/approve-submission";
+import type { IdRouteContext } from "@/types";
 
-type RouteContext = { params: Promise<{ id: string }> };
-
-export async function PATCH(request: NextRequest, { params }: RouteContext) {
+export async function PATCH(request: NextRequest, { params }: IdRouteContext) {
   const { id } = await params;
   const admin = await requireAdmin();
   if (!admin) return NextResponse.json({ ok: false, error: "Forbidden" }, { status: 403 });
@@ -39,7 +38,7 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
   return NextResponse.json({ ok: true, data });
 }
 
-export async function DELETE(_request: NextRequest, { params }: RouteContext) {
+export async function DELETE(_request: NextRequest, { params }: IdRouteContext) {
   const { id } = await params;
   const admin = await requireAdmin();
   if (!admin) return NextResponse.json({ ok: false, error: "Forbidden" }, { status: 403 });

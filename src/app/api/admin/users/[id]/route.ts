@@ -3,10 +3,9 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdmin } from "@/lib/auth";
 import { dbErrorResponse } from "@/lib/api-errors";
 import type { Database } from "@/lib/database.types";
+import type { IdRouteContext } from "@/types";
 
-type RouteContext = { params: Promise<{ id: string }> };
-
-export async function PATCH(request: NextRequest, { params }: RouteContext) {
+export async function PATCH(request: NextRequest, { params }: IdRouteContext) {
   const { id } = await params;
   const admin = await requireAdmin();
   if (!admin) return NextResponse.json({ ok: false, error: "Forbidden" }, { status: 403 });

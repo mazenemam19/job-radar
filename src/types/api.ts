@@ -224,6 +224,9 @@ export interface DispatchCursor {
 
 export type CronRunTrigger = "github_actions" | "vercel_cron" | "manual";
 
+/** Second argument for route handlers on a single `[id]` dynamic segment. */
+export type IdRouteContext = { params: Promise<{ id: string }> };
+
 export interface CronRunSourceHealthEntry {
   fetched: number;
   errors: number;

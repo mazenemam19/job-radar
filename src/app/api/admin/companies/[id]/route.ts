@@ -4,10 +4,9 @@ import { requireAdmin } from "@/lib/auth";
 import { dbErrorResponse } from "@/lib/api-errors";
 import { buildCompanyPatch } from "@/lib/admin/build-company-patch";
 import { missingPipeline } from "@/lib/companies-table";
+import type { IdRouteContext } from "@/types";
 
-type RouteContext = { params: Promise<{ id: string }> };
-
-export async function PUT(request: NextRequest, { params }: RouteContext) {
+export async function PUT(request: NextRequest, { params }: IdRouteContext) {
   const { id } = await params;
   const admin = await requireAdmin();
   if (!admin) return NextResponse.json({ ok: false, error: "Forbidden" }, { status: 403 });
@@ -61,7 +60,7 @@ export async function PUT(request: NextRequest, { params }: RouteContext) {
   return NextResponse.json({ ok: true, data });
 }
 
-export async function DELETE(_request: NextRequest, { params }: RouteContext) {
+export async function DELETE(_request: NextRequest, { params }: IdRouteContext) {
   const { id } = await params;
   const admin = await requireAdmin();
   if (!admin) return NextResponse.json({ ok: false, error: "Forbidden" }, { status: 403 });

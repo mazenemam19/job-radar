@@ -2,10 +2,9 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getUser, createServerClient } from "@/lib/supabase/server";
 import { dbErrorResponse } from "@/lib/api-errors";
 import { buildTrackerPatch, type TrackerPatchBody } from "@/lib/tracker-route";
+import type { IdRouteContext } from "@/types";
 
-type RouteContext = { params: Promise<{ id: string }> };
-
-export async function PATCH(request: NextRequest, { params }: RouteContext) {
+export async function PATCH(request: NextRequest, { params }: IdRouteContext) {
   const { id } = await params;
   const user = await getUser();
   if (!user) return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
@@ -34,7 +33,7 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
   return NextResponse.json({ ok: true, data });
 }
 
-export async function DELETE(_request: NextRequest, { params }: RouteContext) {
+export async function DELETE(_request: NextRequest, { params }: IdRouteContext) {
   const { id } = await params;
   const user = await getUser();
   if (!user) return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
