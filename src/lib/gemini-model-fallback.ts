@@ -36,39 +36,24 @@ function throwIfCallerAborted(parentSignal: AbortSignal | undefined): void {
   if (parentSignal?.aborted) throw new Error("Gemini request aborted");
 }
 
-function createAttemptAbortSignal(
+function createAttemptSignal(
   parentSignal: AbortSignal | undefined,
   timeoutMs: number | undefined,
-) {
-  const controller = new AbortController();
-  let timedOut = false;
-  const abortFromParent = () => controller.abort(parentSignal?.reason);
+): { signal: AbortSignal | undefined; didTimeOut: () => boolean } {
+  if (timeoutMs === undefined) return { signal: parentSignal, didTimeOut: () => false };
 
-  if (parentSignal?.aborted) abortFromParent();
-  else parentSignal?.addEventListener("abort", abortFromParent, { once: true });
-
-  const timeout =
-    timeoutMs === undefined
-      ? undefined
-      : setTimeout(() => {
-          timedOut = true;
-          controller.abort(new Error("Gemini model attempt timed out"));
-        }, timeoutMs);
-
+  const timeoutSignal = AbortSignal.timeout(timeoutMs);
+  const signal = parentSignal ? AbortSignal.any([parentSignal, timeoutSignal]) : timeoutSignal;
   return {
-    signal: controller.signal,
-    didTimeOut: () => timedOut,
-    dispose: () => {
-      if (timeout !== undefined) clearTimeout(timeout);
-      parentSignal?.removeEventListener("abort", abortFromParent);
-    },
+    signal,
+    didTimeOut: () => timeoutSignal.aborted && !parentSignal?.aborted,
   };
 }
 
 function retryResultForError<T>(
   err: unknown,
   parentSignal: AbortSignal | undefined,
-  attempt: ReturnType<typeof createAttemptAbortSignal>,
+  attempt: ReturnType<typeof createAttemptSignal>,
   timeoutMs: number | undefined,
 ): ModelAttempt<T> {
   throwIfCallerAborted(parentSignal);
@@ -106,7 +91,7 @@ async function tryModelCall<T>(
   parentSignal: AbortSignal | undefined,
   timeoutMs: number | undefined,
 ): Promise<ModelAttempt<T>> {
-  const attempt = createAttemptAbortSignal(parentSignal, timeoutMs);
+  const attempt = createAttemptSignal(parentSignal, timeoutMs);
   try {
     throwIfCallerAborted(parentSignal);
     const response = await genAI.models.generateContent({
@@ -119,8 +104,6 @@ async function tryModelCall<T>(
     return { retry: true, quota: false, msg: "empty or invalid response" };
   } catch (err) {
     return retryResultForError(err, parentSignal, attempt, timeoutMs);
-  } finally {
-    attempt.dispose();
   }
 }
 
