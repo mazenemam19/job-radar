@@ -1,30 +1,15 @@
 /**
- * tracker.spec.ts — Tier 1, Test 4
- *
  * Covers the tracker update-status and remove cycle.
  *
- * WHY this test exists:
- *   - Tracker is the most state-mutating user flow in the app (PATCH, DELETE
- *     against tracker_entries) and currently has zero coverage at any layer.
- *   - The Phase 4 migration moved tracker routes from createAdminClient()
- *     to createServerClient() — no test verified that the RLS-scoped client
- *     still works for the full lifecycle.
- *   - Phase 3 added aria-label to the per-card status <select> and "Remove"
- *     button; these selectors are used directly here and will fail fast if
- *     they're stripped.
+ * TrackerPage has no "Add entry" button — new entries are created from the
+ * Dashboard's per-card "Track" button (TrackerModal), so the CREATE path is
+ * a dashboard-level flow and is out of scope here. The GET mock is
+ * pre-seeded with MOCK_ENTRY so the page opens with a row ready for update
+ * and delete, and all API routes are intercepted, keeping the test
+ * idempotent with no real DB rows created or deleted.
  *
- * NOTE on CREATE:
- *   TrackerPage has no "Add entry" button. New tracker entries are created
- *   from the Dashboard by clicking the "Track" button on a job card, which
- *   opens TrackerModal. The CREATE path is therefore a Dashboard-level flow
- *   and is out of scope for this tracker page test.
- *
- *   To keep this test idempotent and independent of the dashboard, the GET
- *   mock is pre-seeded with MOCK_ENTRY so the page opens with an existing
- *   row ready for update and delete.
- *
- * API routes are intercepted so the test is idempotent (no real DB rows
- * are created/deleted) and runs without needing a seeded tracker state.
+ * The per-card status <select> and "Remove" button are selected by
+ * aria-label; stripping those labels breaks this spec, which is intended.
  */
 
 import { test, expect } from "@playwright/test";
@@ -137,8 +122,8 @@ test.describe("tracker — update status / remove", () => {
     });
 
     // -----------------------------------------------------------------------
-    // 2. Update the status via the per-card <select>.
-    //    Phase 3 added aria-label="Update status for {title}" to each select.
+    // 2. Update the status via the per-card <select> (aria-label
+    //    "Update status for {title}").
     // -----------------------------------------------------------------------
     const statusSelect = page.getByLabel(/update status|status/i).first();
     await expect(statusSelect).toBeVisible({ timeout: 8_000 });
@@ -149,8 +134,8 @@ test.describe("tracker — update status / remove", () => {
     await page.waitForTimeout(300);
 
     // -----------------------------------------------------------------------
-    // 3. Remove the entry via the "Remove" button.
-    //    Phase 3 added aria-label="Remove {title} from tracker".
+    // 3. Remove the entry via the "Remove" button (aria-label
+    //    "Remove {title} from tracker").
     // -----------------------------------------------------------------------
     const removeButton = page.getByRole("button", { name: /remove/i }).first();
     // Register BEFORE the click — window.confirm fires synchronously on click.

@@ -1,19 +1,12 @@
 /**
- * dashboard.spec.ts — Tier 1, Test 2
+ * Covers the authenticated dashboard render path for a user who has
+ * COMPLETED onboarding (the typical steady state for an existing account);
+ * testing the onboarding flow itself needs a fresh account and is a
+ * separate concern.
  *
- * Covers: OnboardingFlow rewrite (Feature Request 2 from the Gemini audit)
- * and the authenticated dashboard render path.
- *
- * WHY this test exists:
- *   - OnboardingFlow.tsx was rewritten as part of Feature Request 2 and has
- *     never been tested at any layer (zero unit or integration coverage).
- *   - The dashboard route is the most-used page in the app; a broken render
- *     after a Next.js migration would be caught here.
- *
- * The test user is assumed to have COMPLETED onboarding (the typical state
- * for an existing account). To test the onboarding flow itself you would
- * need a fresh user account — that's a separate test concern. This test
- * focuses on the post-onboarding steady state.
+ * A brand-new test account has no user_jobs_cache yet, so its first
+ * dashboard load always hits the slow Gemini rebuild path the route budgets
+ * with maxDuration=60 — hence the generous per-test timeouts.
  */
 
 import { test, expect } from "@playwright/test";
@@ -47,8 +40,8 @@ test.describe("dashboard — authenticated render", () => {
     test.setTimeout(60_000);
     await page.goto("/dashboard");
 
-    // DashboardClient added role="tab" / aria-selected in Phase 3.
-    // If the dashboard doesn't render, this will fail clearly.
+    // The filter tabs render with role="tab"; a dashboard that fails to
+    // render fails here.
     const tabs = page.getByRole("tab");
     await expect(tabs.first()).toBeVisible({ timeout: 45_000 });
   });
@@ -82,10 +75,9 @@ test.describe("dashboard — authenticated render", () => {
       return;
     }
 
-    // FIX: JobCard renders the job title as a <Link href="/job/[id]"> at the
-    // top of the <article>. Clicking the article element itself lands on the
-    // "Details" expand/collapse button in the middle of the card — that never
-    // triggers navigation. We must click the anchor link specifically.
+    // JobCard's title is a <Link href="/job/[id]"> at the top of the
+    // <article>; clicking the article body hits the Details expand/collapse
+    // button instead, which never navigates. Click the anchor specifically.
     const titleLink = firstCard.getByRole("link").first();
     await titleLink.click();
 

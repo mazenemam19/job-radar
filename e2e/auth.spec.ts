@@ -1,59 +1,32 @@
 /**
- * auth.spec.ts — Tier 1, Test 1
+ * Auth redirect coverage for the route guard (src/proxy.ts) and the
+ * server-side role/blocked checks.
  *
- * Part 1 covers middleware.ts's unauthenticated → /login redirect.
+ * Part 1: unauthenticated requests to protected routes redirect to /login.
  *
- * Part 2 covers the non-admin → /dashboard redirect, but NOT in
- * middleware.ts — that check lives in src/app/(protected)/admin/layout.tsx.
- * The assertion is still correct (the end-user-visible behavior is
- * unchanged), it's just enforced by a different file than this docstring
- * used to claim.
+ * Part 2: the non-admin → /dashboard redirect lives in
+ * src/app/(protected)/admin/layout.tsx, not in the proxy.
  *
- * Part 3 covers middleware.ts's blocked-user (is_active) check. This one
- * WAS removed from middleware by bc970e7 ("move onboarding to protected
- * layout") and pushed into the (protected) layout instead, then restored
- * here after that turned out to be a live security gap: the layout is a
- * cached dynamic segment, and Next's Router Cache can serve a soft
- * client-side navigation from a previously-rendered layout without
- * re-running the server component — so a user blocked mid-session kept
- * functional access via in-app link clicks until that cache entry expired.
- * Middleware runs before that cache negotiation happens, so it's the only
- * place this is guaranteed to fire immediately. The layout keeps its own
- * copy of the check too, as a fallback — Part 3 exists specifically to
- * prove middleware catches it even when the layout's cached copy wouldn't.
+ * Part 3: the blocked-user (is_active) check runs in the proxy because the
+ * (protected) layout is a cached dynamic segment — Next's Router Cache can
+ * serve a soft client-side navigation from a previously-rendered layout
+ * without re-running the server component, so a user blocked mid-session
+ * would otherwise keep access until the cache entry expires. The layout
+ * keeps its own copy of the check as a fallback.
  *
- * "onboarding incomplete → /onboarding" is NOT covered here. It moved to a
- * client-side guard (OnboardingGuard.tsx) fed by a profile prop cached at
- * the (protected) layout level — same caching mechanism as the is_active
- * bug above, except the onboarding gate was deliberately left as-is (an
- * incorrect redirect there is a UX bug, not a security one) and patched at
- * the call site instead (OnboardingFlow.tsx now does a hard navigation).
- * DO NOT re-add an onboarding assertion to this file — it belongs in
- * onboarding.spec.ts, which logs in as a genuinely incomplete-onboarding
- * user. Nothing in this file's AUTH_FILE fixture ever is one
- * (global-setup.ts always sets onboardingComplete: true).
+ * Onboarding enforcement is NOT covered here: it is a client-side guard
+ * (OnboardingGuard) whose failure mode is a UX bug, not a security one.
+ * Nothing in this file's AUTH_FILE fixture is mid-onboarding
+ * (global-setup.ts always sets onboardingComplete: true), so that flow
+ * belongs in a spec that logs in as a genuinely incomplete user.
  *
- * WHY this test exists:
- *   - CVE-2025-29927 (CVSS 9.1) was a middleware auth-bypass in Next.js
- *     14.2.5 fixed in 14.2.25 — the exact file Part 1 exercises.
- *   - A future Next.js 15/16 migration rewrites middleware.ts (async cookies/
- *     headers). This test is the regression net for that change.
- *
- * Part 1 (unauthenticated redirects) — no auth state, always runs.
- * Part 2 (authenticated non-admin access control) — requires AUTH_FILE.
- * Part 3 (blocked-user redirect) — logs in independently via
- *   /api/test/e2e-login, does NOT use AUTH_FILE for its own test. Flips the
- *   shared test account's is_active mid-test, which triggers middleware's
- *   signOut({ scope: "global" }) — that revokes EVERY session that account
- *   has, including the one already sitting in AUTH_FILE from global-setup.
- *   afterAll restores is_active to true AND overwrites AUTH_FILE with a
- *   freshly-minted session — restoring the flag alone leaves AUTH_FILE
- *   pointed at a session that's permanently dead, not just blocked, and
- *   every spec file after this one breaks. (Found out by shipping it
- *   without that second part and watching 12 unrelated tests fail.) Safe
- *   only because playwright.config.ts runs workers: 1 / fullyParallel:
- *   false — nothing else can be mid-flight against this account while
- *   this runs.
+ * Part 3 flips the shared test account's is_active, which triggers
+ * signOut({ scope: "global" }) in the proxy — that revokes every session
+ * the account has, including the one already in AUTH_FILE. afterAll
+ * therefore mints a fresh session into AUTH_FILE; restoring the flag alone
+ * leaves AUTH_FILE pointed at a permanently dead session and breaks every
+ * later spec. Safe to mutate the shared account because
+ * playwright.config.ts runs workers: 1 / fullyParallel: false.
  */
 
 import { test, expect, request as pwRequest } from "@playwright/test";
@@ -177,8 +150,7 @@ test.describe("middleware — blocked user redirect", () => {
     // global-setup.ts already minted into AUTH_FILE before this file ever
     // ran. That session is now permanently dead, not just blocked. Every
     // later spec file using test.use({ storageState: AUTH_FILE }) needs a
-    // genuinely fresh session, not a restored flag on a revoked one. First
-    // run of this test didn't do this and broke 12 tests in 4 other files.
+    // genuinely fresh session, not a restored flag on a revoked one.
     const state = await e2eLogin({ isActive: true });
     fs.writeFileSync(AUTH_FILE, JSON.stringify(state, null, 2));
   });
@@ -218,9 +190,9 @@ test.describe("middleware — blocked user redirect", () => {
     // changes underneath it, exactly like a real admin action would.
     await updateE2eProfile({ isActive: false });
 
-    // Another soft nav to a sibling route under the same layout. Before
-    // the middleware fix, this could silently reuse the cached layout and
-    // land on /tracker instead of bouncing to /login.
+    // Another soft nav to a sibling route under the same layout: a cached
+    // layout must not be reused here — the blocked user must bounce to
+    // /login, not land on /tracker.
     await nav.getByRole("link", { name: "Tracker" }).click();
 
     // The security invariant is that the now-blocked user cannot reach

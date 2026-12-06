@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-// /pipeline is a protected route (middleware redirects unauthenticated users)
+// /pipeline is a protected route (the proxy redirects unauthenticated users)
 test.use({ storageState: "e2e/.auth/user.json" });
 
 test.describe("pipeline — funnel visualisation", () => {
@@ -60,24 +60,14 @@ test.describe("pipeline — funnel visualisation", () => {
     expect(visibleStageCount).toBeGreaterThanOrEqual(2);
   });
 
-  // FIX: The previous version of this test checked for "visa / local / global" text
-  // on the pipeline page. FunnelView does NOT render a per-pipeline breakdown —
-  // it shows stage labels: "Fetched", "Date filter", "Settings filter", "Your Gemini filter".
-  // The pipeline mode names (visa/local/global) only appear in SettingsForm and on
-  // the dashboard filter tabs, not in the funnel visualisation.
-  //
-  // This test is rewritten to verify what FunnelView actually renders:
-  // the four funnel stage nodes. Separately, the filter-tab test in
-  // dashboard.spec.ts covers the mode (visa/local/global) label rendering.
   test("pipeline funnel renders the four stage nodes", async ({ page }) => {
     await page.goto("/pipeline");
     await page.waitForLoadState("networkidle");
 
-    // FunnelView shows four stage nodes. Each stage has a label rendered
-    // via the STAGES constant in FunnelView.tsx:
-    //   "Fetched" | "Date filter" | "Settings filter" | "Your Gemini filter"
-    // If the cache has not been built yet, FunnelView renders an empty-state
-    // message instead — we accept either outcome.
+    // FunnelView renders four stage nodes ("Fetched", "Date filter",
+    // "Settings filter", "Your Gemini filter") from its STAGES constant, or
+    // an empty-state message when no pipeline data exists yet — either is
+    // a valid render.
     const hasFunnelNodes =
       (await page
         .getByText(/fetched/i)
@@ -100,10 +90,6 @@ test.describe("pipeline — funnel visualisation", () => {
     expect(hasFunnelNodes || hasEmptyState).toBe(true);
   });
 
-  // FIX: The API response shape is { ok: true, data: { pipeline_log, jobs, ... } }.
-  // pipeline_log and jobs live under the `data` key, not at the top level.
-  // The previous test used expect(body).toHaveProperty("pipeline_log") which
-  // looked at the root object and found nothing; the correct path is body.data.
   test("/api/dashboard response is 200 and contains pipeline_log", async ({ page }) => {
     // Directly verify the API that feeds the pipeline page
     const response = await page.request.get("/api/dashboard");

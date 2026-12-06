@@ -111,7 +111,6 @@ test.describe("settings — save round-trip via real API", () => {
     await page.goto("/settings");
     await page.waitForLoadState("networkidle");
 
-    // Tier 5c: seniority level multi-select buttons
     const senioritySection = page.getByText("Seniority levels").first();
     await expect(senioritySection).toBeVisible({ timeout: 8_000 });
 
@@ -124,7 +123,6 @@ test.describe("settings — save round-trip via real API", () => {
     await page.goto("/settings");
     await page.waitForLoadState("networkidle");
 
-    // Tier 4 keyword list textareas
     await expect(page.getByLabel("Junior keywords")).toBeVisible();
     await expect(page.getByLabel("Mid keywords")).toBeVisible();
     await expect(page.getByLabel("Senior keywords")).toBeVisible();

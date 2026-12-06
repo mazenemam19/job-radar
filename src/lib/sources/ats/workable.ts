@@ -116,13 +116,12 @@ async function fetchWorkableUrl(
 /**
  * Parses a job's detail-page response into a description, falling back to
  * the list-call description when the detail fetch failed or its body
- * wasn't the expected shape. `detailFailed` is what lets the caller tally
- * dead/removed detail links into a warning instead of the failure just
- * silently disappearing into the fallback. `failureReason` splits that
- * tally further: fetchWorkableUrl returns the final 429 Response itself
- * (not null) once retries exhaust, which used to get bucketed identically
- * to a genuine dead/removed link (404/410) — a rate-limit casualty isn't
- * the same signal as a stale board link, so callers need to tell them apart.
+ * wasn't the expected shape. `detailFailed` lets the caller tally
+ * dead/removed detail links into a warning instead of the failure silently
+ * disappearing into the fallback. `failureReason` splits that tally:
+ * fetchWorkableUrl returns the final 429 Response itself (not null) once
+ * retries exhaust, and a rate-limit casualty is a different signal from a
+ * stale board link (404/410), so callers must tell them apart.
  */
 async function resolveJobDescription(
   dr: Response | null,

@@ -2,8 +2,7 @@
 // scripts/smoke-test-email.ts
 //
 // One-shot SMTP smoke test. Sends a plain diagnostic email so you can confirm
-// the current SMTP credentials + nodemailer version are working before
-// swapping to a dedicated sending address (Tier 2b).
+// the current SMTP credentials + nodemailer version are working.
 //
 // Run with:
 //   pnpm run smoke-test-email you@example.com
@@ -76,14 +75,13 @@ async function main() {
         `  Sent at : ${new Date().toISOString()}`,
         "",
         "If you received this, the SMTP path is working correctly.",
-        "Safe to proceed with Tier 2b (dedicated sending address swap).",
       ].join("\n"),
     });
 
     console.log(`✓ Email accepted by server`);
     console.log(`  messageId : ${info.messageId}`);
     if (info.response) console.log(`  response  : ${info.response}`);
-    console.log("\nCheck your inbox. If it arrived, you're good for Tier 2b.\n");
+    console.log("\nCheck your inbox. If it arrived, the SMTP path works end to end.\n");
   } catch (err) {
     console.error("\n✗ SMTP error:");
     console.error(err instanceof Error ? err.message : String(err));
