@@ -2,7 +2,7 @@
 // Reads SUPABASE_ACCESS_TOKEN (and SUPABASE_URL for the project ref) from
 // the environment or .env.local. Run with: pnpm gen:types
 
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -10,9 +10,12 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 const env = {};
-for (const line of readFileSync(path.join(root, ".env.local"), "utf8").split(/\r?\n/)) {
-  const m = line.match(/^([A-Z_][A-Z_0-9]*)=(.*)$/);
-  if (m) env[m[1]] = m[2].trim();
+const envLocalPath = path.join(root, ".env.local");
+if (existsSync(envLocalPath)) {
+  for (const line of readFileSync(envLocalPath, "utf8").split(/\r?\n/)) {
+    const m = line.match(/^([A-Z_][A-Z_0-9]*)=(.*)$/);
+    if (m) env[m[1]] = m[2].trim();
+  }
 }
 
 const token = process.env.SUPABASE_ACCESS_TOKEN ?? env.SUPABASE_ACCESS_TOKEN;
@@ -24,9 +27,10 @@ if (!token) {
   process.exit(1);
 }
 
-const ref = /^https:\/\/([^.]+)\.supabase\./.exec(env.SUPABASE_URL ?? "")?.[1];
+const supabaseUrl = process.env.SUPABASE_URL ?? env.SUPABASE_URL ?? "";
+const ref = /^https:\/\/([^.]+)\.supabase\./.exec(supabaseUrl)?.[1];
 if (!ref) {
-  console.error("Could not derive the project ref from SUPABASE_URL in .env.local");
+  console.error("Could not derive the project ref from SUPABASE_URL (environment or .env.local)");
   process.exit(1);
 }
 

@@ -77,6 +77,10 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # --- Lint (AGENTS.md gates all three: test, lint, build) ---
+      - name: Lint
+        run: pnpm lint
+
       # --- Unit + vitest (includes the new email.test.ts) ---
       - name: Run vitest
         run: pnpm test run
