@@ -98,7 +98,7 @@ async function reviewUncachedJobs(
       reviewed.push(...deferReview(jobsNeedingReview.slice(i)));
       break;
     }
-    if (i > 0) await delay(BATCH_DELAY_MS);
+    if (i > 0) await delay(Math.min(BATCH_DELAY_MS, deadline - Date.now()));
     const remainingMs = deadline - Date.now();
     if (remainingMs <= 0) {
       reviewed.push(...deferReview(jobsNeedingReview.slice(i)));

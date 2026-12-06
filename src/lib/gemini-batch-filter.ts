@@ -5,6 +5,8 @@ export const BATCH_SIZE = 10;
 export const MAX_DESCRIPTION_CHARS = 2_000;
 export const MODEL_ATTEMPT_TIMEOUT_MS = 8_000;
 
+/** Inter-batch pacing for Gemini quota headroom (RPM/TPM bursts); not a
+ * correctness delay — callers clamp it to the time budget they have left. */
 export const BATCH_DELAY_MS = 300;
 
 export function delay(ms: number): Promise<void> {
