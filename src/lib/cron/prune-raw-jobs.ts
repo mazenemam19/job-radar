@@ -28,7 +28,6 @@ export async function pruneStaleUntrackedRawJobs(
 ): Promise<RawJobPruneResult> {
   const cutoff = rawJobRetentionCutoff(now);
 
-  // @ts-expect-error -- added by tracked SQL migration; regenerate DB types
   const { data, error } = await db.rpc("jr_prune_stale_untracked_raw_jobs", {
     p_cutoff: cutoff,
   });

@@ -20,6 +20,7 @@
     "salary-reminders": "ts-node -r tsconfig-paths/register --project tsconfig.scripts.json scripts/send-salary-reminders.ts",
     "salary-seed": "ts-node -r tsconfig-paths/register --project tsconfig.scripts.json scripts/seed-salary.ts",
     "smoke-test-email": "ts-node -r tsconfig-paths/register --project tsconfig.scripts.json scripts/smoke-test-email.ts",
+    "gen:types": "node scripts/gen-db-types.mjs",
     "format": "prettier --write .",
     "prepare": "husky"
   },

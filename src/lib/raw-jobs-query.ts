@@ -1,5 +1,6 @@
 import { createAdminClient } from "./supabase/admin";
 import { filterWorkAuthorizationBlacklistTerms } from "./job-signals";
+import type { Json } from "./database.types";
 import type { RawJob, ResolvedSettings, SeniorityLevel } from "./types";
 
 const LEVEL_KEYWORD_FIELDS = {
@@ -86,7 +87,6 @@ export async function fetchFilteredRawJobs(
     (level) => settings[LEVEL_KEYWORD_FIELDS[level]] as string[],
   );
 
-  // @ts-expect-error -- the tracked SQL migration adds this RPC; generated DB
   const { data, error } = await db.rpc("jr_get_filtered_raw_jobs_for_profile", {
     p_modes: modes,
     p_job_age_days: settings.job_age_days,
@@ -103,7 +103,7 @@ export async function fetchFilteredRawJobs(
     p_blacklist_terms: filterWorkAuthorizationBlacklistTerms(settings.blacklisted_locations),
     p_global_allowed_terms: settings.global_mode_allowed_locations,
     p_global_blocked_terms: settings.global_mode_blocked_regions,
-    p_search_profile: settings.search_profile,
+    p_search_profile: (settings.search_profile ?? null) as unknown as Json,
     p_limit: limit,
   });
 

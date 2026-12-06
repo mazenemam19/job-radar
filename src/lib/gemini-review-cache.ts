@@ -56,9 +56,9 @@ export async function persistDecisions(
     reviewed_at: new Date().toISOString(),
   }));
 
-  // prettier-ignore
-  // @ts-expect-error -- user_job_gemini_reviews isn't in the generated
-  const { error } = await db.from("user_job_gemini_reviews").upsert(rows, { onConflict: "user_id,job_id" });
+  const { error } = await db
+    .from("user_job_gemini_reviews")
+    .upsert(rows, { onConflict: "user_id,job_id" });
 
   if (error) {
     console.error("[gemini] Failed to persist review cache:", error.message);

@@ -59,7 +59,7 @@ export async function POST(request: NextRequest) {
       {
         user_id: user.id,
         job_id: body.job_id,
-        job_snapshot: body.job_snapshot as unknown as Json,
+        job_snapshot: body.job_snapshot as unknown as NonNullable<Json>,
         status,
         notes: body.notes ?? null,
         applied_at: body.applied_at ?? null,

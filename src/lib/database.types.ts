@@ -1,596 +1,925 @@
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
 export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "14.1";
+  };
   public: {
     Tables: {
       app_config: {
         Row: {
+          dispatch_cursor: Json | null;
+          domain_counts: NonNullable<Json>;
           id: number;
-          last_cron_at: string | null;
-          updated_at: string | null;
-          workable_blocked: Json;
-          workable_budget: Json;
-          domain_counts: Json;
-          dispatch_cursor: Json;
+          last_cron_at: string;
+          updated_at: string;
+          workable_blocked: Json | null;
+          workable_budget: Json | null;
         };
+        ComputedFields: never;
         Insert: {
+          dispatch_cursor?: Json | null;
+          domain_counts?: NonNullable<Json>;
           id?: number;
-          last_cron_at?: string | null;
-          updated_at?: string | null;
-          workable_blocked?: Json;
-          workable_budget?: Json;
-          domain_counts?: Json;
-          dispatch_cursor?: Json;
+          last_cron_at?: string;
+          updated_at?: string;
+          workable_blocked?: Json | null;
+          workable_budget?: Json | null;
         };
         Update: {
+          dispatch_cursor?: Json | null;
+          domain_counts?: NonNullable<Json>;
           id?: number;
-          last_cron_at?: string | null;
-          updated_at?: string | null;
-          workable_blocked?: Json;
-          workable_budget?: Json;
-          domain_counts?: Json;
-          dispatch_cursor?: Json;
+          last_cron_at?: string;
+          updated_at?: string;
+          workable_blocked?: Json | null;
+          workable_budget?: Json | null;
         };
         Relationships: [];
       };
       ats_companies: {
         Row: {
-          id: string;
-          name: string;
           ats: string;
-          slug: string;
+          city: string | null;
           country: string;
           country_flag: string;
-          city: string | null;
-          pipeline_local: boolean;
-          pipeline_global: boolean;
+          created_at: string;
+          id: string;
           is_active: boolean;
           is_featured: boolean;
-          created_at: string;
+          name: string;
+          pipeline_global: boolean;
+          pipeline_local: boolean;
+          pipeline_visa: boolean;
+          slug: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
-          id?: string;
-          name: string;
           ats: string;
-          slug: string;
+          city?: string | null;
           country: string;
           country_flag: string;
-          city?: string | null;
-          pipeline_local?: boolean;
-          pipeline_global?: boolean;
+          created_at?: string;
+          id?: string;
           is_active?: boolean;
           is_featured?: boolean;
-          created_at?: string;
+          name: string;
+          pipeline_global?: boolean;
+          pipeline_local?: boolean;
+          pipeline_visa?: boolean;
+          slug: string;
           updated_at?: string;
         };
         Update: {
-          id?: string;
-          name?: string;
           ats?: string;
-          slug?: string;
+          city?: string | null;
           country?: string;
           country_flag?: string;
-          city?: string | null;
-          pipeline_local?: boolean;
-          pipeline_global?: boolean;
+          created_at?: string;
+          id?: string;
           is_active?: boolean;
           is_featured?: boolean;
-          created_at?: string;
+          name?: string;
+          pipeline_global?: boolean;
+          pipeline_local?: boolean;
+          pipeline_visa?: boolean;
+          slug?: string;
           updated_at?: string;
         };
         Relationships: [];
       };
       ats_submissions: {
         Row: {
-          id: string;
-          company_name: string;
           ats_type: string;
-          slug: string;
+          city: string | null;
+          company_name: string;
           country: string;
           country_flag: string;
-          city: string | null;
-          pipeline_local: boolean;
+          id: string;
           pipeline_global: boolean;
-          submitter_email: string | null;
-          status: string;
-          test_result: Json | null;
-          submitted_at: string;
+          pipeline_local: boolean;
+          pipeline_visa: boolean;
           reviewed_at: string | null;
           reviewed_by: string | null;
-        };
-        Insert: {
-          id?: string;
-          company_name: string;
-          ats_type: string;
           slug: string;
+          status: string;
+          submitted_at: string;
+          submitter_email: string | null;
+          test_result: Json | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          ats_type: string;
+          city?: string | null;
+          company_name: string;
           country: string;
           country_flag: string;
-          city?: string | null;
-          pipeline_local?: boolean;
+          id?: string;
           pipeline_global?: boolean;
-          submitter_email?: string | null;
-          status?: string;
-          test_result?: Json | null;
-          submitted_at?: string;
+          pipeline_local?: boolean;
+          pipeline_visa?: boolean;
           reviewed_at?: string | null;
           reviewed_by?: string | null;
+          slug: string;
+          status?: string;
+          submitted_at?: string;
+          submitter_email?: string | null;
+          test_result?: Json | null;
         };
         Update: {
-          id?: string;
-          company_name?: string;
           ats_type?: string;
-          slug?: string;
+          city?: string | null;
+          company_name?: string;
           country?: string;
           country_flag?: string;
-          city?: string | null;
-          pipeline_local?: boolean;
+          id?: string;
           pipeline_global?: boolean;
-          submitter_email?: string | null;
-          status?: string;
-          test_result?: Json | null;
-          submitted_at?: string;
+          pipeline_local?: boolean;
+          pipeline_visa?: boolean;
           reviewed_at?: string | null;
           reviewed_by?: string | null;
+          slug?: string;
+          status?: string;
+          submitted_at?: string;
+          submitter_email?: string | null;
+          test_result?: Json | null;
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: "ats_submissions_reviewed_by_fkey";
+            columns: ["reviewed_by"];
+            isOneToOne: false;
+            referencedRelation: "user_profiles";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       cron_logs_v2: {
         Row: {
-          id: string;
-          run_at: string;
-          total_fetched: number | null;
           duration_ms: number | null;
           errors: string[] | null;
-          warnings: string[] | null;
+          id: string;
+          run_at: string;
           source_health: Json | null;
+          total_fetched: number | null;
           trigger: string | null;
+          warnings: string[] | null;
         };
+        ComputedFields: never;
         Insert: {
-          id?: string;
-          run_at?: string;
-          total_fetched?: number | null;
           duration_ms?: number | null;
           errors?: string[] | null;
-          warnings?: string[] | null;
+          id?: string;
+          run_at?: string;
           source_health?: Json | null;
+          total_fetched?: number | null;
           trigger?: string | null;
+          warnings?: string[] | null;
         };
         Update: {
-          id?: string;
-          run_at?: string;
-          total_fetched?: number | null;
           duration_ms?: number | null;
           errors?: string[] | null;
-          warnings?: string[] | null;
+          id?: string;
+          run_at?: string;
           source_health?: Json | null;
+          total_fetched?: number | null;
           trigger?: string | null;
+          warnings?: string[] | null;
+        };
+        Relationships: [];
+      };
+      cron_run_lock: {
+        Row: {
+          acquired_at: string;
+          name: string;
+          token: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          acquired_at?: string;
+          name: string;
+          token: string;
+        };
+        Update: {
+          acquired_at?: string;
+          name?: string;
+          token?: string;
         };
         Relationships: [];
       };
       default_settings: {
         Row: {
-          id: number;
-          expert_skills: string[];
-          secondary_skills: string[];
+          blacklisted_locations: string[];
           bonus_skills: string[];
+          email_alerts_enabled: boolean | null;
+          excluded_keywords: string[];
+          expert_skills: string[];
+          gemini_filter_prompt: string | null;
+          global_mode_allowed_locations: string[];
+          global_mode_blocked_regions: string[];
+          id: number;
           job_age_days: number;
-          pipeline_local: boolean;
-          pipeline_global: boolean;
           junior_keywords: string[];
           mid_keywords: string[];
-          senior_keywords: string[];
-          staff_keywords: string[];
-          seniority_levels: string[];
-          gemini_filter_prompt: string | null;
-          scoring_weights: Json;
-          score_denominator: number;
-          excluded_keywords: string[];
-          blacklisted_locations: string[];
+          pipeline_global: boolean;
+          pipeline_local: boolean;
+          pipeline_visa: boolean;
           required_keywords: string[];
-          global_mode_blocked_regions: string[];
-          global_mode_allowed_locations: string[];
+          salary_reminder_enabled: boolean;
+          score_denominator: number;
+          scoring_weights: NonNullable<Json>;
+          secondary_skills: string[];
+          senior_keywords: string[];
+          seniority_allow_mid: boolean;
+          seniority_levels: string[];
+          staff_keywords: string[];
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
-          id?: number;
-          expert_skills?: string[];
-          secondary_skills?: string[];
+          blacklisted_locations?: string[];
           bonus_skills?: string[];
+          email_alerts_enabled?: boolean | null;
+          excluded_keywords?: string[];
+          expert_skills?: string[];
+          gemini_filter_prompt?: string | null;
+          global_mode_allowed_locations?: string[];
+          global_mode_blocked_regions?: string[];
+          id?: number;
           job_age_days?: number;
-          pipeline_local?: boolean;
-          pipeline_global?: boolean;
           junior_keywords?: string[];
           mid_keywords?: string[];
-          senior_keywords?: string[];
-          staff_keywords?: string[];
-          seniority_levels?: string[];
-          gemini_filter_prompt?: string | null;
-          scoring_weights?: Json;
-          score_denominator?: number;
-          excluded_keywords?: string[];
-          blacklisted_locations?: string[];
+          pipeline_global?: boolean;
+          pipeline_local?: boolean;
+          pipeline_visa?: boolean;
           required_keywords?: string[];
-          global_mode_blocked_regions?: string[];
-          global_mode_allowed_locations?: string[];
+          salary_reminder_enabled?: boolean;
+          score_denominator?: number;
+          scoring_weights?: NonNullable<Json>;
+          secondary_skills?: string[];
+          senior_keywords?: string[];
+          seniority_allow_mid?: boolean;
+          seniority_levels?: string[];
+          staff_keywords?: string[];
           updated_at?: string;
         };
         Update: {
-          id?: number;
-          expert_skills?: string[];
-          secondary_skills?: string[];
+          blacklisted_locations?: string[];
           bonus_skills?: string[];
+          email_alerts_enabled?: boolean | null;
+          excluded_keywords?: string[];
+          expert_skills?: string[];
+          gemini_filter_prompt?: string | null;
+          global_mode_allowed_locations?: string[];
+          global_mode_blocked_regions?: string[];
+          id?: number;
           job_age_days?: number;
-          pipeline_local?: boolean;
-          pipeline_global?: boolean;
           junior_keywords?: string[];
           mid_keywords?: string[];
-          senior_keywords?: string[];
-          staff_keywords?: string[];
-          seniority_levels?: string[];
-          gemini_filter_prompt?: string | null;
-          scoring_weights?: Json;
-          score_denominator?: number;
-          excluded_keywords?: string[];
-          blacklisted_locations?: string[];
+          pipeline_global?: boolean;
+          pipeline_local?: boolean;
+          pipeline_visa?: boolean;
           required_keywords?: string[];
-          global_mode_blocked_regions?: string[];
-          global_mode_allowed_locations?: string[];
+          salary_reminder_enabled?: boolean;
+          score_denominator?: number;
+          scoring_weights?: NonNullable<Json>;
+          secondary_skills?: string[];
+          senior_keywords?: string[];
+          seniority_allow_mid?: boolean;
+          seniority_levels?: string[];
+          staff_keywords?: string[];
           updated_at?: string;
         };
         Relationships: [];
       };
       raw_jobs: {
         Row: {
-          id: string;
-          title: string;
-          company: string;
-          location: string;
-          country: string;
-          country_flag: string;
-          url: string;
-          description: string;
-          posted_at: string | null;
-          fetched_at: string;
-          date_unknown: boolean;
-          is_remote: boolean;
-          salary: string | null;
-          mode: string;
-          visa_sponsorship: boolean;
-          source_name: string | null;
           ats_type: string | null;
-          created_at: string;
-          source_location: string | null;
-          country_code: string | null;
           city: string | null;
-          workplace_type: string;
-          employment_types: string[];
-          work_authorization_status: string;
-          work_authorization_evidence: string | null;
-          language_requirements: string[];
-          language_evidence: string | null;
-        };
-        Insert: {
-          id: string;
-          title: string;
           company: string;
-          location: string;
           country: string;
+          country_code: string | null;
           country_flag: string;
-          url: string;
+          created_at: string;
+          date_unknown: boolean;
           description: string;
-          posted_at?: string | null;
-          fetched_at?: string;
-          date_unknown?: boolean;
-          is_remote?: boolean;
-          salary?: string | null;
+          employment_types: string[];
+          fetched_at: string;
+          id: string;
+          is_remote: boolean;
+          language_evidence: string | null;
+          language_requirements: string[];
+          location: string;
           mode: string;
-          visa_sponsorship?: boolean;
-          source_name?: string | null;
+          posted_at: string | null;
+          salary: string | null;
+          source_location: string | null;
+          source_name: string | null;
+          title: string;
+          url: string;
+          visa_sponsorship: boolean;
+          work_authorization_evidence: string | null;
+          work_authorization_status: string;
+          workplace_type: string;
+        };
+        ComputedFields: never;
+        Insert: {
           ats_type?: string | null;
-          created_at?: string;
-          source_location?: string | null;
-          country_code?: string | null;
           city?: string | null;
-          workplace_type?: string;
+          company: string;
+          country: string;
+          country_code?: string | null;
+          country_flag: string;
+          created_at?: string;
+          date_unknown?: boolean;
+          description: string;
           employment_types?: string[];
-          work_authorization_status?: string;
-          work_authorization_evidence?: string | null;
-          language_requirements?: string[];
+          fetched_at?: string;
+          id: string;
+          is_remote?: boolean;
           language_evidence?: string | null;
+          language_requirements?: string[];
+          location: string;
+          mode: string;
+          posted_at?: string | null;
+          salary?: string | null;
+          source_location?: string | null;
+          source_name?: string | null;
+          title: string;
+          url: string;
+          visa_sponsorship?: boolean;
+          work_authorization_evidence?: string | null;
+          work_authorization_status?: string;
+          workplace_type?: string;
         };
         Update: {
-          id?: string;
-          title?: string;
-          company?: string;
-          location?: string;
-          country?: string;
-          country_flag?: string;
-          url?: string;
-          description?: string;
-          posted_at?: string | null;
-          fetched_at?: string;
-          date_unknown?: boolean;
-          is_remote?: boolean;
-          salary?: string | null;
-          mode?: string;
-          visa_sponsorship?: boolean;
-          source_name?: string | null;
           ats_type?: string | null;
-          created_at?: string;
-          source_location?: string | null;
-          country_code?: string | null;
           city?: string | null;
-          workplace_type?: string;
+          company?: string;
+          country?: string;
+          country_code?: string | null;
+          country_flag?: string;
+          created_at?: string;
+          date_unknown?: boolean;
+          description?: string;
           employment_types?: string[];
-          work_authorization_status?: string;
-          work_authorization_evidence?: string | null;
-          language_requirements?: string[];
+          fetched_at?: string;
+          id?: string;
+          is_remote?: boolean;
           language_evidence?: string | null;
+          language_requirements?: string[];
+          location?: string;
+          mode?: string;
+          posted_at?: string | null;
+          salary?: string | null;
+          source_location?: string | null;
+          source_name?: string | null;
+          title?: string;
+          url?: string;
+          visa_sponsorship?: boolean;
+          work_authorization_evidence?: string | null;
+          work_authorization_status?: string;
+          workplace_type?: string;
         };
         Relationships: [];
       };
       salary_reports: {
         Row: {
-          id: string;
-          user_id: string | null;
-          role_title: string;
-          years_experience: number;
-          salary_egp: number | null;
-          salary_usd: number | null;
+          amount: number | null;
           currency: string;
-          source: string;
-          source_record_key: string | null;
+          employment_type: string | null;
+          id: string;
+          last_updated_at: string;
           original_amount: number | null;
           original_currency: string | null;
-          years_experience_exact: number | null;
+          pipeline: string | null;
+          reminder_sent_at: string | null;
+          reported_at: string;
+          role_title: string;
+          salary_egp: number | null;
+          salary_usd: number | null;
+          source: string;
+          source_record_key: string | null;
           usd_amount: number | null;
           usd_conversion_rate: number | null;
           usd_rate_as_of: string | null;
           usd_rate_source: string | null;
-          employment_type: string | null;
+          user_id: string | null;
           work_arrangement: string | null;
-          pipeline: string | null;
-          reported_at: string;
-          reminder_sent_at: string | null;
-          last_updated_at: string;
-        };
-        Insert: {
-          id?: string;
-          user_id?: string | null;
-          role_title: string;
           years_experience: number;
-          salary_egp?: number | null;
-          salary_usd?: number | null;
+          years_experience_exact: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount?: number | null;
           currency: string;
-          source?: string;
-          source_record_key?: string | null;
+          employment_type?: string | null;
+          id?: string;
+          last_updated_at?: string;
           original_amount?: number | null;
           original_currency?: string | null;
-          years_experience_exact?: number | null;
+          pipeline?: string | null;
+          reminder_sent_at?: string | null;
+          reported_at?: string;
+          role_title: string;
+          salary_egp?: number | null;
+          salary_usd?: number | null;
+          source?: string;
+          source_record_key?: string | null;
           usd_amount?: number | null;
           usd_conversion_rate?: number | null;
           usd_rate_as_of?: string | null;
           usd_rate_source?: string | null;
-          employment_type?: string | null;
+          user_id?: string | null;
           work_arrangement?: string | null;
-          pipeline?: string | null;
-          reported_at?: string;
-          reminder_sent_at?: string | null;
-          last_updated_at?: string;
+          years_experience: number;
+          years_experience_exact?: number | null;
         };
         Update: {
-          id?: string;
-          user_id?: string | null;
-          role_title?: string;
-          years_experience?: number;
-          salary_egp?: number | null;
-          salary_usd?: number | null;
+          amount?: number | null;
           currency?: string;
-          source?: string;
-          source_record_key?: string | null;
+          employment_type?: string | null;
+          id?: string;
+          last_updated_at?: string;
           original_amount?: number | null;
           original_currency?: string | null;
-          years_experience_exact?: number | null;
+          pipeline?: string | null;
+          reminder_sent_at?: string | null;
+          reported_at?: string;
+          role_title?: string;
+          salary_egp?: number | null;
+          salary_usd?: number | null;
+          source?: string;
+          source_record_key?: string | null;
           usd_amount?: number | null;
           usd_conversion_rate?: number | null;
           usd_rate_as_of?: string | null;
           usd_rate_source?: string | null;
-          employment_type?: string | null;
+          user_id?: string | null;
           work_arrangement?: string | null;
-          pipeline?: string | null;
-          reported_at?: string;
-          reminder_sent_at?: string | null;
-          last_updated_at?: string;
+          years_experience?: number;
+          years_experience_exact?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "salary_reports_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "user_profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      storage: {
+        Row: {
+          data: Json | null;
+          key: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          data?: Json | null;
+          key: string;
+        };
+        Update: {
+          data?: Json | null;
+          key?: string;
         };
         Relationships: [];
       };
       tracker_entries: {
         Row: {
-          id: string;
-          user_id: string;
-          job_id: string;
-          job_snapshot: Json;
-          status: string;
-          notes: string | null;
           applied_at: string | null;
-          last_status_change: string;
           created_at: string;
-          updated_at: string;
-        };
-        Insert: {
-          id?: string;
-          user_id: string;
+          id: string;
           job_id: string;
-          job_snapshot: Json;
-          status?: string;
-          notes?: string | null;
+          job_snapshot: NonNullable<Json>;
+          last_status_change: string;
+          notes: string | null;
+          status: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
           applied_at?: string | null;
-          last_status_change?: string;
           created_at?: string;
+          id?: string;
+          job_id: string;
+          job_snapshot: NonNullable<Json>;
+          last_status_change?: string;
+          notes?: string | null;
+          status?: string;
           updated_at?: string;
+          user_id: string;
         };
         Update: {
-          id?: string;
-          user_id?: string;
-          job_id?: string;
-          job_snapshot?: Json;
-          status?: string;
-          notes?: string | null;
           applied_at?: string | null;
-          last_status_change?: string;
           created_at?: string;
+          id?: string;
+          job_id?: string;
+          job_snapshot?: NonNullable<Json>;
+          last_status_change?: string;
+          notes?: string | null;
+          status?: string;
           updated_at?: string;
+          user_id?: string;
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: "tracker_entries_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "user_profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      user_job_gemini_reviews: {
+        Row: {
+          gemini_pass: boolean;
+          gemini_reason: string | null;
+          job_id: string;
+          prompt_hash: string;
+          reviewed_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          gemini_pass: boolean;
+          gemini_reason?: string | null;
+          job_id: string;
+          prompt_hash: string;
+          reviewed_at?: string;
+          user_id: string;
+        };
+        Update: {
+          gemini_pass?: boolean;
+          gemini_reason?: string | null;
+          job_id?: string;
+          prompt_hash?: string;
+          reviewed_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "user_job_gemini_reviews_job_id_fkey";
+            columns: ["job_id"];
+            isOneToOne: false;
+            referencedRelation: "raw_jobs";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       user_jobs_cache: {
         Row: {
-          user_id: string;
-          jobs: Json;
           cached_at: string;
-          raw_pool_version: string | null;
+          jobs: NonNullable<Json>;
           pipeline_log: Json | null;
-        };
-        Insert: {
+          raw_pool_version: string | null;
           user_id: string;
-          jobs?: Json;
+        };
+        ComputedFields: never;
+        Insert: {
           cached_at?: string;
-          raw_pool_version?: string | null;
+          jobs?: NonNullable<Json>;
           pipeline_log?: Json | null;
+          raw_pool_version?: string | null;
+          user_id: string;
         };
         Update: {
-          user_id?: string;
-          jobs?: Json;
           cached_at?: string;
-          raw_pool_version?: string | null;
+          jobs?: NonNullable<Json>;
           pipeline_log?: Json | null;
+          raw_pool_version?: string | null;
+          user_id?: string;
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: "user_jobs_cache_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: true;
+            referencedRelation: "user_profiles";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       user_profiles: {
         Row: {
-          id: string;
-          email: string;
-          role: string;
-          gemini_api_key: string | null;
-          onboarding_complete: boolean;
-          is_active: boolean;
           created_at: string;
-          last_active_at: string | null;
-        };
-        Insert: {
-          id: string;
           email: string;
-          role?: string;
-          gemini_api_key?: string | null;
-          onboarding_complete?: boolean;
-          is_active?: boolean;
+          gemini_api_key: string | null;
+          id: string;
+          is_active: boolean;
+          last_active_at: string | null;
+          onboarding_complete: boolean;
+          role: string;
+        };
+        ComputedFields: never;
+        Insert: {
           created_at?: string;
+          email: string;
+          gemini_api_key?: string | null;
+          id: string;
+          is_active?: boolean;
           last_active_at?: string | null;
+          onboarding_complete?: boolean;
+          role?: string;
         };
         Update: {
-          id?: string;
-          email?: string;
-          role?: string;
-          gemini_api_key?: string | null;
-          onboarding_complete?: boolean;
-          is_active?: boolean;
           created_at?: string;
+          email?: string;
+          gemini_api_key?: string | null;
+          id?: string;
+          is_active?: boolean;
           last_active_at?: string | null;
+          onboarding_complete?: boolean;
+          role?: string;
         };
         Relationships: [];
       };
       user_settings: {
         Row: {
-          user_id: string;
-          expert_skills: string[] | null;
-          secondary_skills: string[] | null;
+          blacklisted_locations: string[] | null;
           bonus_skills: string[] | null;
+          email_alerts_enabled: boolean | null;
+          excluded_keywords: string[] | null;
+          expert_skills: string[] | null;
+          gemini_filter_prompt: string | null;
+          global_mode_allowed_locations: string[] | null;
+          global_mode_blocked_regions: string[] | null;
           job_age_days: number | null;
-          pipeline_local: boolean | null;
-          pipeline_global: boolean | null;
           junior_keywords: string[] | null;
           mid_keywords: string[] | null;
-          senior_keywords: string[] | null;
-          staff_keywords: string[] | null;
-          seniority_levels: string[] | null;
-          gemini_filter_prompt: string | null;
-          scoring_weights: Json | null;
-          score_denominator: number | null;
-          excluded_keywords: string[] | null;
-          blacklisted_locations: string[] | null;
+          pipeline_global: boolean | null;
+          pipeline_local: boolean | null;
+          pipeline_visa: boolean | null;
           required_keywords: string[] | null;
-          global_mode_blocked_regions: string[] | null;
-          global_mode_allowed_locations: string[] | null;
-          email_alerts_enabled: boolean | null;
           salary_reminder_enabled: boolean | null;
-          search_profile: Json;
+          score_denominator: number | null;
+          scoring_weights: Json | null;
+          search_profile: NonNullable<Json>;
+          secondary_skills: string[] | null;
+          senior_keywords: string[] | null;
+          seniority_allow_mid: boolean | null;
+          seniority_levels: string[] | null;
+          staff_keywords: string[] | null;
           updated_at: string;
-        };
-        Insert: {
           user_id: string;
-          expert_skills?: string[] | null;
-          secondary_skills?: string[] | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          blacklisted_locations?: string[] | null;
           bonus_skills?: string[] | null;
+          email_alerts_enabled?: boolean | null;
+          excluded_keywords?: string[] | null;
+          expert_skills?: string[] | null;
+          gemini_filter_prompt?: string | null;
+          global_mode_allowed_locations?: string[] | null;
+          global_mode_blocked_regions?: string[] | null;
           job_age_days?: number | null;
-          pipeline_local?: boolean | null;
-          pipeline_global?: boolean | null;
           junior_keywords?: string[] | null;
           mid_keywords?: string[] | null;
-          senior_keywords?: string[] | null;
-          staff_keywords?: string[] | null;
-          seniority_levels?: string[] | null;
-          gemini_filter_prompt?: string | null;
-          scoring_weights?: Json | null;
-          score_denominator?: number | null;
-          excluded_keywords?: string[] | null;
-          blacklisted_locations?: string[] | null;
+          pipeline_global?: boolean | null;
+          pipeline_local?: boolean | null;
+          pipeline_visa?: boolean | null;
           required_keywords?: string[] | null;
-          global_mode_blocked_regions?: string[] | null;
-          global_mode_allowed_locations?: string[] | null;
-          email_alerts_enabled?: boolean | null;
           salary_reminder_enabled?: boolean | null;
-          search_profile?: Json;
+          score_denominator?: number | null;
+          scoring_weights?: Json | null;
+          search_profile?: NonNullable<Json>;
+          secondary_skills?: string[] | null;
+          senior_keywords?: string[] | null;
+          seniority_allow_mid?: boolean | null;
+          seniority_levels?: string[] | null;
+          staff_keywords?: string[] | null;
           updated_at?: string;
+          user_id: string;
         };
         Update: {
-          user_id?: string;
-          expert_skills?: string[] | null;
-          secondary_skills?: string[] | null;
+          blacklisted_locations?: string[] | null;
           bonus_skills?: string[] | null;
+          email_alerts_enabled?: boolean | null;
+          excluded_keywords?: string[] | null;
+          expert_skills?: string[] | null;
+          gemini_filter_prompt?: string | null;
+          global_mode_allowed_locations?: string[] | null;
+          global_mode_blocked_regions?: string[] | null;
           job_age_days?: number | null;
-          pipeline_local?: boolean | null;
-          pipeline_global?: boolean | null;
           junior_keywords?: string[] | null;
           mid_keywords?: string[] | null;
-          senior_keywords?: string[] | null;
-          staff_keywords?: string[] | null;
-          seniority_levels?: string[] | null;
-          gemini_filter_prompt?: string | null;
-          scoring_weights?: Json | null;
-          score_denominator?: number | null;
-          excluded_keywords?: string[] | null;
-          blacklisted_locations?: string[] | null;
+          pipeline_global?: boolean | null;
+          pipeline_local?: boolean | null;
+          pipeline_visa?: boolean | null;
           required_keywords?: string[] | null;
-          global_mode_blocked_regions?: string[] | null;
-          global_mode_allowed_locations?: string[] | null;
-          email_alerts_enabled?: boolean | null;
           salary_reminder_enabled?: boolean | null;
-          search_profile?: Json;
+          score_denominator?: number | null;
+          scoring_weights?: Json | null;
+          search_profile?: NonNullable<Json>;
+          secondary_skills?: string[] | null;
+          senior_keywords?: string[] | null;
+          seniority_allow_mid?: boolean | null;
+          seniority_levels?: string[] | null;
+          staff_keywords?: string[] | null;
           updated_at?: string;
+          user_id?: string;
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: "user_settings_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: true;
+            referencedRelation: "user_profiles";
+            referencedColumns: ["id"];
+          },
+        ];
       };
     };
-    Views: Record<string, never>;
+    Views: {
+      [_ in never]: never;
+    };
     Functions: {
       increment_domain_counts: {
         Args: { increments: Json };
         Returns: undefined;
       };
+      jr_acquire_cron_run_lock: {
+        Args: { p_stale_after_seconds?: number; p_token: string };
+        Returns: boolean;
+      };
+      jr_escape_regex_term: { Args: { term: string }; Returns: string };
+      jr_get_filtered_raw_jobs: {
+        Args: {
+          p_all_level_terms: string[];
+          p_blacklist_terms: string[];
+          p_excluded_terms: string[];
+          p_global_allowed_terms: string[];
+          p_global_blocked_terms: string[];
+          p_job_age_days: number;
+          p_limit?: number;
+          p_modes: string[];
+          p_required_terms: string[];
+          p_selected_level_terms: string[];
+          p_skill_terms: string[];
+        };
+        Returns: Json;
+      };
+      jr_get_filtered_raw_jobs_for_profile: {
+        Args: {
+          p_all_level_terms: string[];
+          p_blacklist_terms: string[];
+          p_excluded_terms: string[];
+          p_global_allowed_terms: string[];
+          p_global_blocked_terms: string[];
+          p_job_age_days: number;
+          p_limit?: number;
+          p_modes: string[];
+          p_required_terms: string[];
+          p_search_profile: Json;
+          p_selected_level_terms: string[];
+          p_skill_terms: string[];
+        };
+        Returns: Json;
+      };
+      jr_prune_stale_untracked_raw_jobs: {
+        Args: { p_cutoff: string };
+        Returns: number;
+      };
+      jr_release_cron_run_lock: {
+        Args: { p_token: string };
+        Returns: undefined;
+      };
+      jr_substring_pattern: { Args: { terms: string[] }; Returns: string };
+      jr_word_boundary_pattern: { Args: { terms: string[] }; Returns: string };
     };
-    Enums: Record<string, never>;
-    CompositeTypes: Record<string, never>;
+    Enums: {
+      [_ in never]: never;
+    };
+    CompositeTypes: {
+      [_ in never]: never;
+    };
   };
 };
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">;
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">];
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R;
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R;
+      }
+      ? R
+      : never
+    : never;
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I;
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I;
+      }
+      ? I
+      : never
+    : never;
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U;
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U;
+      }
+      ? U
+      : never
+    : never;
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never;
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never;
+
+export const Constants = {
+  public: {
+    Enums: {},
+  },
+} as const;

@@ -376,7 +376,7 @@ export async function initializeUserSettingsForSignup(userId: string): Promise<v
     global_mode_allowed_locations: defaults.global_mode_allowed_locations,
     email_alerts_enabled: defaults.email_alerts_enabled,
     salary_reminder_enabled: defaults.salary_reminder_enabled,
-    search_profile: structuredClone(EMPTY_SEARCH_PROFILE) as unknown as Json,
+    search_profile: structuredClone(EMPTY_SEARCH_PROFILE) as unknown as NonNullable<Json>,
     updated_at: new Date().toISOString(),
   });
 

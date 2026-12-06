@@ -81,10 +81,10 @@ export async function GET(request: Request) {
   await db.from("user_jobs_cache").upsert(
     {
       user_id: user.id,
-      jobs: finalJobs as unknown as Json,
+      jobs: finalJobs as unknown as NonNullable<Json>,
       cached_at: new Date().toISOString(),
       raw_pool_version: appConfig?.last_cron_at ?? null,
-      pipeline_log: pipelineLog as unknown as Json,
+      pipeline_log: pipelineLog as unknown as NonNullable<Json>,
     },
     { onConflict: "user_id" },
   );
