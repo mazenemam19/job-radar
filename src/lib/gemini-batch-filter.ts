@@ -10,7 +10,10 @@ import { callWithModelFallback, GeminiQuotaExhaustedError } from "./gemini-model
 
 export const BATCH_SIZE = 10;
 export const MAX_DESCRIPTION_CHARS = 2_000;
-export const BATCH_TIMEOUT_MS = 8_000;
+// The initial model gets a meaningful amount of time for a multi-job prompt,
+// while callWithModelFallback keeps the rest of the dashboard budget for the
+// remaining models in its queue.
+export const MODEL_ATTEMPT_TIMEOUT_MS = 8_000;
 
 // Spacing between sequential batch calls. Firing dozens/hundreds of batches
 // back-to-back with zero pacing is what let a single cache rebuild burn
@@ -22,7 +25,6 @@ export const BATCH_DELAY_MS = 300;
 export function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
-
 
 // Fixed, code-owned response-format contract. Deliberately NOT part of
 // gemini_filter_prompt (which is user-editable).
@@ -54,11 +56,7 @@ export interface FilterResult {
   quotaExhausted?: boolean;
 }
 
-async function callGemini(
-  apiKey: string,
-  prompt: string,
-  abortSignal: AbortSignal,
-): Promise<string> {
+async function callGemini(apiKey: string, prompt: string, timeoutMs: number): Promise<string> {
   const { value } = await callWithModelFallback(
     apiKey,
     0,
@@ -66,7 +64,7 @@ async function callGemini(
     (text) => (text.trim() ? text : null),
     "callGemini",
     "All Gemini models exhausted",
-    { abortSignal },
+    { timeoutMs, perModelTimeoutMs: MODEL_ATTEMPT_TIMEOUT_MS },
   );
   return value;
 }
@@ -76,13 +74,7 @@ async function callGeminiWithinBudget(
   prompt: string,
   timeoutMs: number,
 ): Promise<string> {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    return await callGemini(apiKey, prompt, controller.signal);
-  } finally {
-    clearTimeout(timeout);
-  }
+  return callGemini(apiKey, prompt, timeoutMs);
 }
 
 function parseDecisions(text: string): GeminiDecision[] {
@@ -183,7 +175,7 @@ export async function filterBatch(
   apiKey: string,
   jobs: RawJob[],
   promptTemplate: string,
-  timeBudgetMs = BATCH_TIMEOUT_MS,
+  timeBudgetMs = MODEL_ATTEMPT_TIMEOUT_MS,
 ): Promise<Map<string, FilterResult>> {
   const jobSummaries = jobs.map((j, idx) => ({
     idx,
@@ -205,11 +197,7 @@ ${JSON.stringify(jobSummaries, null, 2)}`;
 
   let resultMap: Map<string, FilterResult>;
   try {
-    const raw = await callGeminiWithinBudget(
-      apiKey,
-      prompt,
-      Math.min(BATCH_TIMEOUT_MS, timeBudgetMs),
-    );
+    const raw = await callGeminiWithinBudget(apiKey, prompt, timeBudgetMs);
     resultMap = buildResultMap(jobs, parseDecisions(raw), raw);
   } catch (err) {
     resultMap = failOpenResultMap(jobs, err);

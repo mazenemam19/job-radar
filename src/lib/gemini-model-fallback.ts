@@ -43,10 +43,86 @@ export class GeminiQuotaExhaustedError extends Error {
 
 type ModelAttempt<T> = { value: T } | { retry: true; quota: boolean; msg: string };
 
-function shouldStopRetrying(error: unknown, abortSignal?: AbortSignal): boolean {
-  if (abortSignal?.aborted) return true;
+type FallbackOptions = {
+  // A caller-owned cancellation remains a hard stop. This is intentionally
+  // distinct from the timeout we create for one model attempt below.
+  abortSignal?: AbortSignal;
+  // Total time available to try models in the queue. The queue stops when
+  // this budget is consumed, rather than letting one slow model consume the
+  // entire request.
+  timeoutMs?: number;
+  // Maximum time to give one model before trying the next one.
+  perModelTimeoutMs?: number;
+};
+
+function shouldStopRetrying(error: unknown): boolean {
   const msg = error instanceof Error ? error.message : String(error);
   return msg.includes("401") || msg.includes("API_KEY_INVALID") || msg.includes("INVALID_ARGUMENT");
+}
+
+function throwIfCallerAborted(parentSignal: AbortSignal | undefined): void {
+  if (parentSignal?.aborted) throw new Error("Gemini request aborted");
+}
+
+function createAttemptAbortSignal(
+  parentSignal: AbortSignal | undefined,
+  timeoutMs: number | undefined,
+) {
+  const controller = new AbortController();
+  let timedOut = false;
+  const abortFromParent = () => controller.abort(parentSignal?.reason);
+
+  if (parentSignal?.aborted) abortFromParent();
+  else parentSignal?.addEventListener("abort", abortFromParent, { once: true });
+
+  const timeout =
+    timeoutMs === undefined
+      ? undefined
+      : setTimeout(() => {
+          timedOut = true;
+          controller.abort(new Error("Gemini model attempt timed out"));
+        }, timeoutMs);
+
+  return {
+    signal: controller.signal,
+    didTimeOut: () => timedOut,
+    dispose: () => {
+      if (timeout !== undefined) clearTimeout(timeout);
+      parentSignal?.removeEventListener("abort", abortFromParent);
+    },
+  };
+}
+
+function retryResultForError<T>(
+  err: unknown,
+  parentSignal: AbortSignal | undefined,
+  attempt: ReturnType<typeof createAttemptAbortSignal>,
+  timeoutMs: number | undefined,
+): ModelAttempt<T> {
+  throwIfCallerAborted(parentSignal);
+  if (shouldStopRetrying(err)) throw err;
+  if (attempt.didTimeOut()) {
+    return { retry: true, quota: false, msg: `timed out after ${timeoutMs}ms` };
+  }
+  const msg = err instanceof Error ? err.message : String(err);
+  return { retry: true, quota: isQuotaError(msg), msg };
+}
+
+function remainingTimeoutMs(deadline: number | undefined): number | undefined {
+  return deadline === undefined ? undefined : deadline - Date.now();
+}
+
+function hasTimedOut(remainingMs: number | undefined): boolean {
+  return remainingMs !== undefined && remainingMs <= 0;
+}
+
+function attemptTimeoutMs(
+  options: FallbackOptions | undefined,
+  remainingMs: number | undefined,
+): number | undefined {
+  const perModelTimeoutMs = options?.perModelTimeoutMs;
+  if (perModelTimeoutMs === undefined || remainingMs === undefined) return perModelTimeoutMs;
+  return Math.min(perModelTimeoutMs, remainingMs);
 }
 
 async function tryModelCall<T>(
@@ -55,22 +131,24 @@ async function tryModelCall<T>(
   temperature: number,
   prompt: string,
   parse: (text: string) => T | null,
-  abortSignal?: AbortSignal,
+  parentSignal: AbortSignal | undefined,
+  timeoutMs: number | undefined,
 ): Promise<ModelAttempt<T>> {
+  const attempt = createAttemptAbortSignal(parentSignal, timeoutMs);
   try {
-    if (abortSignal?.aborted) throw new Error("Gemini request aborted");
+    throwIfCallerAborted(parentSignal);
     const response = await genAI.models.generateContent({
       model,
       contents: prompt,
-      config: { temperature, abortSignal },
+      config: { temperature, abortSignal: attempt.signal },
     });
     const parsed = parse(response.text ?? "");
     if (parsed !== null) return { value: parsed };
     return { retry: true, quota: false, msg: "empty or invalid response" };
   } catch (err) {
-    if (shouldStopRetrying(err, abortSignal)) throw err;
-    const msg = err instanceof Error ? err.message : String(err);
-    return { retry: true, quota: isQuotaError(msg), msg };
+    return retryResultForError(err, parentSignal, attempt, timeoutMs);
+  } finally {
+    attempt.dispose();
   }
 }
 
@@ -79,7 +157,8 @@ async function tryModelCall<T>(
  * validate/extract a result from the raw text. Returns the first successful
  * `{ value, model }` pair. Throws GeminiQuotaExhaustedError if every model
  * failed and every failure was quota-related, otherwise a generic Error with
- * `exhaustedMessage`.
+ * `exhaustedMessage`. A per-model timeout advances to the next model; only a
+ * caller-owned abort stops the queue immediately.
  */
 export async function callWithModelFallback<T>(
   apiKey: string,
@@ -88,12 +167,17 @@ export async function callWithModelFallback<T>(
   parse: (text: string) => T | null,
   label: string,
   exhaustedMessage: string,
-  options?: { abortSignal?: AbortSignal },
+  options?: FallbackOptions,
 ): Promise<{ value: T; model: string }> {
   const genAI = new GoogleGenAI({ apiKey });
   let allFailuresWereQuota = true;
+  const deadline = options?.timeoutMs === undefined ? undefined : Date.now() + options.timeoutMs;
 
   for (const model of MODEL_QUEUE) {
+    throwIfCallerAborted(options?.abortSignal);
+    const remainingMs = remainingTimeoutMs(deadline);
+    if (hasTimedOut(remainingMs)) break;
+
     const result = await tryModelCall(
       genAI,
       model,
@@ -101,6 +185,7 @@ export async function callWithModelFallback<T>(
       prompt,
       parse,
       options?.abortSignal,
+      attemptTimeoutMs(options, remainingMs),
     );
     if ("value" in result) return { value: result.value, model };
 

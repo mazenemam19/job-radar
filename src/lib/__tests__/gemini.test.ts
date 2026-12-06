@@ -4,6 +4,7 @@
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { filterJobsWithGemini, generateApplicationStrategy } from "../gemini";
+import { callWithModelFallback } from "../gemini-model-fallback";
 import type { RawJob } from "../types";
 
 const { generateContentMock } = vi.hoisted(() => ({ generateContentMock: vi.fn() }));
@@ -17,7 +18,7 @@ vi.mock("@google/genai", () => ({
 // Minimal chainable mock matching exactly the shape gemini.ts calls:
 //   .from(...).select(...).eq(...).eq(...).in(...)   -- cache read
 //   .from(...).upsert(...)                            -- cache write
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+
 function makeMockDb(
   options: {
     cachedRows?: Array<{ job_id: string; gemini_pass: boolean; gemini_reason: string | null }>;
@@ -246,5 +247,42 @@ describe("generateApplicationStrategy", () => {
     // gemini-model-fallback.ts) — asserts every model in the queue was tried
     // before giving up.
     expect(generateContentMock).toHaveBeenCalledTimes(5);
+  });
+});
+
+describe("callWithModelFallback — model timeouts", () => {
+  beforeEach(() => {
+    generateContentMock.mockReset();
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("tries the next model when one model's own timeout expires", async () => {
+    generateContentMock
+      .mockImplementationOnce(
+        ({ config }: { config: { abortSignal: AbortSignal } }) =>
+          new Promise((_, reject) => {
+            config.abortSignal.addEventListener("abort", () => reject(new Error("AbortError")), {
+              once: true,
+            });
+          }),
+      )
+      .mockResolvedValueOnce({ text: "accepted" });
+
+    const result = await callWithModelFallback(
+      "key",
+      0,
+      "prompt",
+      (text) => (text === "accepted" ? text : null),
+      "test",
+      "All models exhausted",
+      { timeoutMs: 1_000, perModelTimeoutMs: 10 },
+    );
+
+    expect(result).toEqual({ value: "accepted", model: "gemini-3.1-flash-lite-preview" });
+    expect(generateContentMock).toHaveBeenCalledTimes(2);
   });
 });
