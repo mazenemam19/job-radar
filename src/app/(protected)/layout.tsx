@@ -2,7 +2,6 @@ import { redirect } from "next/navigation";
 import { getUser, getUserProfile } from "@/lib/supabase/server";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
-import type { UserProfile } from "@/lib/types";
 import AppShell from "@/components/layout/AppShell";
 import OnboardingGuard from "./OnboardingGuard";
 
@@ -11,7 +10,7 @@ export default async function ProtectedLayout({ children }: { children: React.Re
 
   if (!user) redirect("/login");
 
-  const profile: UserProfile | null = await getUserProfile(user.id);
+  const profile = await getUserProfile(user.id);
 
   if (profile && !profile.is_active) {
     const cookieStore = await cookies();
@@ -36,7 +35,9 @@ export default async function ProtectedLayout({ children }: { children: React.Re
 
   return (
     <AppShell isAdmin={isAdmin} userEmail={userEmail}>
-      <OnboardingGuard profile={profile}>{children}</OnboardingGuard>
+      <OnboardingGuard onboardingComplete={profile?.onboarding_complete ?? null}>
+        {children}
+      </OnboardingGuard>
     </AppShell>
   );
 }

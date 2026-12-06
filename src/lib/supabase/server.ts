@@ -49,17 +49,22 @@ export async function getUser() {
   return user;
 }
 
+export type UserProfileSummary = Pick<
+  UserProfile,
+  "id" | "email" | "role" | "onboarding_complete" | "is_active" | "created_at" | "last_active_at"
+>;
+
 /**
- * Returns the user profile row from public.user_profiles.
+ * Returns the user's profile fields that are safe to pass to client components.
+ * gemini_api_key is deliberately not selected; callers needing it query the
+ * column directly (see api/dashboard, api/settings, api/strategy).
  * Returns null if the user is not authenticated or has no profile yet.
  */
-export async function getUserProfile(userId: string): Promise<UserProfile | null> {
+export async function getUserProfile(userId: string): Promise<UserProfileSummary | null> {
   const supabase = await createServerClient();
   const { data, error } = await supabase
     .from("user_profiles")
-    .select(
-      "id, email, role, gemini_api_key, onboarding_complete, is_active, created_at, last_active_at",
-    )
+    .select("id, email, role, onboarding_complete, is_active, created_at, last_active_at")
     .eq("id", userId)
     .single();
 
@@ -68,5 +73,5 @@ export async function getUserProfile(userId: string): Promise<UserProfile | null
   return {
     ...data,
     role: data.role === "admin" ? "admin" : "user",
-  } satisfies UserProfile;
+  } satisfies UserProfileSummary;
 }
