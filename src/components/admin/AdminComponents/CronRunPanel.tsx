@@ -2,39 +2,24 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import type { Json } from "@/lib/database.types";
+import type { Database } from "@/lib/database.types";
+import type { CronRunResponse, CronRunResponseData } from "@/types";
 
-type CronLog = {
-  id: string;
-  run_at: string;
-  total_fetched: number | null;
-  duration_ms: number | null;
-  errors: string[] | null;
-  warnings: string[] | null;
-  source_health: Json | null;
-  trigger: string | null;
-};
-
-type CronResponse = {
-  ok: boolean;
-  error?: string;
-  data?: CronRunData;
-};
-
-type CronRunData = {
-  total_fetched: number;
-  duration_ms: number;
-  error_count: number;
-  warning_count: number;
-  email_sent_count: number;
-  email_failed_count: number;
-};
+type CronLog = Database["public"]["Tables"]["cron_logs_v2"]["Row"];
 
 function formatDuration(durationMs: number | null): string {
   return `${((durationMs ?? 0) / 1000).toFixed(1)}s`;
 }
 
-function MessageList({ title, messages, color }: { title: string; messages: string[]; color: string }) {
+function MessageList({
+  title,
+  messages,
+  color,
+}: {
+  title: string;
+  messages: string[];
+  color: string;
+}) {
   if (messages.length === 0) return null;
 
   return (
@@ -51,9 +36,12 @@ function MessageList({ title, messages, color }: { title: string; messages: stri
   );
 }
 
-function completedRun(payload: CronResponse, response: Response): CronRunData {
-  if (!response.ok || !payload.ok || !payload.data) {
-    throw new Error(payload.error ?? "The cron run did not complete.");
+function completedRun(payload: CronRunResponse, response: Response): CronRunResponseData {
+  if (!payload.ok) {
+    throw new Error(payload.error);
+  }
+  if (!response.ok) {
+    throw new Error("The cron run did not complete.");
   }
 
   return payload.data;
@@ -95,7 +83,7 @@ function useCronRerun() {
 
     try {
       const response = await fetch("/api/cron", { method: "POST" });
-      const payload = (await response.json()) as CronResponse;
+      const payload = (await response.json()) as CronRunResponse;
       const data = completedRun(payload, response);
       setStatus(
         `Completed: ${data.total_fetched} jobs fetched in ${formatDuration(data.duration_ms)}; ` +
@@ -151,7 +139,9 @@ export function CronRunPanel({ lastRun }: { lastRun: CronLog | null }) {
       )}
 
       {!lastRun ? (
-        <p className="mb-0 mt-4 text-[13px] text-slate-500">No completed cron run has been logged yet.</p>
+        <p className="mb-0 mt-4 text-[13px] text-slate-500">
+          No completed cron run has been logged yet.
+        </p>
       ) : (
         <>
           <div className="mt-4 flex flex-wrap gap-6">

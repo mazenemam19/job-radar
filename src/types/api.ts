@@ -221,3 +221,29 @@ export interface DispatchCursor {
    * persisted cursor resume after the exact task that completed. */
   mode?: "global" | "local";
 }
+
+export type CronRunTrigger = "github_actions" | "vercel_cron" | "manual";
+
+export interface CronRunSourceHealthEntry {
+  fetched: number;
+  errors: number;
+  company: string;
+}
+
+/** Success payload of GET/POST /api/cron. */
+export interface CronRunResponseData {
+  total_fetched: number;
+  duration_ms: number;
+  error_count: number;
+  errors: string[];
+  warning_count: number;
+  warnings: string[];
+  source_health: Record<string, CronRunSourceHealthEntry>;
+  email_sent_count: number;
+  email_failed_count: number;
+  trigger: CronRunTrigger;
+}
+
+export type CronRunResponse =
+  | { ok: true; data: CronRunResponseData }
+  | { ok: false; code?: string; error: string };

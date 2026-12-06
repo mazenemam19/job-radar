@@ -4,6 +4,7 @@ import { requireAdmin } from "@/lib/auth";
 import { acquireCronRunLock, releaseCronRunLock } from "@/lib/cron/run-lock";
 import { runCronJob } from "@/lib/runner";
 import { createAdminClient } from "@/lib/supabase/admin";
+import type { CronRunResponse } from "@/types";
 
 export const maxDuration = 300;
 
@@ -83,7 +84,7 @@ async function handler(request: NextRequest) {
         email_failed_count: result.email_results?.filter((r) => !r.sent).length ?? 0,
         trigger: result.trigger,
       },
-    });
+    } satisfies CronRunResponse);
   } catch (err) {
     return catchErrorResponse("cron", err);
   } finally {
