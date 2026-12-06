@@ -3,3 +3,12 @@ set -e
 # .husky/pre-push
 
 npx vitest run
+
+# DB types drift gate: production's schema can be changed outside this repo
+# (dashboard SQL editor or a hand-run migration), so verify the committed
+# database.types.ts still matches the live database before pushing. Needs
+# SUPABASE_ACCESS_TOKEN in .env.local; personal access tokens expire — the
+# failure message points at where to mint a new one. Write-free check: on
+# drift the push is blocked and nothing in the working tree is touched.
+# Offline? git push --no-verify
+node scripts/gen-db-types.mjs --check
