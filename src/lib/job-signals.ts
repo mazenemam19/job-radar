@@ -1,8 +1,6 @@
-export type WorkAuthorizationStatus =
-  | "sponsorship_available"
-  | "sponsorship_unavailable"
-  | "authorization_required"
-  | "unclear";
+import type { WorkAuthorizationStatus } from "@/types/job";
+
+export type { WorkAuthorizationStatus };
 
 export interface WorkAuthorizationSignal {
   status: WorkAuthorizationStatus;

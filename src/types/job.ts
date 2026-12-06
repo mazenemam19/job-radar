@@ -1,5 +1,22 @@
-import type { JobMode } from "@/lib/types";
-import type { WorkAuthorizationStatus } from "@/lib/job-signals";
+export type JobMode = "local" | "global";
+
+export type JobEmploymentType =
+  | "full_time"
+  | "part_time"
+  | "working_student"
+  | "internship"
+  | "contract"
+  | "temporary"
+  | "mini_job"
+  | "apprenticeship"
+  | "freelance"
+  | "other";
+
+export type WorkAuthorizationStatus =
+  | "sponsorship_available"
+  | "sponsorship_unavailable"
+  | "authorization_required"
+  | "unclear";
 
 export type JobSource = "company" | "local";
 
@@ -37,7 +54,7 @@ export interface Job {
   city?: string | null;
   countryCode?: string | null;
   workplaceType?: "on_site" | "hybrid" | "remote" | "unknown";
-  employmentTypes?: import("@/lib/types").JobEmploymentType[];
+  employmentTypes?: JobEmploymentType[];
   languageRequirements?: string[];
   languageEvidence?: string | null;
 }

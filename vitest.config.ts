@@ -7,10 +7,11 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
+      "server-only": path.resolve(__dirname, "./node_modules/server-only/empty.js"),
     },
   },
   test: {
-    environment: "jsdom",
+    environment: "node",
     globals: true,
     setupFiles: ["./src/lib/__tests__/setup.ts"],
     include: ["src/lib/__tests__/**/*.test.ts", "src/app/api/**/*.test.ts"],

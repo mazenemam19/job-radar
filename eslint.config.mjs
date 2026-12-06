@@ -48,6 +48,46 @@ export default defineConfig([
       ],
     },
   },
+  {
+    files: ["src/components/**", "src/hooks/**", "src/lib/**"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["@/app/**"],
+              message:
+                "The app layer is the top of the dependency graph: components, hooks, and lib must not import from it. Move the shared code into src/lib.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ["src/types/**"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["@/app/**", "@/lib/**", "@/components/**", "@/hooks/**"],
+              message:
+                "src/types is the shared leaf layer of the dependency graph; it must not import from app, lib, components, or hooks.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ["src/lib/__tests__/**"],
+    rules: {
+      "no-restricted-imports": "off",
+    },
+  },
   prettier,
   globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts"]),
 ]);

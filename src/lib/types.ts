@@ -1,3 +1,7 @@
+import type { JobEmploymentType, JobMode } from "@/types/job";
+
+export type { JobEmploymentType, JobMode };
+
 export type ATSType =
   | "greenhouse"
   | "lever"
@@ -7,8 +11,6 @@ export type ATSType =
   | "breezy"
   | "smartrecruiters"
   | "bamboohr";
-
-export type JobMode = "local" | "global";
 
 export type FilterMode = "all" | "local" | "global";
 
@@ -74,18 +76,6 @@ export interface RawJob {
   language_evidence?: string | null;
   source_location?: string | null;
 }
-
-export type JobEmploymentType =
-  | "full_time"
-  | "part_time"
-  | "working_student"
-  | "internship"
-  | "contract"
-  | "temporary"
-  | "mini_job"
-  | "apprenticeship"
-  | "freelance"
-  | "other";
 
 export type WorkplaceType = "on_site" | "hybrid" | "remote";
 
