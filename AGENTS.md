@@ -44,6 +44,7 @@ You are operating in a codebase designed for high-velocity, high-trust changes. 
 - Multi-tenant: shared raw_jobs → per-user pipeline (date filter → settings → Gemini → score)
 - Cron scrapes ATS APIs → raw_jobs table → users see personalized results on dashboard
 - Two pipelines: "local" (Egypt) and "global" (worldwide remote). "visa" was collapsed to "global".
+- DB migrations: apply with `supabase db push` (project is linked; `SUPABASE_ACCESS_TOKEN` in `.env.local`). The production registry `supabase_migrations.schema_migrations` is kept in sync with `supabase/migrations/`, so hand-applying migrations in the SQL editor is off the table — except destructive one-off runs in `supabase/manual-migrations/`.
 
 ### Code Quality Rules
 
