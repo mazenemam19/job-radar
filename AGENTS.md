@@ -79,7 +79,7 @@ You are operating in a codebase designed for high-velocity, high-trust changes. 
 ### Data Flow
 
 - cron → fetchCompany() → processJobs() → raw_jobs (global table)
-- user opens dashboard → passesDateGate → passesSettingsGate → passesGlobalModeGate → filterJobsWithGemini → scoreJob → user_jobs_cache
+- user opens dashboard → jr_get_filtered_raw_jobs_for_profile RPC (date + workplace/employment/location filter in SQL) → passesQuickTextCandidate → passesSettingsGate → passesGlobalModeGate → filterJobsWithGemini (persistent user_job_gemini_reviews cache) → scoreJob → user_jobs_cache
 - Email sent from cron after scrape (generic "scan complete", no job listings)
 
 ### Security

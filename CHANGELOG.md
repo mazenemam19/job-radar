@@ -4,8 +4,55 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- `pnpm gen:types` / `pnpm check:db-types` (`scripts/gen-db-types.mjs`) — regenerate
+  `src/lib/database.types.ts` from the live Supabase schema using a personal-access
+  token from `.env.local`. The write-free `--check` mode is wired into
+  `.husky/pre-push`, so a schema change made outside this repo (dashboard SQL editor or
+  a hand-run migration) can no longer leave the committed types silently behind; on
+  drift the push is blocked with the exact fix command, and an expired token says so
+  and points at the dashboard tokens page. Deliberately not a CI job — the token never
+  leaves `.env.local`.
+- Lint-enforced layer boundaries: `eslint.config.mjs` `no-restricted-imports` rules pin
+  the client/components → server-module import direction, and server-only modules
+  (`supabase/admin.ts`, `email.ts`, cron internals) declare `import "server-only"`, so
+  an accidental browser-bound import fails the build instead of review.
+- `pnpm lint` added as a CI step (`e2e.yml`, ahead of vitest and the Playwright suite).
+
+### Changed
+
+- Upgraded Next.js and related tooling to a supported release (Next 16, App Router):
+  dynamic route `params` are async (`Promise`-based, hence the shared `IdRouteContext`
+  below), and route-level auth moved from the deprecated `middleware.ts` convention to
+  `src/proxy.ts`.
+
+### Security
+
+- `getUserProfile()` no longer selects `gemini_api_key` into the profile payload sent to
+  the browser; the key is read server-side only where a Gemini call is actually made
+  (`/api/settings` GET's `has_gemini_key` contract unchanged).
+
 ### Fixes
 
+- A hanging Gemini model took the entire fallback queue down with it: the batch filter's
+  8s budget aborted the whole request and the fallback loop treated any abort as
+  terminal, so every job in the batch failed open as `gemini-unavailable` even while the
+  remaining models answered a live probe (confirmed on the 2026-11-28 Germany-pilot
+  cache, where nothing got AI-reviewed). `callWithModelFallback` now owns a total budget
+  plus a per-model timeout, gives each attempt its own linked signal
+  (`AbortSignal.timeout` composed with the caller's via `AbortSignal.any` — no
+  hand-rolled `setTimeout` timer left), converts a per-model timeout into a retry against
+  the next model, and reserves a hard stop for caller-owned aborts only. Related: the
+  300ms inter-batch pacing is now clamped to the request's remaining review budget, so a
+  slow first batch can't push later batches past the deadline.
+- `database.types.ts` had drifted from production — it lacked the two tables
+  (`user_job_gemini_reviews`, `cron_run_lock`) and four `jr_*` RPCs that code already
+  called, and five call sites needed `@ts-expect-error "regenerate DB types"`
+  suppressions to compile. Regenerated from the live schema: suppressions dropped (the
+  one intentional negative-test one in `settings.test.ts` stays), four jsonb sites
+  tightened from `Json` to `NonNullable<Json>` to match real `NOT NULL` columns, and
+  `p_search_profile` now sends SQL `NULL` where `undefined` previously defaulted to it.
 - `gemini-3.1-pro-preview` was removed and replaced by free model `gemini-3.5-flash`
   2026-07-15 — this project's unbilled Gemini account sits in Google's zero-allocation
   free-tier bucket for that model, so every call to `gemini-3.1-pro-preview` returned 429 `limit: 0` regardless of
@@ -251,6 +298,26 @@ text[]` column) and the `cron:log` console summary.
 
 ### Refactoring
 
+- Type-layer consolidation from the AGENTS.md compliance audit: `Pipeline` is now an
+  alias of `JobMode` — `"local" | "global"` is spelled out in exactly one place
+  (`src/types/job.ts`); the five route files that hand-rolled
+  `{ params: Promise<{ id: string }> }` context types share one exported
+  `IdRouteContext` (`src/types/api.ts`); and `/api/cron`'s response shape is a shared
+  `CronRunResponse` discriminated union used via `satisfies` by the handler and typed by
+  the admin cron panel — which surfaced and fixed a latent bug where the panel read
+  `.error` on the success arm.
+- Removed the codebase's last `any` escapes and every `eslint-disable` comment: the
+  three `as any` test doubles are typed (`SupabaseClient`, or the
+  `SupabaseClient & handles` intersection where assertions introspect the upsert mock,
+  via the same `as unknown as` idiom product code uses), and `smoke-test-email.ts`
+  reads the nodemailer version from a static JSON import instead of `require()`.
+- `pLimit`'s undocumented 500ms inter-chunk pause is now `P_LIMIT_CHUNK_PACING_MS` with
+  its external rate-limit invariant written down, per the comment rule for
+  protocol-level constraints.
+- Comment/doc ledger sweep: forbidden labels (`Tier N`, `Bug N`, `I1:`-style tags) and
+  history-narrating comments removed from `e2e/` and `scripts/`; `AGENTS.md`'s stale
+  claims corrected (proxy matcher list, Next.js version, auth flow facts) and the closed
+  June audit ledger deleted in favor of `docs/AUDIT_STATUS.md`'s live half.
 - Moved date, seniority, excluded-keywords, blacklisted-locations, and
   global-mode filtering out of `buildFeed()`/JS and into a single Postgres
   RPC, `jr_get_filtered_raw_jobs` (PR #60,

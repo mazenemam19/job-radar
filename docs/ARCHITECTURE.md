@@ -18,7 +18,7 @@ preference, keyword rules, and Gemini prompt.
 | AI              | Google Gemini (`@google/genai`), **per-user API key**              |
 | Email           | Nodemailer over SMTP                                               |
 | Scheduling      | GitHub Actions (cron) calling a protected API route                |
-| Testing         | Vitest                                                             |
+| Testing         | Vitest (unit) + Playwright (e2e)                                   |
 | Charts          | Recharts                                                           |
 | Hosting target  | Vercel (implied by `VERCEL_PRODUCTION_URL`, `maxDuration` exports) |
 
@@ -34,7 +34,7 @@ flowchart TB
     end
 
     subgraph Vercel["Next.js App (Vercel)"]
-        MW["proxy.ts — auth/onboarding/admin gate"]
+        MW["proxy.ts — session/blocked-user gate"]
         CronRoute["/api/cron"]
         Dashboard["/api/dashboard — Lazy C rebuild"]
         Settings["/api/settings"]
@@ -45,10 +45,10 @@ flowchart TB
     subgraph Lib["src/lib"]
         Runner["runner.ts"]
         AtsBridge["ats-bridge.ts"]
-        AtsUtils["sources/ats-utils.ts<br/>9 ATS fetchers"]
+        AtsUtils["sources/ats/<br/>8 ATS fetchers"]
         SettingsLib["settings.ts"]
         Scoring["scoring.ts"]
-        GeminiLib["gemini.ts"]
+        GeminiLib["gemini*.ts"]
         EmailLib["email.ts"]
     end
 
@@ -56,6 +56,8 @@ flowchart TB
         ats_companies
         raw_jobs
         user_jobs_cache
+        user_job_gemini_reviews
+        cron_run_lock
         user_settings
         default_settings
         app_config
@@ -105,12 +107,13 @@ hardcoded constants and into per-user, database-backed settings, while keeping t
   against _their own_ `user_settings` row, producing a personal `user_jobs_cache` entry.
   This avoids re-scraping per user while keeping every user's results fully personalized.
 
-- **Ingestion is role-agnostic.** `processJobs()` in
-  `sources/ats-utils.ts` performs only geography/timezone eligibility (for the
-  `global` pipeline) and a hard 30-day age cap — not role, seniority, or skill
-  filtering. Every job a company posts, of any discipline, lands in `raw_jobs`;
-  role filtering is entirely a downstream, per-user decision made in the
-  settings/scoring gates (§6).
+- **Ingestion is role-agnostic.** `processJobs()` (`sources/ats/job-processing.ts`,
+  re-exported from `sources/ats-utils.ts`) normalizes each posting — location,
+  workplace type, employment types, language clues, work-authorization signals — and
+  stamps its pipeline mode (anything resolved as remote lands as `global`). It applies
+  no age, role, seniority, or skill filtering. Every job a company posts, of any
+  discipline, lands in `raw_jobs`; age and role filtering are entirely downstream,
+  per-user decisions made in the SQL fetch and the settings/scoring gates (§5.2, §6).
 
 - **Per-field settings inheritance.** `resolveUserSettings()` (`src/lib/settings.ts`)
   merges `user_settings` over `default_settings`, field by field — a user can override
@@ -136,19 +139,21 @@ generated types). Inferred relationships are based on `user_id` / foreign-key-sh
 columns; enforce/verify actual FK constraints and RLS policies directly in Supabase, as
 they aren't visible from the TypeScript types alone.
 
-| Table              | Purpose                                                                                | Key columns                                                                                                                                                                                                                                                                                                                                                                                                 |
-| ------------------ | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `user_profiles`    | One row per authenticated user. Identity, role, Gemini key, onboarding/active flags.   | `id` (= Supabase auth user id), `email`, `role`, `gemini_api_key`, `onboarding_complete`, `is_active`, `last_active_at`                                                                                                                                                                                                                                                                                     |
-| `user_settings`    | Per-user filtering/scoring overrides.                                                  | `user_id`, `uses_defaults`, `expert_skills[]`, `secondary_skills[]`, `bonus_skills[]`, `job_age_days`, `pipeline_local/global`, `seniority_levels`, `junior_keywords[]`, `mid_keywords[]`, `senior_keywords[]`, `staff_keywords[]`, `gemini_filter_prompt`, `scoring_weights` (jsonb), `score_denominator`, `excluded_keywords[]`, `blacklisted_locations[]`, `required_keywords[]`, `email_alerts_enabled` |
-| `default_settings` | Single-row (`id = 1`) global fallback for every field above. Admin-editable.           | Same shape as `user_settings`, minus `user_id`/`uses_defaults`                                                                                                                                                                                                                                                                                                                                              |
-| `ats_companies`    | Source-of-truth company list scraped by the cron job.                                  | `id`, `name`, `ats`, `slug`, `country`, `country_flag`, `city`, `pipeline_local/global`, `is_active`                                                                                                                                                                                                                                                                                                        |
-| `ats_submissions`  | Public-facing inbox of company suggestions awaiting admin review.                      | `company_name`, `ats_type`, `slug`, `country`, `status`, `test_result` (jsonb), `reviewed_by`                                                                                                                                                                                                                                                                                                               |
-| `raw_jobs`         | Shared pool of scraped jobs, deduped by `id` (a hash of the job URL).                  | `id`, `title`, `company`, `location`, `country`, `url`, `description`, `posted_at`, `fetched_at`, `date_unknown`, `is_remote`, `salary`, `mode` (`visa`/`local`/`global`), `visa_sponsorship`, `source_name`, `ats_type`                                                                                                                                                                                    |
-| `user_jobs_cache`  | One row per user: their fully filtered/scored/Gemini-passed job list, ready to render. | `user_id`, `jobs` (jsonb array of `ScoredJob`), `cached_at`, `raw_pool_version`, `pipeline_log` (jsonb)                                                                                                                                                                                                                                                                                                     |
-| `app_config`       | Singleton (`id = 1`) global state: last cron timestamp + Workable rate-limit state.    | `last_cron_at`, `workable_blocked` (jsonb), `workable_budget` (jsonb)                                                                                                                                                                                                                                                                                                                                       |
-| `cron_logs_v2`     | Append-only audit log of each cron run.                                                | `run_at`, `total_fetched`, `duration_ms`, `errors[]`, `source_health` (jsonb), `trigger`                                                                                                                                                                                                                                                                                                                    |
-| `salary_reports`   | Anonymized community-sourced salary data points.                                       | `user_id`, `role_title`, `years_experience`, `salary_egp`/`salary_usd`, `currency`, `pipeline`, `reminder_sent_at`                                                                                                                                                                                                                                                                                          |
-| `tracker_entries`  | Per-user kanban-style application tracker.                                             | `user_id`, `job_id`, `job_snapshot` (jsonb), `status`, `notes`, `applied_at`, unique on `(user_id, job_id)`                                                                                                                                                                                                                                                                                                 |
+| Table                     | Purpose                                                                                                    | Key columns                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `user_profiles`           | One row per authenticated user. Identity, role, Gemini key, onboarding/active flags.                       | `id` (= Supabase auth user id), `email`, `role`, `gemini_api_key`, `onboarding_complete`, `is_active`, `last_active_at`                                                                                                                                                                                                                                                                                     |
+| `user_settings`           | Per-user filtering/scoring overrides.                                                                      | `user_id`, `uses_defaults`, `expert_skills[]`, `secondary_skills[]`, `bonus_skills[]`, `job_age_days`, `pipeline_local/global`, `seniority_levels`, `junior_keywords[]`, `mid_keywords[]`, `senior_keywords[]`, `staff_keywords[]`, `gemini_filter_prompt`, `scoring_weights` (jsonb), `score_denominator`, `excluded_keywords[]`, `blacklisted_locations[]`, `required_keywords[]`, `email_alerts_enabled` |
+| `default_settings`        | Single-row (`id = 1`) global fallback for every field above. Admin-editable.                               | Same shape as `user_settings`, minus `user_id`/`uses_defaults`                                                                                                                                                                                                                                                                                                                                              |
+| `ats_companies`           | Source-of-truth company list scraped by the cron job.                                                      | `id`, `name`, `ats`, `slug`, `country`, `country_flag`, `city`, `pipeline_local/global`, `is_active`                                                                                                                                                                                                                                                                                                        |
+| `ats_submissions`         | Public-facing inbox of company suggestions awaiting admin review.                                          | `company_name`, `ats_type`, `slug`, `country`, `status`, `test_result` (jsonb), `reviewed_by`                                                                                                                                                                                                                                                                                                               |
+| `raw_jobs`                | Shared pool of scraped jobs, deduped by `id` (a hash of the job URL).                                      | `id`, `title`, `company`, `location`, `country`, `url`, `description`, `posted_at`, `fetched_at`, `date_unknown`, `is_remote`, `salary`, `mode` (`local`/`global`), `visa_sponsorship`, `source_name`, `ats_type`                                                                                                                                                                                           |
+| `user_jobs_cache`         | One row per user: their fully filtered/scored/Gemini-passed job list, ready to render.                     | `user_id`, `jobs` (jsonb array of `ScoredJob`), `cached_at`, `raw_pool_version`, `pipeline_log` (jsonb)                                                                                                                                                                                                                                                                                                     |
+| `app_config`              | Singleton (`id = 1`) global state: last cron timestamp + Workable rate-limit state.                        | `last_cron_at`, `workable_blocked` (jsonb), `workable_budget` (jsonb), `dispatch_cursor` (jsonb)                                                                                                                                                                                                                                                                                                            |
+| `cron_logs_v2`            | Append-only audit log of each cron run.                                                                    | `run_at`, `total_fetched`, `duration_ms`, `errors[]`, `warnings[]`, `source_health` (jsonb), `trigger`                                                                                                                                                                                                                                                                                                      |
+| `salary_reports`          | Anonymized community-sourced salary data points.                                                           | `user_id`, `role_title`, `years_experience`, `amount`/`original_amount`/`currency`/`usd_amount` (+ legacy `salary_egp`/`salary_usd`), `pipeline`, `reminder_sent_at` — mid-redesign, see `docs/AUDIT_STATUS.md`                                                                                                                                                                                             |
+| `tracker_entries`         | Per-user kanban-style application tracker.                                                                 | `user_id`, `job_id`, `job_snapshot` (jsonb), `status`, `notes`, `applied_at`, unique on `(user_id, job_id)`                                                                                                                                                                                                                                                                                                 |
+| `user_job_gemini_reviews` | Persistent per-decision Gemini filter cache — a job already judged under the same prompt is never re-sent. | `user_id`, `job_id`, `gemini_pass`, `gemini_reason`, prompt-hash scoping (editing `gemini_filter_prompt` invalidates old decisions), unique on `(user_id, job_id)`                                                                                                                                                                                                                                          |
+| `cron_run_lock`           | Advisory lock so overlapping cron triggers can't scrape concurrently (`run-lock.ts`).                      | `name`, `token`, `acquired_at`; acquired/released via `jr_acquire_cron_run_lock()` / `jr_release_cron_run_lock()` RPCs                                                                                                                                                                                                                                                                                      |
 
 ### Cache invalidation
 
@@ -174,12 +179,16 @@ GitHub Actions (cron.yml, 07:00 + 16:00 UTC)
        1. Load active companies from ats_companies
        2. Load persisted Workable rate-limit state from app_config
        3. Build one fetch task per (company × enabled pipeline)
-       4. Run tasks with an 8-way concurrency limiter against a 270s
-          deadline (fetchAllCompanyJobs); tasks not yet dispatched when
-          the deadline passes are recorded as skipped instead of run —
-          already-in-flight fetches are left to finish, not cancelled
+       4. Run tasks against a 270s deadline (fetchAllCompanyJobs) through two
+          pools dispatched via Promise.all — Workable companies capped at
+          WORKABLE_LANE_COUNT (2), everything else at 8, so a long Workable
+          fetch can no longer starve the other ATS types. Tasks not yet
+          dispatched when the deadline passes are recorded as skipped instead
+          of run — already-in-flight fetches are left to finish, not cancelled;
+          HARD_FETCH_CUTOFF_MS (250s) ceilings how long the phase is waited
+          for before moving on with whatever's been fetched
        5. fetchCompany() [ats-bridge.ts] dispatches to the right ATS
-          fetcher in sources/ats-utils.ts (9 ATS types), normalizes
+          fetcher in sources/ats/ (8 ATS types), normalizes
           the result into RawJob, and flags date_unknown jobs
        6. Upsert all jobs into raw_jobs (chunks of 500, ON CONFLICT id)
        7. Bump app_config.last_cron_at → invalidates every user's cache
@@ -209,23 +218,33 @@ GET /api/dashboard
   1. Auth check (getUser())
   2. isCacheFresh(user.id)?
        YES → return user_jobs_cache.jobs immediately (instant)
-       NO  → rebuild:
-         a. Snapshot previous cached job IDs (for "what's new" diffing)
-         b. resolveUserSettings(user.id)  — merge user_settings ⊕ default_settings
-         c. Require profile.gemini_api_key, else 422
-         d. Pull raw_jobs for the user's enabled pipelines (cap: 2000 rows)
-         e. passesDateGate()      — drop jobs older than job_age_days
-         f. passesSettingsGate()  — seniority / excluded / required / blacklist / skill-match regex
-         g. filterJobsWithGemini()— user's own key + custom prompt, batched 15/call, fail-open
-         h. scoreJob() per surviving job — skill match, live recency, relocation bonus
-         i. mergeJobs([], scored) — drop total_score ≤ 0, sort desc
-         j. Upsert user_jobs_cache (jobs, pipeline_log, cached_at, raw_pool_version)
-  3. Return { jobs, pipeline_log, cached_at, from_cache }
+       NO  → rebuild (50s request deadline inside maxDuration 60):
+         a. resolveUserSettings(user.id)  — merge user_settings ⊕ default_settings
+         b. Read profile.gemini_api_key server-side (never sent to the client);
+            no key → jobs pass this stage unreviewed, flagged gemini_reviewed: false
+         c. fetchFilteredRawJobs() [raw-jobs-query.ts] → the
+            jr_get_filtered_raw_jobs_for_profile RPC does date, workplace,
+            employment-type and location filtering in SQL and returns a funnel
+            (total_fetched, after_date_filter, after_workplace_filter, ...)
+         d. passesQuickTextCandidate() + passesSettingsGate() +
+            passesGlobalModeGate() — the JS precision pass: seniority /
+            excluded / required / blacklist / skill-match + global-mode rules
+         e. filterJobsWithGemini() — user's own key + custom prompt, batched
+            10/call with 300ms pacing, served from the persistent
+            user_job_gemini_reviews cache so only not-yet-judged jobs hit the
+            API; fails open, and the 50s request deadline bounds the phase
+         f. scoreJob() per surviving job — skill match, live recency,
+            relocation bonus; total_score ≤ 0 dropped
+         g. mergeJobs + per-job search-profile match explanation +
+            location_match_status (location-uncertain jobs are held out)
+         h. Upsert user_jobs_cache (jobs, pipeline_log, cached_at, raw_pool_version)
+  3. Return { jobs, pipeline_log, cached_at, from_cache, settings }
 ```
 
-The first dashboard load after a cron run is the only slow one (~10–15s, dominated by
-the Gemini calls); every subsequent load for that user is a single cache read until
-either the global pool refreshes or the user changes their settings.
+The first dashboard load after a cron run is the only slow one — dominated by Gemini
+calls for jobs the persistent review cache hasn't judged yet for this user and prompt.
+Every subsequent load for that user is a single cache read until either the global pool
+refreshes or the user changes their settings.
 
 ### 5.3 Settings update
 
@@ -251,19 +270,27 @@ Auth is Supabase Auth via Google OAuth:
   → redirect to /onboarding (new user) or /dashboard (returning user)
 ```
 
-Two layers enforce access control:
+Three layers enforce access control:
 
-1. **`proxy.ts`** — runs on every matched path (`/dashboard`, `/admin`, `/pipeline`,
-   `/salary`, `/settings`, `/tracker`). Validates the session via `supabase.auth.getUser()`
-   (never trusts a cached JWT), then redirects: unauthenticated → `/login`; blocked user
-   (`is_active = false`) → signs out and redirects to `/login?error=blocked`; non-admin on
-   `/admin/*` → `/dashboard`; onboarding incomplete → `/onboarding`.
-2. **`(protected)/layout.tsx`** — a server-side safety net inside the route group that
-   re-checks `getUser()` and redirects to `/login` if somehow reached without a session,
-   then renders `AppShell` with `isAdmin` / `userEmail` props.
+1. **`proxy.ts`** — runs on every matched path (`/onboarding`, `/dashboard`, `/admin`,
+   `/pipeline`, `/salary`, `/settings`, `/tracker`). Validates the session via
+   `supabase.auth.getUser()` (never trusts a cached JWT): unauthenticated → `/login`
+   (with a `?next=` return path); blocked user (`is_active = false`) → signs out and
+   redirects to `/login?error=blocked`; an already-signed-in user hitting `/login` →
+   `/dashboard`.
+2. **`(protected)/layout.tsx`** — a server-side safety net inside the route group:
+   re-checks `getUser()` and `is_active`, renders `AppShell` with `isAdmin` /
+   `userEmail` props, and wraps children in `OnboardingGuard` — the client component
+   that redirects to `/onboarding` only when `onboarding_complete` is explicitly
+   `false`.
+3. **`(protected)/admin/layout.tsx`** — redirects any non-admin to `/dashboard`, on
+   top of the `/api/admin/*` routes' own `requireAdmin()` checks (§5.5).
 
-`/`, `/login`, and `/submit` are the only fully public paths; `/api/cron` is protected by
-`CRON_SECRET` rather than session auth, since it's machine-to-machine.
+`/`, `/login`, and `/submit` are the paths `proxy.ts` treats as public; everything
+outside its matcher (landing, `/companies`, `/job/[id]`, `/auth/callback`) bypasses the
+proxy — pages needing a session enforce it in their own server layout, and `/job/[id]`'s
+data route requires one. `/api/cron` is protected by `CRON_SECRET` rather than session
+auth, since it's machine-to-machine.
 
 ### 5.5 Admin operations
 
@@ -295,9 +322,11 @@ Implemented across `scoring.ts`, `settings.ts`, and `gemini.ts`, run once per us
 dashboard rebuild, cheapest filter first so Gemini only ever sees jobs that already
 survived the free stages:
 
-1. **Date gate** (`passesDateGate`) — drop jobs older than the user's `job_age_days`.
-   Jobs with no parseable posted date (`date_unknown`) age from `fetched_at` instead of
-   being treated as permanently fresh.
+1. **Date gate** — jobs older than the user's `job_age_days` are dropped in the SQL RPC
+   itself (`jr_get_filtered_raw_jobs_for_profile`), together with workplace, employment-type
+   and location eligibility; `passesDateGate` in `scoring.ts` is the unit-tested predicate
+   the SQL mirrors. Jobs with no parseable posted date (`date_unknown`) age from
+   `fetched_at` instead of being treated as permanently fresh.
 2. **Settings gate** (`passesSettingsGate`) — regex-based, all driven by the user's
    resolved settings, never hardcoded:
    - **Seniority gate**: checks if the job's title matches any seniority
@@ -312,10 +341,15 @@ survived the free stages:
      specific countries, "no visa sponsorship," "must be a US citizen").
    - **Skill match floor** — reject if zero expert _or_ secondary skills are found in
      the description at all.
-3. **Gemini gate** (`filterJobsWithGemini`) — batches of 15 jobs sent to the user's own
+3. **Gemini gate** (`filterJobsWithGemini`) — batches of 10 jobs sent to the user's own
    Gemini key with their custom evaluation criteria (`gemini_filter_prompt` — criteria
    only; the JSON response contract is fixed and code-owned, appended at call time, not
-   stored in user-editable text). Each job is identified to Gemini by its position in
+   stored in user-editable text). A persistent decision cache
+   (`user_job_gemini_reviews`, keyed by `(user_id, job_id)` and scoped by a hash of the
+   prompt) means only jobs never judged under the current prompt are actually sent; 300ms
+   pacing sits between batches and both are clamped to the request's remaining review
+   budget. Users without a key skip this stage — jobs pass with
+   `gemini_reviewed: false`. Each job is identified to Gemini by its position in
    the batch (`idx`), not its database id — short integers round-trip reliably, long
    composite ID strings don't. **Fails open**: if a batch errors, every job in it passes
    rather than being silently dropped; any job whose `idx` Gemini's response doesn't
@@ -343,12 +377,15 @@ survived the free stages:
 
 ## 7. ATS ingestion layer
 
-`src/lib/sources/ats-utils.ts` implements eight independent ATS fetchers — Greenhouse,
+Eight independent ATS fetchers live in `src/lib/sources/ats/` — Greenhouse,
 Lever, Ashby, Workable, Teamtailor, Breezy, SmartRecruiters, BambooHR — each
-returning a normalized `Job[]`. Shared concerns handled in this file:
+returning a normalized `Job[]`; `ats-utils.ts` re-exports them as the stable facade.
+Shared concerns handled across these files:
 
-- **Relative date parsing** (`parseRelativeDate`) and **country/timezone detection**
-  (`detectCountry`, `isTimezoneIncompatible`) applied uniformly across sources.
+- **Relative date parsing** (`parseRelativeDate`) and **posting-level normalization**
+  (`job-normalization.ts`: `normalizePostingLocation`, `inferWorkplaceType`,
+  `inferEmploymentTypes`, `extractLanguageClues`, `detectWorkAuthorizationSignal`)
+  applied uniformly across sources.
 - **HTML stripping** (`stripHtml`) and a bounded **`safeFetch`** (45s per-attempt
   timeout, 90s total-wall-clock ceiling across every attempt/backoff combined — see
   below) for resilience against slow/unresponsive ATS endpoints.
@@ -405,10 +442,12 @@ returning a normalized `Job[]`. Shared concerns handled in this file:
   dies before the `cron_logs_v2` insert ever runs, so without these lines a killed
   run leaves no trace anywhere. Retrieve via `vercel logs <deployment-url>` (Hobby
   plan retains runtime logs for 1 hour) or the Vercel dashboard's Logs tab.
-- **`processJobs()`** — the shared normalization step every fetcher funnels through.
-  Applies only geography/timezone eligibility (for the `global` pipeline) and a hard
-  30-day age cap; it does **not** filter by title, role, or skill — that gate was
-  removed on purpose when the app went multi-tenant (see §3).
+- **`processJobs()`** — the shared normalization step every fetcher funnels through
+  (`ats/job-processing.ts`). Normalizes location/workplace/employment/language fields,
+  detects work-authorization signals, and stamps the pipeline `mode` (remote → `global`);
+  it does **not** filter by age, title, role, or skill — age filtering is the per-user
+  date gate in the dashboard SQL (§5.2), and the role gate was removed on purpose when
+  the app went multi-tenant (see §3).
 
 `src/lib/ats-bridge.ts` is a thin adapter layer: it converts a `ats_companies` DB row
 into the `ATSConfig` shape the fetchers expect, dispatches to the right fetcher based on
@@ -473,12 +512,13 @@ src/
 ├── app/
 │   ├── page.tsx                  # Public landing page
 │   ├── login/                    # OAuth login
-│   ├── onboarding/                # First-run settings setup
 │   ├── submit/                    # Public "suggest a company" form
+│   ├── companies/                  # Public featured-companies browse
 │   ├── job/[id]/                  # Job detail page
 │   ├── auth/callback/             # Supabase OAuth callback handler
 │   ├── (protected)/                # Auth-required route group (URL-transparent)
 │   │   ├── layout.tsx              # Server-side auth re-check + AppShell
+│   │   ├── onboarding/             # First-run settings setup (guarded by OnboardingGuard)
 │   │   ├── dashboard/              # Main personalized job feed
 │   │   ├── pipeline/               # Pipeline funnel visualization
 │   │   ├── settings/               # Per-user settings form
@@ -486,6 +526,7 @@ src/
 │   │   ├── tracker/                # Application kanban tracker
 │   │   └── admin/                  # role='admin'-only pages
 │   └── api/
+│       ├── account/                # Self-service account deletion
 │       ├── cron/                   # Scrape trigger (CRON_SECRET-gated)
 │       ├── dashboard/               # Lazy-C per-user rebuild
 │       ├── settings/                 # Get/patch resolved + raw settings
@@ -494,16 +535,17 @@ src/
 │       ├── submit/                     # Public company submission intake
 │       ├── salary/                      # Salary aggregate + submission
 │       ├── tracker/, tracker/[id]/       # Tracker entry CRUD
-│       └── admin/                         # companies, defaults, submissions, users, test-ats
+│       ├── admin/                         # companies, defaults, submissions, users, test-ats
+│       └── test/e2e-login/                # Secret-gated Playwright login (dev/CI only)
 ├── components/                    # admin/, dashboard/, layout/, onboarding/,
 │                                   # pipeline/, salary/, settings/, tracker/
 ├── lib/
 │   ├── runner.ts                  # Cron orchestrator (companies → raw_jobs)
 │   ├── ats-bridge.ts              # DB row → ATS fetcher adapter
-│   ├── sources/ats-utils.ts       # 9 ATS fetchers + shared scrape utilities
+│   ├── sources/ats-utils.ts       # Stable facade over sources/ats/ (8 fetchers + shared utilities)
 │   ├── settings.ts                # Default ⊕ user settings resolution
 │   ├── scoring.ts                 # Date/settings gates + scoring + merge/dedupe
-│   ├── gemini.ts                  # Per-user Gemini filtering + strategy generation
+│   ├── gemini.ts                  # Per-user Gemini filtering + strategy (fallback/batch/review-cache in sibling files)
 │   ├── email.ts                   # Job alert + salary reminder emails
 │   ├── constants.ts               # Shared skill registry / seniority / geo constants
 │   ├── database.types.ts          # Generated Supabase schema types
@@ -512,7 +554,7 @@ src/
 │       ├── admin.ts                # Service-role client (RLS bypass, server-only)
 │       ├── server.ts               # Cookie-bound SSR client + getUser()/getUserProfile()
 │       └── client.ts                # Browser client (anon key + RLS)
-├── types/                          # Modular shared types (job, health, api, state, scoring, market)
+├── types/                          # Shared types: job.ts (domain unions incl. JobMode), api.ts (route contracts incl. IdRouteContext), index.ts
 └── scripts/cron.ts                 # Local entrypoint for `pnpm run cron`
 scripts/send-salary-reminders.ts    # Local/CI entrypoint for the monthly reminder job
 ```
@@ -521,7 +563,20 @@ scripts/send-salary-reminders.ts    # Local/CI entrypoint for the monthly remind
 
 ## 11. Testing
 
-Vitest specs live in `src/lib/__tests__/`, covering the scoring/gating logic, settings resolution, the ATS bridge adapter, the cron orchestrator, Gemini filtering, email notifications, domain-counts persistence, account deletion, and salary route handling. Run with `pnpm test`.
+Unit specs: Vitest in `src/lib/__tests__/` (~65 files, run with `pnpm test`), covering
+scoring/gating logic, settings resolution, the ATS bridge adapter, the cron
+orchestrator + run lock + dispatch cursor, Gemini filtering and the review cache,
+email notifications, domain-counts persistence, account deletion, and route handlers
+invoked directly via `Request` objects.
+
+E2E: a Playwright suite in `e2e/` (`playwright.config.ts` boots `pnpm dev` locally and
+`pnpm start` in CI; a secret-gated `/api/test/e2e-login` route stands in for Google
+OAuth, which can't run headless).
+
+Gates: `.github/workflows/e2e.yml` runs `pnpm lint` → `pnpm test` → `pnpm build` → the
+Playwright suite. Locally, husky enforces lint-staged on commit and `vitest` + the
+`database.types.ts` drift check (see §13) on push. Layer-boundary imports are enforced
+by `eslint.config.mjs` rules, and server-only modules declare `import "server-only"`.
 
 ---
 
@@ -544,7 +599,18 @@ SMTP_PORT=
 SMTP_USER=
 SMTP_PASS=
 NEXT_PUBLIC_APP_URL=
+REMIND_AFTER_DAYS=                # salary-reminder staleness threshold (default 28)
+E2E_TEST_SECRET=                  # gates /api/test/e2e-login (test environments only)
+TEST_USER_EMAIL=                  # the account e2e-login signs in as
+SUPABASE_ACCESS_TOKEN=            # local only — pnpm gen:types / pre-push drift check
 ```
 
 GitHub Actions additionally requires `VERCEL_PRODUCTION_URL` as a repo secret (target
 host for the cron POST), alongside the same Supabase/SMTP secrets above.
+
+`SUPABASE_ACCESS_TOKEN` deliberately lives only in local `.env.local`: `pnpm gen:types`
+regenerates `src/lib/database.types.ts` from the live schema, and the pre-push hook runs
+`pnpm check:db-types` (a write-free comparison) so a schema change made outside this repo
+can't leave the committed types behind. It is never stored in CI — personal access tokens
+expire, and both commands say exactly that, with the dashboard URL to mint a new one,
+when the token stops working.
