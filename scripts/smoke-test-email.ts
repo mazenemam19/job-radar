@@ -19,8 +19,8 @@ import nodemailer from "nodemailer";
 import * as dotenv from "dotenv";
 dotenv.config({ path: ".env.local" });
 
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const NM_VERSION: string = (require("nodemailer/package.json") as { version: string }).version;
+import nodemailerPkg from "nodemailer/package.json";
+const NM_VERSION: string = nodemailerPkg.version;
 
 async function main() {
   // ── Args ───────────────────────────────────────────────────

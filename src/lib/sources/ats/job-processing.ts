@@ -108,12 +108,19 @@ export function processJobs(raw: ATSRawInput[], company: BaseCompany, mode: JobM
   return out;
 }
 
+/** All three callers are ATS per-job detail-page fetch loops (BambooHR,
+ * SmartRecruiters, Workable); the inter-chunk pause keeps a large fan-out
+ * from reaching the host as one continuous burst (external rate-limit
+ * invariant, same rationale as the lane staggering in http.ts). */
+const P_LIMIT_CHUNK_PACING_MS = 500;
+
 export async function pLimit<T>(fns: (() => Promise<T>)[], concurrency = 10): Promise<T[]> {
   const results: T[] = [];
   for (let i = 0; i < fns.length; i += concurrency) {
     const batch = await Promise.allSettled(fns.slice(i, i + concurrency).map((f) => f()));
     for (const r of batch) results.push(r.status === "fulfilled" ? r.value : (null as T));
-    if (i + concurrency < fns.length) await new Promise((r) => setTimeout(r, 500));
+    if (i + concurrency < fns.length)
+      await new Promise((r) => setTimeout(r, P_LIMIT_CHUNK_PACING_MS));
   }
   return results;
 }

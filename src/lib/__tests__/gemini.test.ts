@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { filterJobsWithGemini, generateApplicationStrategy } from "../gemini";
 import { callWithModelFallback } from "../gemini-model-fallback";
 import type { RawJob } from "../types";
@@ -17,7 +18,7 @@ function makeMockDb(
     selectError?: { message: string } | null;
     upsertError?: { message: string } | null;
   } = {},
-) {
+): SupabaseClient {
   const upsertMock = vi.fn().mockResolvedValue({ error: options.upsertError ?? null });
   const inMock = vi
     .fn()
@@ -26,8 +27,7 @@ function makeMockDb(
   const eq1Mock = vi.fn(() => ({ eq: eq2Mock }));
   const selectMock = vi.fn(() => ({ eq: eq1Mock }));
   const fromMock = vi.fn(() => ({ select: selectMock, upsert: upsertMock }));
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return { from: fromMock, __upsertMock: upsertMock, __inMock: inMock } as any;
+  return { from: fromMock } as unknown as SupabaseClient;
 }
 
 function makeJob(overrides: Partial<RawJob> = {}): RawJob {

@@ -1,4 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import type { Mock } from "vitest";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { filterJobsWithGemini } from "../gemini";
 import type { RawJob } from "../types";
 
@@ -10,13 +12,18 @@ vi.mock("@google/genai", () => ({
   }),
 }));
 
+type MockDb = SupabaseClient & {
+  __upsertMock: Mock;
+  __inMock: Mock;
+};
+
 function makeMockDb(
   options: {
     cachedRows?: Array<{ job_id: string; gemini_pass: boolean; gemini_reason: string | null }>;
     selectError?: { message: string } | null;
     upsertError?: { message: string } | null;
   } = {},
-) {
+): MockDb {
   const upsertMock = vi.fn().mockResolvedValue({ error: options.upsertError ?? null });
   const inMock = vi
     .fn()
@@ -25,8 +32,7 @@ function makeMockDb(
   const eq1Mock = vi.fn(() => ({ eq: eq2Mock }));
   const selectMock = vi.fn(() => ({ eq: eq1Mock }));
   const fromMock = vi.fn(() => ({ select: selectMock, upsert: upsertMock }));
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return { from: fromMock, __upsertMock: upsertMock, __inMock: inMock } as any;
+  return { from: fromMock, __upsertMock: upsertMock, __inMock: inMock } as unknown as MockDb;
 }
 
 function makeJob(overrides: Partial<RawJob> = {}): RawJob {

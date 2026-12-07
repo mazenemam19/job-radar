@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import type { RawJob, ResolvedSettings } from "../types";
 
 vi.mock("../gemini", () => ({
@@ -11,8 +12,7 @@ const mockGemini = filterJobsWithGemini as ReturnType<typeof vi.fn>;
 import { buildFeed, enabledModes, shouldServeDashboardCache } from "../dashboard-route";
 
 const testUserId = "test-user-1";
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const testDb = {} as any;
+const testDb = {} as unknown as SupabaseClient;
 
 function makeJob(overrides: Partial<RawJob> = {}): RawJob {
   return {
