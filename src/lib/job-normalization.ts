@@ -193,6 +193,24 @@ export interface LanguageClues {
   evidence: string | null;
 }
 
+/**
+ * Vocabulary that carries no place information. ATS feeds sometimes put the
+ * work arrangement ("Hybrid", "In-Office") or a placeholder ("N/A") in the
+ * location field; a location made up only of these words (plus punctuation
+ * and connectives) says nothing about where the job is.
+ */
+const NON_PLACE_VOCABULARY =
+  /\b(hybrid|in[-\s]?office|onsite|on[-\s]?site|office|headquarters|hq|remote|distributed|flexible|flex|anywhere|any\s+office|n\s*[\/.]\s*a|unknown|location|tbd|none|not\s+specified|or|and)\b/gi;
+
+/**
+ * True when a location string carries no place information — only
+ * arrangement/placeholder vocabulary, punctuation, or connectives.
+ * Unicode-aware: non-Latin place names (東京, Москва) are not stripped.
+ */
+export function locationHasNoPlaceContent(location: string): boolean {
+  return location.replace(NON_PLACE_VOCABULARY, " ").replace(/[^\p{L}]/gu, "").length === 0;
+}
+
 export function extractLanguageClues(text: string): LanguageClues {
   const sentences = text.split(/(?<=[.!?])\s+|\n+/).map((part) => part.trim());
   const matches = sentences.filter((sentence) =>

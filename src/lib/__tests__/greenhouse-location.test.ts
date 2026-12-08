@@ -87,4 +87,109 @@ describe("fetchGreenhouse location normalization", () => {
       countryCode: "DE",
     });
   });
+
+  it("falls back to office names when the board location is arrangement-only", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        headers: new Headers({ "content-type": "application/json" }),
+        text: async () =>
+          JSON.stringify({
+            jobs: [
+              {
+                id: 3,
+                title: "Software Engineer Intern (2027)",
+                location: { name: "In-Office" },
+                offices: [{ name: "Lisbon, Portugal", location: "Lisboa, Lisboa, Portugal" }],
+                absolute_url: "https://boards.greenhouse.io/acme/jobs/3",
+                updated_at: "2026-11-07T00:00:00Z",
+                content: "<p>React and TypeScript</p>",
+              },
+            ],
+          }),
+      }),
+    );
+
+    const { fetchGreenhouse } = await import("../sources/ats/greenhouse");
+    const result = await fetchGreenhouse(company, "global");
+
+    expect(result.ok).toBe(true);
+    expect(result.jobs[0]).toMatchObject({
+      location: "Lisbon, Portugal",
+      city: "Lisbon",
+      country: "Portugal",
+      countryCode: "PT",
+    });
+  });
+
+  it("falls back to office names when the board location is a placeholder", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        headers: new Headers({ "content-type": "application/json" }),
+        text: async () =>
+          JSON.stringify({
+            jobs: [
+              {
+                id: 4,
+                title: "Frontend Engineer, Payments & Risk",
+                location: { name: "N/A" },
+                offices: [{ name: "US", location: null }],
+                absolute_url: "https://boards.greenhouse.io/acme/jobs/4",
+                updated_at: "2026-11-07T00:00:00Z",
+                content: "<p>React and TypeScript</p>",
+              },
+            ],
+          }),
+      }),
+    );
+
+    const { fetchGreenhouse } = await import("../sources/ats/greenhouse");
+    const result = await fetchGreenhouse(company, "global");
+
+    expect(result.ok).toBe(true);
+    expect(result.jobs[0]).toMatchObject({
+      location: "US",
+      countryCode: "US",
+    });
+  });
+
+  it("keeps the Remote fallback when arrangement-only names are all that exist", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        headers: new Headers({ "content-type": "application/json" }),
+        text: async () =>
+          JSON.stringify({
+            jobs: [
+              {
+                id: 5,
+                title: "Distributed Engineer",
+                location: { name: "Hybrid" },
+                offices: [{ name: "Remote", location: null }],
+                absolute_url: "https://boards.greenhouse.io/acme/jobs/5",
+                updated_at: "2026-11-07T00:00:00Z",
+                content: "<p>React and TypeScript</p>",
+              },
+            ],
+          }),
+      }),
+    );
+
+    const { fetchGreenhouse } = await import("../sources/ats/greenhouse");
+    const result = await fetchGreenhouse(company, "global");
+
+    expect(result.ok).toBe(true);
+    expect(result.jobs[0]).toMatchObject({
+      location: "Remote",
+      workplaceType: "remote",
+      isRemote: true,
+    });
+  });
 });

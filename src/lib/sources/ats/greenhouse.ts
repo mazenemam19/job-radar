@@ -1,5 +1,6 @@
 import type { ATSConfig, FetcherResult, GreenhouseJob } from "@/types";
 import type { JobMode } from "@/lib/types";
+import { locationHasNoPlaceContent } from "@/lib/job-normalization";
 import { safeFetchJson } from "./http";
 import { processJobs, stripHtml } from "./job-processing";
 
@@ -30,7 +31,14 @@ export async function fetchGreenhouse(
         .map((o) => o.name)
         .filter((n) => n && !/^remote$/i.test(n))
         .join(", ");
-      const location = r.location?.name || officeNames || (hasRemoteOffice ? "Remote" : "");
+      // Arrangement-only or placeholder location names ("In-Office", "N/A")
+      // carry no place information; the office names are the better source
+      // location when present (issue #137).
+      const locationName = r.location?.name?.trim() ?? "";
+      const location =
+        (locationName && !locationHasNoPlaceContent(locationName) ? locationName : "") ||
+        (officeNames && !locationHasNoPlaceContent(officeNames) ? officeNames : "") ||
+        (hasRemoteOffice ? "Remote" : "");
 
       return {
         id: `${mode}_gh_${c.slug}_${r.id}`,
