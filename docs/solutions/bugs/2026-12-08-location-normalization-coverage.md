@@ -49,7 +49,7 @@ User-reported (2026-12-08): the dashboard's "Location needs review" section show
 
 - Backfill run 1: 1,476 NULL rows resolved; 1,149 wrong stamps corrected (~149 cleared to NULL). Run 2 (city follow-up): 633 more. NULLs 4,272 → 2,312; the remainder is arrangement/placeholder strings only (Hybrid 627, empty 224, Remote 137, …) — the class #137 (Greenhouse `offices` field) will fix at the source.
 - Spot checks: "Chicago, IL"→US (was Israel), "San Francisco, CA"→US (233 rows, was Canada), "Wilmington, DE"→null (was Germany), "Berlin, Germany"→DE intact (legit stamps preserved by the collision pass), "Greece"→GR, "Remote - Colombia"→CO, "Tampere"→FI, "Jeddah"→SA, "Toronto"→CA (83), "Shibuya"→JP (68).
-- 624 vitest across the normalization suites; every guard has a regression test.
+- Full vitest suite passes (627 tests); every guard has a regression test.
 
 ## Lessons
 

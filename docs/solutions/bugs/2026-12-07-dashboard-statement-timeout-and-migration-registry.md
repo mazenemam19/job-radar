@@ -60,5 +60,7 @@ Resolution: verify every legacy migration's live effect first (22/22 checks: add
 ## Lessons
 
 - A bounded workload deserves a declared bound: `SET statement_timeout` on the function turns a flip-flopping 57014 into a deterministic budget, and the cost model (`p_limit` scaling, not window size) is what made 30 s the right number.
-- Tooling consent gates are load-bearing: the `db push` "agent mode" refusal is what caught the registry drift before a bulk re-apply could corrupt production data.
+- Tooling consent gates are load-bearing: the `db push` plan itself — 21 unapplied
+  migrations — is what caught the registry drift before a bulk re-apply could corrupt
+  production data.
 - Keep the registry in sync as part of the change process — an empty registry makes every historical migration look unapplied.
