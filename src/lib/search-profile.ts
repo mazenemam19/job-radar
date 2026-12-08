@@ -80,8 +80,10 @@ function normalizeLocation(value: unknown): JobSearchProfile["locations"][number
     return null;
   }
 
+  const upperCode = countryCode.toUpperCase();
   return {
-    country_code: countryCode.toUpperCase(),
+    // "UK" is a common unofficial code; postings normalize to the ISO "GB".
+    country_code: upperCode === "UK" ? "GB" : upperCode,
     country_name: countryName,
     cities,
     country_wide: value.country_wide,

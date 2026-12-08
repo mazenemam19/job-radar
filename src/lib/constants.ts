@@ -193,3 +193,17 @@ export function sourceCountryCodeFromFlag(countryFlag: string): string | null {
   }
   return String.fromCharCode(first - INDICATOR_A + 65, second - INDICATOR_A + 65);
 }
+
+/**
+ * Country flag emoji for an ISO 3166-1 alpha-2 code (the regional indicator
+ * pair is a deterministic function of the code). Covers every ISO code,
+ * including the ones without a literal COUNTRY_FLAGS entry.
+ */
+export function countryFlagFromCode(countryCode: string): string | null {
+  if (!/^[A-Z]{2}$/.test(countryCode)) return null;
+  const INDICATOR_A = 0x1f1e6;
+  return String.fromCodePoint(
+    INDICATOR_A + countryCode.charCodeAt(0) - 65,
+    INDICATOR_A + countryCode.charCodeAt(1) - 65,
+  );
+}

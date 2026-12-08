@@ -59,6 +59,23 @@ describe("normalizeSearchProfile", () => {
     });
   });
 
+  it("normalizes the unofficial UK profile code to GB", () => {
+    const normalized = normalizeSearchProfile({
+      ...EMPTY_SEARCH_PROFILE,
+      locations: [
+        {
+          country_code: "uk",
+          country_name: "UK",
+          cities: [],
+          country_wide: true,
+          remote_countrywide: true,
+        },
+      ],
+    });
+
+    expect(normalized?.locations[0].country_code).toBe("GB");
+  });
+
   it("uppercases and dedupes source country exclusion codes", () => {
     const normalized = normalizeSearchProfile({
       ...EMPTY_SEARCH_PROFILE,
