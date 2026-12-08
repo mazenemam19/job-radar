@@ -79,6 +79,21 @@ describe("posting location normalization", () => {
     ["Macau", "MO", null],
     ["Guam", "GU", null],
     ["Benin City", "NG", "Benin City"],
+    // --- city/alias gaps exposed by the #130 backfill data ---
+    ["Toronto", "CA", "Toronto"],
+    ["Toronto, ON, CA", "CA", "Toronto"],
+    ["Shibuya", "JP", "Shibuya"],
+    ["Koto City", "JP", "Koto City"],
+    ["6th of October City", "EG", "6th of October City"],
+    ["Maadi", "EG", "Maadi"],
+    ["Medellín", "CO", "Medellín"],
+    ["Remote - Texas", "US", null],
+    ["Remote - Illinois", "US", null],
+    ["U.S. (Remote)", "US", null],
+    ["US-PERM", "US", null],
+    ["Maryland HQ", "US", null],
+    ["Sydney", "AU", "Sydney"],
+    ["Poznań", "PL", "Poznań"],
   ])("normalizes %s", (location, countryCode, city) => {
     const result = normalizePostingLocation(location);
     expect(result.countryCode).toBe(countryCode);
