@@ -38,6 +38,36 @@ You are operating in a codebase designed for high-velocity, high-trust changes. 
 - **Check state transitions and edge cases:** Confirm that state changes match intended user-facing behavior and do not regress latency, responsiveness, or existing invariants.
 - **Provide concrete proof:** When finishing a task, briefly state what checks, commands, or runtime verifications were executed and confirmed.
 
+### 5. Documentation & Changelog — Final Step of Every Change
+
+Docs are part of the change, not follow-up work. After the code is verified
+(rule 4) and merged with CI green, update the existing docs to describe the
+new current state — before starting the next ticket:
+
+- `CHANGELOG.md` `[Unreleased]` — an entry for the merged change, matching the
+  existing section style (Added / Changed / Fixes / Refactoring / Testing).
+- `docs/ARCHITECTURE.md` — when the data model, request flow, filtering
+  pipeline, or migration/environment model changed.
+- `docs/implementation-progress.md` — progress items and verification-log
+  entries for tracked initiatives.
+- `docs/solutions/<bugs|features>/` — a root-cause writeup for non-trivial
+  bugs and integrations (see "Solved Problems" below).
+- GitHub issue + Project #3 board card — closed/updated alongside the merge.
+
+This maintains existing docs; it does not license unsolicited new narrative
+files (rule 3 still applies).
+
+## Work Process (per ticket)
+
+1. Read the issue; plan against the current code before editing.
+2. Branch off `main` (worktree for parallel work); implement under the rules
+   above — gates before commit.
+3. Verify: unit tests, lint, build, `tsc`, `check:db-types`, plus e2e through
+   the real path and a manual browser test of the affected flow.
+4. Open a PR; run an independent agent review; address findings before merge.
+5. Merge with CI green; close the issue and its board card.
+6. **Last step:** update docs + CHANGELOG per rule 5, then confirm main CI.
+
 ## Project Notes
 
 - Next.js 16 + Supabase ATS aggregator
