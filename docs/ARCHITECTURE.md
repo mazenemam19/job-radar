@@ -504,7 +504,7 @@ Both can also be run locally/manually: `pnpm run cron`, `pnpm run salary-reminde
 Two email types, both sent via Nodemailer/SMTP (`src/lib/email.ts`):
 
 - **Job alert (pre-Gemini candidates)** — sent after each cron run to eligible
-  users (`email_alerts_enabled = true`). Lists the user's candidate set as the
+  users (opted in to email alerts; defaults to enabled). Lists the user's candidate set as the
   dashboard computes it _before_ the AI filter: the same
   `jr_get_filtered_raw_jobs_for_profile` RPC and the same non-Gemini gates
   (`selectPreGeminiCandidates`), scored with `scoreJob`, confirmed-only
