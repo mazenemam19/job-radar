@@ -89,6 +89,43 @@ describe("formatJobLocation", () => {
   it("does not invent a country when the ATS omitted the location", () => {
     expect(
       formatJobLocation({ title: "Frontend Engineer", location: "", source_location: "" }),
-    ).toBe("🌍 Location not supplied");
+    ).toBe("🌍 Location not specified");
+  });
+
+  it("renders arrangement-only and placeholder locations as 'Location not specified'", () => {
+    for (const location of [
+      "Hybrid",
+      "In-Office",
+      "Remote",
+      "Distributed",
+      "N/A",
+      "Any Office or Remote",
+      "Unknown location",
+      "Distributed; Hybrid",
+      "LOCATION",
+    ]) {
+      expect(formatJobLocation({ title: "Engineer", location, source_location: location })).toBe(
+        "🌍 Location not specified",
+      );
+    }
+  });
+
+  it("keeps region strings that carry more than an arrangement word", () => {
+    expect(
+      formatJobLocation({
+        title: "Engineer",
+        location: "Remote EMEA",
+        source_location: "Remote EMEA",
+      }),
+    ).toBe("🌍 Remote EMEA");
+  });
+
+  it("keeps non-Latin place names", () => {
+    expect(
+      formatJobLocation({ title: "Engineer", location: "東京", source_location: "東京" }),
+    ).toBe("🌍 東京");
+    expect(
+      formatJobLocation({ title: "Engineer", location: "Москва", source_location: "Москва" }),
+    ).toBe("🌍 Москва");
   });
 });

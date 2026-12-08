@@ -2,6 +2,22 @@ import { normalizePostingLocation } from "./job-normalization";
 import type { RawJob } from "./types";
 
 /**
+ * Vocabulary that carries no place information. ATS feeds sometimes put the
+ * work arrangement ("Hybrid", "In-Office") or a placeholder ("N/A") in the
+ * location field; a location made up only of these words (plus punctuation
+ * and connectives) says nothing about where the job is, so it renders as
+ * "Location not specified" instead of the raw string.
+ */
+const NON_PLACE_VOCABULARY =
+  /\b(hybrid|in[-\s]?office|onsite|on[-\s]?site|office|headquarters|hq|remote|distributed|flexible|flex|anywhere|any\s+office|n\s*[\/.]\s*a|unknown|location|tbd|none|not\s+specified|or|and)\b/gi;
+
+function hasNoPlaceContent(location: string): boolean {
+  // Unicode-aware: only punctuation/spacing/digits are discarded, so
+  // non-Latin place names (東京, Москва, Αθήνα) keep rendering as locations.
+  return location.replace(NON_PLACE_VOCABULARY, " ").replace(/[^\p{L}]/gu, "").length === 0;
+}
+
+/**
  * Display a posting's own source location, never the ATS company's legacy
  * country label. Older rows can have a correctly-normalized country_code but
  * a stale country/country_flag inherited from the company (for example a
@@ -13,9 +29,11 @@ export function formatJobLocation(
   job: Pick<RawJob, "location" | "source_location" | "title">,
 ): string {
   const sourceLocation = job.source_location?.trim() || job.location.trim();
-  const normalized = normalizePostingLocation(sourceLocation, job.title);
 
-  if (!sourceLocation) return "🌍 Location not supplied";
+  if (!sourceLocation || hasNoPlaceContent(sourceLocation)) {
+    return "🌍 Location not specified";
+  }
+  const normalized = normalizePostingLocation(sourceLocation, job.title);
   if (!normalized.countryCode) return `🌍 ${sourceLocation}`;
   return `${normalized.countryFlag} ${sourceLocation}`;
 }
