@@ -66,7 +66,6 @@ function makeSettings(overrides: Partial<ResolvedSettings> = {}): ResolvedSettin
     global_mode_allowed_locations: [],
     email_alerts_enabled: true,
     salary_reminder_enabled: false,
-    uses_defaults: true,
     ...overrides,
   } as ResolvedSettings;
 }

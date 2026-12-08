@@ -337,28 +337,10 @@ export function scoreJob(
  * identifiers such as `gh_jid` remain distinct.
  */
 export function mergeJobs(existing: ScoredJob[], incoming: ScoredJob[]): ScoredJob[] {
-  function identity(job: ScoredJob): string {
-    try {
-      const url = new URL(job.url.trim());
-      url.hash = "";
-      for (const key of Array.from(url.searchParams.keys())) {
-        if (/^(?:utm_.+|ref|source|campaign|mc_[a-z]+)$/i.test(key)) {
-          url.searchParams.delete(key);
-        }
-      }
-      url.searchParams.sort();
-      url.hostname = url.hostname.toLowerCase();
-      url.pathname = url.pathname.replace(/\/+$/, "") || "/";
-      return "url:" + url.toString();
-    } catch {
-      return "id:" + job.id;
-    }
-  }
-
   const map = new Map<string, ScoredJob>();
 
   function keepFresher(job: ScoredJob): void {
-    const key = identity(job);
+    const key = jobIdentity(job);
     const previous = map.get(key);
     if (!previous || job.fetched_at > previous.fetched_at) map.set(key, job);
   }
@@ -371,4 +353,37 @@ export function mergeJobs(existing: ScoredJob[], incoming: ScoredJob[]): ScoredJ
   }
 
   return Array.from(map.values()).sort((a, b) => b.total_score - a.total_score);
+}
+
+/**
+ * Canonical identity of a posting: the job URL with tracking parameters,
+ * trailing slashes, and hostname case stripped, so the same posting listed
+ * under different tracking links merges into one entry. Unparseable URLs
+ * fall back to the row id via jobIdentity().
+ */
+export function canonicalJobIdentity(url: string): string | null {
+  try {
+    const parsed = new URL(url.trim());
+    parsed.hash = "";
+    for (const key of Array.from(parsed.searchParams.keys())) {
+      if (/^(?:utm_.+|ref|source|campaign|mc_[a-z]+)$/i.test(key)) {
+        parsed.searchParams.delete(key);
+      }
+    }
+    parsed.searchParams.sort();
+    parsed.hostname = parsed.hostname.toLowerCase();
+    parsed.pathname = parsed.pathname.replace(/\/+$/, "") || "/";
+    return "url:" + parsed.toString();
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Deduplication identity for a posting row: its canonical URL when parseable,
+ * otherwise the database row id. Shared by mergeJobs and the email dedupe so
+ * both agree on what "the same posting" means.
+ */
+export function jobIdentity(job: Pick<RawJob, "id" | "url">): string {
+  return canonicalJobIdentity(job.url) ?? `id:${job.id}`;
 }

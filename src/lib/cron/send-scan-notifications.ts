@@ -1,5 +1,5 @@
 import type { createAdminClient } from "../supabase/admin";
-import { resolveUserSettingsForBackground } from "../settings";
+import { getDefaultSettings, resolveUserSettingsForBackground } from "../settings";
 import { computeEmailCandidateSet, recordEmailedCandidates } from "./email-candidates";
 import type { EmailSendResult } from "../types";
 
@@ -42,6 +42,7 @@ export async function sendScanNotifications(
   }
 
   const { sendNewScanNotificationEmail, sendJobCandidateEmail } = await import("@/lib/email");
+  const sharedDefaults = await getDefaultSettings();
 
   for (const raw of eligibleUsers) {
     const u = raw as Record<string, unknown>;
@@ -66,7 +67,7 @@ export async function sendScanNotifications(
       }
 
       const userId = u.id as string;
-      const resolvedSettings = await resolveUserSettingsForBackground(userId);
+      const resolvedSettings = await resolveUserSettingsForBackground(userId, sharedDefaults);
       const candidateSet = await computeEmailCandidateSet(db, userId, resolvedSettings);
 
       if (candidateSet.jobs.length === 0) {

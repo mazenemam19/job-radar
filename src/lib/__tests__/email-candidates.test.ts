@@ -67,13 +67,15 @@ function makeSettings(overrides: Partial<ResolvedSettings> = {}): ResolvedSettin
     global_mode_allowed_locations: [],
     email_alerts_enabled: true,
     salary_reminder_enabled: false,
-    uses_defaults: true,
     ...overrides,
   } as ResolvedSettings;
 }
 
 /** Thenable chain for the emailed-candidates select: from → select → eq → in. */
-function makeDb(emailedRows: Array<{ job_id: string }> | null, upsertError: Error | null = null) {
+function makeDb(
+  emailedRows: Array<{ job_id: string; raw_jobs: { url: string } | null }> | null,
+  upsertError: Error | null = null,
+) {
   const upsert = vi.fn().mockResolvedValue({ error: upsertError });
   const from = vi.fn().mockReturnValue({
     select: vi.fn().mockReturnValue({
@@ -155,11 +157,78 @@ describe("computeEmailCandidateSet", () => {
       },
     });
 
-    const db = makeDb([{ job_id: "job-b" }]);
+    const db = makeDb([{ job_id: "job-b", raw_jobs: { url: jobs[1].url } }]);
     const result = await computeEmailCandidateSet(db as never, "user-1", makeSettings());
 
     expect(result.jobs.map((job) => job.id)).toEqual(["job-a", "job-c"]);
     expect(result.candidateCount).toBe(3);
+  });
+
+  it("excludes a re-listed posting whose canonical URL was already emailed", async () => {
+    const jobs = [
+      makeJob({ id: "job-old", url: "https://example.com/jobs/42" }),
+      makeJob({ id: "job-new", url: "https://example.com/jobs/42?utm_source=radar" }),
+    ];
+    vi.mocked(fetchFilteredRawJobs).mockResolvedValue({
+      jobs,
+      funnel: {
+        total_fetched: 2,
+        after_date_filter: 2,
+        after_workplace_filter: 2,
+        after_employment_filter: 2,
+        after_source_country_filter: 2,
+        after_location_filter: 2,
+      },
+    });
+
+    // The old row was emailed under its own id; the tracking-parameter twin
+    // is the same posting and must not re-announce it.
+    const db = makeDb([{ job_id: "job-old", raw_jobs: { url: jobs[0].url } }]);
+    const result = await computeEmailCandidateSet(db as never, "user-1", makeSettings());
+
+    expect(result.jobs).toEqual([]);
+    expect(result.candidateCount).toBe(2);
+  });
+
+  it("leaves location-uncertain postings out of the announced set", async () => {
+    const jobs = [
+      makeJob({ id: "job-confirmed", country_code: "DE" }),
+      makeJob({ id: "job-uncertain", country_code: null }),
+    ];
+    vi.mocked(fetchFilteredRawJobs).mockResolvedValue({
+      jobs,
+      funnel: {
+        total_fetched: 2,
+        after_date_filter: 2,
+        after_workplace_filter: 2,
+        after_employment_filter: 2,
+        after_source_country_filter: 2,
+        after_location_filter: 2,
+      },
+    });
+
+    const settings = makeSettings({
+      search_profile: {
+        locations: [
+          {
+            country_code: "DE",
+            country_name: "Germany",
+            cities: [],
+            country_wide: true,
+            remote_countrywide: true,
+          },
+        ],
+        workplace_types: [],
+        employment_types: [],
+        source_country_exclusions: [],
+      },
+    });
+    const result = await computeEmailCandidateSet(makeDb(null) as never, "user-1", settings);
+
+    // Same split the dashboard makes: unknown country + pinned profile =
+    // "Location needs review", not a confirmed match to announce.
+    expect(result.jobs.map((job) => job.id)).toEqual(["job-confirmed"]);
+    expect(result.candidateCount).toBe(2);
   });
 
   it("drops jobs the non-Gemini gates reject before emailing", async () => {

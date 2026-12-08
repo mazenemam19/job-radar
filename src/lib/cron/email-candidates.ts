@@ -1,7 +1,7 @@
 import type { createAdminClient } from "../supabase/admin";
-import { enabledModes, selectPreGeminiCandidates } from "../dashboard-route";
+import { enabledModes, hasLocationToConfirm, selectPreGeminiCandidates } from "../dashboard-route";
 import { fetchFilteredRawJobs } from "../raw-jobs-query";
-import { scoreJob, mergeJobs } from "../scoring";
+import { scoreJob, mergeJobs, jobIdentity } from "../scoring";
 import { hashPrompt, loadCachedDecisions } from "../gemini-review-cache";
 import type { ResolvedSettings, ScoredJob } from "../types";
 
@@ -46,13 +46,17 @@ export async function computeEmailCandidateSet(
   const candidateIds = candidates.map((job) => job.id);
   const { data: alreadyEmailed } = await db
     .from("user_emailed_job_candidates")
-    .select("job_id")
+    .select("job_id, raw_jobs(url)")
     .eq("user_id", userId)
     .in("job_id", candidateIds);
-  const emailedIds = new Set(
-    ((alreadyEmailed ?? []) as Array<{ job_id: string }>).map((row) => row.job_id),
-  );
-  const freshJobs = candidates.filter((job) => !emailedIds.has(job.id));
+  const emailedRows = (
+    (alreadyEmailed ?? []) as Array<{
+      job_id: string;
+      raw_jobs: { url: string } | null;
+    }>
+  ).map((row) => jobIdentity({ id: row.job_id, url: row.raw_jobs?.url ?? "" }));
+  const emailedIdentities = new Set(emailedRows);
+  const freshJobs = candidates.filter((job) => !emailedIdentities.has(jobIdentity(job)));
 
   // Pre-Gemini scoring semantics: candidates pass by default until the
   // user's dashboard applies the AI filter (matches buildFeed's no-key path).
@@ -65,6 +69,11 @@ export async function computeEmailCandidateSet(
     }),
   );
 
+  // The dashboard's confirmed feed excludes postings whose country is unknown
+  // while the profile pins locations (they land in "Location needs review");
+  // the email announces the same confirmed set so its claims match the feed.
+  const confirmed = scored.filter((job) => !(hasLocationToConfirm(settings) && !job.country_code));
+
   const decisions = await loadCachedDecisions(
     db,
     userId,
@@ -74,9 +83,9 @@ export async function computeEmailCandidateSet(
   const aiFilterPassedCount = [...decisions.values()].filter((d) => d.pass).length;
 
   return {
-    jobs: scored.slice(0, CANDIDATE_EMAIL_TOP_N),
+    jobs: confirmed.slice(0, CANDIDATE_EMAIL_TOP_N),
     candidateCount: candidates.length,
-    remainingCount: Math.max(0, scored.length - CANDIDATE_EMAIL_TOP_N),
+    remainingCount: Math.max(0, confirmed.length - CANDIDATE_EMAIL_TOP_N),
     aiFilterPassedCount,
   };
 }

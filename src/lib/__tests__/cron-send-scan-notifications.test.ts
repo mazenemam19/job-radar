@@ -8,6 +8,7 @@ vi.mock("@/lib/email", () => ({
 
 vi.mock("../settings", () => ({
   resolveUserSettingsForBackground: vi.fn().mockResolvedValue({}),
+  getDefaultSettings: vi.fn().mockResolvedValue({}),
 }));
 
 vi.mock("../cron/email-candidates", () => ({

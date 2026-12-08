@@ -20,7 +20,11 @@ export function shouldServeDashboardCache(cacheIsFresh: boolean, forceRebuild: b
   return cacheIsFresh && !forceRebuild;
 }
 
-function hasLocationToConfirm(settings: ResolvedSettings): boolean {
+/** True when the user's search profile pins locations, so a posting with an
+ *  unresolved country cannot be a confirmed profile match. Shared by the
+ *  dashboard feed and the email candidate set so both agree on what
+ *  "confirmed" means. */
+export function hasLocationToConfirm(settings: ResolvedSettings): boolean {
   return (settings.search_profile?.locations.length ?? 0) > 0;
 }
 

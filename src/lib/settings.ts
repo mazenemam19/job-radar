@@ -218,15 +218,20 @@ async function getAdminUserSettingsRow(userId: string): Promise<UserSettingsRow 
  * background paths like the cron email phase. resolveUserSettings reads the
  * user_settings row through the user-scoped client, which needs an HTTP
  * request (cookies) and an authenticated session; neither exists in cron, so
- * this reads the row with the admin client instead.
+ * this reads the row with the admin client instead. Pass a pre-resolved
+ * `defaults` when resolving several users in one run to read the shared
+ * default_settings row once.
  */
-export async function resolveUserSettingsForBackground(userId: string): Promise<ResolvedSettings> {
-  const [defaults, userRow] = await Promise.all([
-    getDefaultSettings(),
+export async function resolveUserSettingsForBackground(
+  userId: string,
+  defaults?: DefaultSettings,
+): Promise<ResolvedSettings> {
+  const [resolvedDefaults, userRow] = await Promise.all([
+    defaults ?? getDefaultSettings(),
     getAdminUserSettingsRow(userId),
   ]);
 
-  return mergeWithDefaults(defaults, userRow);
+  return mergeWithDefaults(resolvedDefaults, userRow);
 }
 
 const SIMPLE_MERGE_FIELDS = [
