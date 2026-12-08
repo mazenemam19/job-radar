@@ -584,6 +584,7 @@ export const CITY_COUNTRIES: Record<string, CityCountry> = {
   bordeaux: { city: "Bordeaux", country: "France", code: "FR" },
   versailles: { city: "Versailles", country: "France", code: "FR" },
   poznań: { city: "Poznań", country: "Poland", code: "PL" },
+  poznan: { city: "Poznań", country: "Poland", code: "PL" },
   istanbul: { city: "Istanbul", country: "Turkey", code: "TR" },
   ankara: { city: "Ankara", country: "Turkey", code: "TR" },
   // --- Americas ---

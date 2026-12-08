@@ -91,7 +91,9 @@ describe("posting location normalization", () => {
     ["Remote - Illinois", "US", null],
     ["U.S. (Remote)", "US", null],
     ["US-PERM", "US", null],
+    ["US-Remote", "US", null],
     ["Maryland HQ", "US", null],
+    ["Nantes, France", "FR", "Nantes"],
     ["Sydney", "AU", "Sydney"],
     ["Poznań", "PL", "Poznań"],
   ])("normalizes %s", (location, countryCode, city) => {
