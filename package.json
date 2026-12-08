@@ -22,6 +22,7 @@
     "smoke-test-email": "ts-node -r tsconfig-paths/register --project tsconfig.scripts.json scripts/smoke-test-email.ts",
     "gen:types": "node scripts/gen-db-types.mjs",
     "check:db-types": "node scripts/gen-db-types.mjs --check",
+    "backfill-country-codes": "ts-node -r tsconfig-paths/register --project tsconfig.scripts.json scripts/backfill-null-country-codes.ts",
     "format": "prettier --write .",
     "prepare": "husky"
   },

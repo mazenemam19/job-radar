@@ -1,4 +1,12 @@
-import { COUNTRY_FLAGS } from "./constants";
+import { COUNTRY_FLAGS, countryFlagFromCode } from "./constants";
+import {
+  AMBIGUOUS_BARE_COUNTRY_CODES,
+  CITY_COUNTRIES,
+  COUNTRY_CODES,
+  COUNTRY_NAMES,
+  LOCATION_COUNTRY_ALIASES,
+} from "./country-data";
+import type { CityCountry } from "./country-data";
 import type { JobEmploymentType } from "./types";
 
 export type WorkplaceType = "on_site" | "hybrid" | "remote" | "unknown";
@@ -11,170 +19,41 @@ export interface NormalizedPostingLocation {
   countryFlag: string;
 }
 
-const COUNTRY_CODES: Record<string, string> = {
-  germany: "DE",
-  deutschland: "DE",
-  egypt: "EG",
-  uk: "GB",
-  "united kingdom": "GB",
-  "united states": "US",
-  usa: "US",
-  france: "FR",
-  netherlands: "NL",
-  ireland: "IE",
-  spain: "ES",
-  portugal: "PT",
-  sweden: "SE",
-  denmark: "DK",
-  finland: "FI",
-  poland: "PL",
-  austria: "AT",
-  switzerland: "CH",
-  belgium: "BE",
-  bulgaria: "BG",
-  norway: "NO",
-  canada: "CA",
-  australia: "AU",
-  singapore: "SG",
-  "saudi arabia": "SA",
-  "united arab emirates": "AE",
-  uae: "AE",
-  romania: "RO",
-  hungary: "HU",
-  czechia: "CZ",
-  "czech republic": "CZ",
-  italy: "IT",
-  japan: "JP",
-  "south africa": "ZA",
-  gibraltar: "GI",
-  mexico: "MX",
-  argentina: "AR",
-  brazil: "BR",
-  india: "IN",
-  indonesia: "ID",
-  philippines: "PH",
-};
-
-const COUNTRY_NAMES: Record<string, string> = {
-  DE: "Germany",
-  EG: "Egypt",
-  GB: "UK",
-  US: "USA",
-  FR: "France",
-  NL: "Netherlands",
-  IE: "Ireland",
-  ES: "Spain",
-  PT: "Portugal",
-  SE: "Sweden",
-  DK: "Denmark",
-  FI: "Finland",
-  PL: "Poland",
-  AT: "Austria",
-  CH: "Switzerland",
-  BE: "Belgium",
-  BG: "Bulgaria",
-  NO: "Norway",
-  CA: "Canada",
-  AU: "Australia",
-  SG: "Singapore",
-  SA: "Saudi Arabia",
-  AE: "UAE",
-  RO: "Romania",
-  HU: "Hungary",
-  CZ: "Czechia",
-  IT: "Italy",
-  JP: "Japan",
-  ZA: "South Africa",
-  GI: "Gibraltar",
-  MX: "Mexico",
-  AR: "Argentina",
-  BR: "Brazil",
-  IN: "India",
-  ID: "Indonesia",
-  PH: "Philippines",
-};
-
-const LOCATION_COUNTRY_ALIASES: Record<string, { country: string; code: string }> = {
-  california: { country: "USA", code: "US" },
-};
-
-interface CityCountry {
-  city: string;
-  country: string;
-  code: string;
-}
-
-const CITY_COUNTRIES: Record<string, CityCountry> = {
-  berlin: { city: "Berlin", country: "Germany", code: "DE" },
-  bremen: { city: "Bremen", country: "Germany", code: "DE" },
-  hamburg: { city: "Hamburg", country: "Germany", code: "DE" },
-  munich: { city: "Munich", country: "Germany", code: "DE" },
-  münchen: { city: "München", country: "Germany", code: "DE" },
-  nuremberg: { city: "Nuremberg", country: "Germany", code: "DE" },
-  nürnberg: { city: "Nürnberg", country: "Germany", code: "DE" },
-  erlangen: { city: "Erlangen", country: "Germany", code: "DE" },
-  buckenhof: { city: "Buckenhof", country: "Germany", code: "DE" },
-  frankfurt: { city: "Frankfurt", country: "Germany", code: "DE" },
-  stuttgart: { city: "Stuttgart", country: "Germany", code: "DE" },
-  cologne: { city: "Cologne", country: "Germany", code: "DE" },
-  köln: { city: "Köln", country: "Germany", code: "DE" },
-  cairo: { city: "Cairo", country: "Egypt", code: "EG" },
-  giza: { city: "Giza", country: "Egypt", code: "EG" },
-  alexandria: { city: "Alexandria", country: "Egypt", code: "EG" },
-  london: { city: "London", country: "UK", code: "GB" },
-  dublin: { city: "Dublin", country: "Ireland", code: "IE" },
-  amsterdam: { city: "Amsterdam", country: "Netherlands", code: "NL" },
-  paris: { city: "Paris", country: "France", code: "FR" },
-  madrid: { city: "Madrid", country: "Spain", code: "ES" },
-  barcelona: { city: "Barcelona", country: "Spain", code: "ES" },
-  lisbon: { city: "Lisbon", country: "Portugal", code: "PT" },
-  vienna: { city: "Vienna", country: "Austria", code: "AT" },
-  zurich: { city: "Zurich", country: "Switzerland", code: "CH" },
-  stockholm: { city: "Stockholm", country: "Sweden", code: "SE" },
-  copenhagen: { city: "Copenhagen", country: "Denmark", code: "DK" },
-  sofia: { city: "Sofia", country: "Bulgaria", code: "BG" },
-  warsaw: { city: "Warsaw", country: "Poland", code: "PL" },
-  prague: { city: "Prague", country: "Czechia", code: "CZ" },
-  rome: { city: "Rome", country: "Italy", code: "IT" },
-  tokyo: { city: "Tokyo", country: "Japan", code: "JP" },
-  osaka: { city: "Osaka", country: "Japan", code: "JP" },
-  kyoto: { city: "Kyoto", country: "Japan", code: "JP" },
-  johannesburg: { city: "Johannesburg", country: "South Africa", code: "ZA" },
-  "cape town": { city: "Cape Town", country: "South Africa", code: "ZA" },
-  "mexico city": { city: "Mexico City", country: "Mexico", code: "MX" },
-  "buenos aires": { city: "Buenos Aires", country: "Argentina", code: "AR" },
-  "são paulo": { city: "São Paulo", country: "Brazil", code: "BR" },
-  "sao paulo": { city: "Sao Paulo", country: "Brazil", code: "BR" },
-  "rio de janeiro": { city: "Rio de Janeiro", country: "Brazil", code: "BR" },
-  mumbai: { city: "Mumbai", country: "India", code: "IN" },
-  delhi: { city: "Delhi", country: "India", code: "IN" },
-  bengaluru: { city: "Bengaluru", country: "India", code: "IN" },
-  bangalore: { city: "Bangalore", country: "India", code: "IN" },
-  jakarta: { city: "Jakarta", country: "Indonesia", code: "ID" },
-  "san francisco": { city: "San Francisco", country: "USA", code: "US" },
-  "new york": { city: "New York", country: "USA", code: "US" },
-  chicago: { city: "Chicago", country: "USA", code: "US" },
-  seattle: { city: "Seattle", country: "USA", code: "US" },
-  austin: { city: "Austin", country: "USA", code: "US" },
-  boston: { city: "Boston", country: "USA", code: "US" },
-  manila: { city: "Manila", country: "Philippines", code: "PH" },
-};
-
 function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+/**
+ * Sorted, precompiled matchers built once at module load. matchCountry and
+ * matchKnownCity run per job card and per cron job, so the entries and their
+ * regexes must not be rebuilt per call.
+ */
+const COUNTRY_ALIAS_MATCHERS = Object.entries(COUNTRY_CODES)
+  .sort(([a], [b]) => b.length - a.length)
+  .map(([alias, code]) => ({
+    alias,
+    code,
+    pattern: new RegExp(`\\b${escapeRegex(alias)}\\b`, "i"),
+  }));
+
+const CITY_MATCHERS = Object.entries(CITY_COUNTRIES)
+  .sort(([a], [b]) => b.length - a.length)
+  .map(([name, city]) => ({
+    city,
+    pattern: new RegExp(`(?:^|[^\\p{L}])${escapeRegex(name)}(?=$|[^\\p{L}])`, "iu"),
+  }));
+
 function matchCountry(location: string): { country: string; code: string } | null {
   const lower = location.toLowerCase();
-  const entries = Object.entries(COUNTRY_CODES).sort(([a], [b]) => b.length - a.length);
-  for (const [alias, info] of entries) {
-    if (new RegExp(`\\b${escapeRegex(alias)}\\b`, "i").test(lower)) {
-      return { country: COUNTRY_NAMES[info] ?? alias, code: info };
+  for (const { alias, code, pattern } of COUNTRY_ALIAS_MATCHERS) {
+    if (pattern.test(lower)) {
+      return { country: COUNTRY_NAMES[code] ?? alias, code };
     }
   }
   const codeMatch = location.match(/(?:^|[,\s])([A-Z]{2})(?:$|[,\s])/);
-  if (codeMatch && COUNTRY_NAMES[codeMatch[1]] && COUNTRY_FLAGS[codeMatch[1]]) {
-    return { country: COUNTRY_NAMES[codeMatch[1]], code: codeMatch[1] };
+  const bareCode = codeMatch?.[1] === "UK" ? "GB" : codeMatch?.[1];
+  if (bareCode && COUNTRY_NAMES[bareCode] && !AMBIGUOUS_BARE_COUNTRY_CODES.has(bareCode)) {
+    return { country: COUNTRY_NAMES[bareCode], code: bareCode };
   }
   return null;
 }
@@ -187,16 +66,19 @@ function cleanCityCandidate(value: string): string | null {
     .trim()
     .replace(/^[\s-]+|[\s-]+$/g, "")
     .replace(/\s+/g, " ");
-  if (!candidate || /^(worldwide|global|multiple locations|anywhere|unknown)$/i.test(candidate)) {
+  if (
+    !candidate ||
+    candidate.length <= 2 ||
+    /^(worldwide|global|multiple locations|anywhere|unknown)$/i.test(candidate)
+  ) {
     return null;
   }
   return candidate;
 }
 
 function matchKnownCity(location: string): CityCountry | null {
-  const entries = Object.entries(CITY_COUNTRIES).sort(([a], [b]) => b.length - a.length);
-  for (const [name, city] of entries) {
-    if (new RegExp(`(?:^|[^\\p{L}])${escapeRegex(name)}(?=$|[^\\p{L}])`, "iu").test(location)) {
+  for (const { city, pattern } of CITY_MATCHERS) {
+    if (pattern.test(location)) {
       return city;
     }
   }
@@ -244,7 +126,9 @@ export function normalizePostingLocation(
     city,
     country: resolved?.country ?? "Unknown",
     countryCode: resolved?.code ?? null,
-    countryFlag: resolved ? (COUNTRY_FLAGS[resolved.code] ?? "🌍") : "🌍",
+    countryFlag: resolved
+      ? (COUNTRY_FLAGS[resolved.code] ?? countryFlagFromCode(resolved.code) ?? "🌍")
+      : "🌍",
   };
 }
 

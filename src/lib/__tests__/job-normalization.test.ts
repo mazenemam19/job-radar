@@ -48,11 +48,62 @@ describe("posting location normalization", () => {
     ["Remote - New York", "US", "New York"],
     ["Remote - California", "US", null],
     ["Office-Manila, Philippines", "PH", "Manila"],
+    // --- issue #130: expanded ISO country + city coverage ---
+    ["Greece", "GR", null],
+    ["Athens, Greece", "GR", "Athens"],
+    ["Colombia", "CO", null],
+    ["Remote - Colombia", "CO", null],
+    ["Costa Rica", "CR", null],
+    ["Tampere", "FI", "Tampere"],
+    ["Jeddah", "SA", "Jeddah"],
+    ["NYC-Privy", "US", "New York"],
+    ["Istanbul, Turkey", "TR", "Istanbul"],
+    ["Kyiv, Ukraine", "UA", "Kyiv"],
+    ["Seoul, South Korea", "KR", "Seoul"],
+    ["Atlanta, Georgia", "US", "Atlanta"],
+    ["Remote - US", "US", null],
+    ["London, UK", "GB", "London"],
+    // --- state-collision cities resolve via the city map, not the bare token ---
+    ["Chicago, IL", "US", "Chicago"],
+    ["Boston, MA", "US", "Boston"],
+    ["Phoenix, AZ", "US", "Phoenix"],
+    ["Nashville, TN", "US", "Nashville"],
+    ["Minneapolis, MN", "US", "Minneapolis"],
+    ["Sacramento, CA", "US", "Sacramento"],
+    ["Indianapolis, IN", "US", "Indianapolis"],
+    ["Baltimore, MD", "US", "Baltimore"],
+    // --- additional ISO coverage ---
+    ["Antigua and Barbuda", "AG", null],
+    ["American Samoa", "AS", null],
+    ["Hong Kong", "HK", null],
+    ["Macau", "MO", null],
+    ["Guam", "GU", null],
+    ["Benin City", "NG", "Benin City"],
   ])("normalizes %s", (location, countryCode, city) => {
     const result = normalizePostingLocation(location);
     expect(result.countryCode).toBe(countryCode);
     expect(result.city).toBe(city);
     expect(result.sourceLocation).toBe(location);
+  });
+
+  it("derives a flag for codes without a literal COUNTRY_FLAGS entry", () => {
+    expect(normalizePostingLocation("Greece").countryFlag).toBe("🇬🇷");
+    expect(normalizePostingLocation("Colombia").countryFlag).toBe("🇨🇴");
+  });
+
+  it("keeps bare two-letter tokens that collide with US states unresolved", () => {
+    expect(normalizePostingLocation("Savannah, GA").countryCode).toBeNull();
+    expect(normalizePostingLocation("Wilmington, DE").countryCode).toBeNull();
+    expect(normalizePostingLocation("Billings, MT").countryCode).toBeNull();
+    const remoteIn = normalizePostingLocation("Remote - IN");
+    expect(remoteIn.countryCode).toBeNull();
+    expect(remoteIn.city).toBeNull();
+  });
+
+  it("keeps arrangement-only and placeholder locations unresolved", () => {
+    expect(normalizePostingLocation("In-Office").countryCode).toBeNull();
+    expect(normalizePostingLocation("Hybrid").countryCode).toBeNull();
+    expect(normalizePostingLocation("N/A").countryCode).toBeNull();
   });
 
   it("does not convert regional labels into a country", () => {
@@ -61,9 +112,7 @@ describe("posting location normalization", () => {
   });
 
   it("uses an explicit title country only when the ATS location is regional", () => {
-    expect(normalizePostingLocation("EMEA", "Frontend Engineer — Germany").countryCode).toBe(
-      "DE",
-    );
+    expect(normalizePostingLocation("EMEA", "Frontend Engineer — Germany").countryCode).toBe("DE");
     expect(normalizePostingLocation("San Francisco", "Germany Account Manager").countryCode).toBe(
       "US",
     );
