@@ -171,11 +171,6 @@ export const MODE_COLORS: Record<JobMode, string> = {
   global: "#f59e0b",
 };
 
-export const MODE_LABELS: Record<JobMode, string> = {
-  local: "🏠 Regional",
-  global: "🌐 Worldwide",
-};
-
 /**
  * ISO 3166-1 alpha-2 code from a country flag emoji (a regional indicator
  * pair). Returns null for non-country flags (e.g. 🌍) and malformed input.

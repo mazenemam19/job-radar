@@ -1,11 +1,10 @@
 "use client";
 
-import { MODE_LABELS } from "@/lib/constants";
+import { countryFlagFromCode } from "@/lib/constants";
 import type { ScoredJob } from "@/lib/types";
 
 interface Props {
   job: ScoredJob;
-  modeColor: string;
 }
 
 function AiReviewBadge({ job }: { job: ScoredJob }) {
@@ -30,15 +29,17 @@ function AiReviewBadge({ job }: { job: ScoredJob }) {
   );
 }
 
-export default function JobDetailBadges({ job, modeColor }: Props) {
+export default function JobDetailBadges({ job }: Props) {
   return (
     <div className="mt-3.5 flex flex-wrap gap-1.5">
-      <span
-        className="rounded-full px-2 py-0.5 text-[11px] font-semibold"
-        style={{ background: `${modeColor}20`, color: modeColor }}
-      >
-        {MODE_LABELS[job.mode]}
-      </span>
+      {job.source_country_code && (
+        <span
+          title="Employer's source country — the catalog country of the company this posting came from"
+          className="rounded-full bg-slate-900 px-2 py-0.5 text-[11px] text-indigo-400"
+        >
+          HQ {countryFlagFromCode(job.source_country_code) ?? job.source_country_code}
+        </span>
+      )}
 
       {job.visa_sponsorship && (
         <span className="rounded-full bg-slate-900 px-2 py-0.5 text-[11px] text-indigo-400">

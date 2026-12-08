@@ -69,7 +69,7 @@ export default function JobCard({ job, onTrack, onStrategy, isTracked, settings 
         )}
       </div>
 
-      <JobBadges job={job} modeColor={modeColor} settings={settings} />
+      <JobBadges job={job} settings={settings} />
       <SearchProfileMatch job={job} />
       <JobEligibilityEvidence job={job} />
 

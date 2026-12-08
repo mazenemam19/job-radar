@@ -3,6 +3,7 @@ const DEMO_JOBS = [
     title: "Senior Frontend Engineer",
     company: "Vercel",
     flag: "🇺🇸",
+    hq: "🇺🇸",
     score: 94,
     skills: ["React", "Next.js", "TypeScript"],
     mode: "global" as const,
@@ -11,6 +12,7 @@ const DEMO_JOBS = [
     title: "React Developer",
     company: "N26",
     flag: "🇩🇪",
+    hq: "🇩🇪",
     score: 87,
     skills: ["React", "TypeScript", "CSS"],
     mode: "global" as const,
@@ -18,7 +20,8 @@ const DEMO_JOBS = [
   {
     title: "Senior UI Engineer",
     company: "Spotify",
-    flag: "🇸🇪",
+    flag: "🇩🇪",
+    hq: "🇸🇪",
     score: 82,
     skills: ["React", "Redux", "TypeScript"],
     mode: "global" as const,
@@ -27,6 +30,7 @@ const DEMO_JOBS = [
     title: "Frontend Lead",
     company: "Paymob",
     flag: "🇪🇬",
+    hq: "🇪🇬",
     score: 79,
     skills: ["React", "JavaScript", "Sass"],
     mode: "local" as const,
@@ -34,10 +38,6 @@ const DEMO_JOBS = [
 ];
 
 const MODE_COLOR: Record<string, string> = { global: "#f59e0b", local: "#22c55e" };
-const MODE_LABEL: Record<string, string> = {
-  global: "🌐 Worldwide",
-  local: "🏠 Regional",
-};
 
 export default function DemoJobCards() {
   return (
@@ -56,7 +56,7 @@ export default function DemoJobCards() {
               <div>
                 <div className="text-[15px] font-semibold text-slate-200">{job.title}</div>
                 <div className="mt-0.5 text-[13px] text-slate-500">
-                  {job.company} · {job.flag} · {MODE_LABEL[job.mode]}
+                  {job.company} · {job.flag} · HQ {job.hq}
                 </div>
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {job.skills.map((s) => (

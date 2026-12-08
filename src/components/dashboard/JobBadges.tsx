@@ -1,12 +1,11 @@
 "use client";
 
 import { getDisplaySeniorityBadge } from "@/lib/scoring";
-import { MODE_LABELS } from "@/lib/constants";
+import { countryFlagFromCode } from "@/lib/constants";
 import type { ScoredJob, ResolvedSettings } from "@/lib/types";
 
 interface Props {
   job: ScoredJob;
-  modeColor: string;
   settings?: ResolvedSettings;
 }
 
@@ -34,17 +33,19 @@ function AiReviewBadge({ job }: { job: ScoredJob }) {
   );
 }
 
-export default function JobBadges({ job, modeColor, settings }: Props) {
+export default function JobBadges({ job, settings }: Props) {
   const seniorityBadge = settings ? getDisplaySeniorityBadge(job, settings) : null;
 
   return (
     <div className="mt-2.5 flex flex-wrap gap-1.5">
-      <span
-        className="rounded-full px-2 py-0.5 text-[11px] font-semibold"
-        style={{ background: `${modeColor}20`, color: modeColor }}
-      >
-        {MODE_LABELS[job.mode]}
-      </span>
+      {job.source_country_code && (
+        <span
+          title="Employer's source country — the catalog country of the company this posting came from"
+          className="rounded-full bg-[#0f172a] px-2 py-0.5 text-[11px] text-[#818cf8]"
+        >
+          HQ {countryFlagFromCode(job.source_country_code) ?? job.source_country_code}
+        </span>
+      )}
 
       {job.visa_sponsorship && (
         <span className="rounded-full bg-[#0f172a] px-2 py-0.5 text-[11px] text-[#818cf8]">
