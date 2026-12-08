@@ -131,7 +131,7 @@ export default function JobDetailPage() {
           </div>
         </div>
 
-        <JobDetailBadges job={job} modeColor={modeColor} />
+        <JobDetailBadges job={job} />
         <SearchProfileMatch job={job} />
         <JobEligibilityEvidence job={job} />
 
