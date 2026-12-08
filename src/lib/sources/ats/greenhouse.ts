@@ -31,19 +31,11 @@ export async function fetchGreenhouse(
         .map((o) => o.name)
         .filter((n) => n && !/^remote$/i.test(n))
         .join(", ");
-      // Arrangement-only or placeholder location names ("In-Office", "N/A")
-      // carry no place information; the office names are the better source
-      // location when present (issue #137).
-      const locationName = r.location?.name?.trim() ?? "";
-      const location =
-        (locationName && !locationHasNoPlaceContent(locationName) ? locationName : "") ||
-        (officeNames && !locationHasNoPlaceContent(officeNames) ? officeNames : "") ||
-        (hasRemoteOffice ? "Remote" : "");
 
       return {
         id: `${mode}_gh_${c.slug}_${r.id}`,
         title: r.title,
-        location,
+        location: pickLocation(r.location?.name?.trim() ?? "", officeNames, hasRemoteOffice),
         url: r.absolute_url,
         postedAt: r.updated_at,
         description: stripHtml(r.content || ""),
@@ -55,4 +47,16 @@ export async function fetchGreenhouse(
     mode,
   );
   return { jobs: processed, rawCount, durationMs: Date.now() - t0, ok: true };
+}
+
+function pickLocation(locationName: string, officeNames: string, hasRemoteOffice: boolean): string {
+  // Arrangement-only or placeholder location names ("In-Office", "N/A")
+  // carry no place information; the office names are the better source
+  // location when present (issue #137).
+  const withPlaceContent = (value: string) => (locationHasNoPlaceContent(value) ? "" : value);
+  return (
+    withPlaceContent(locationName) ||
+    withPlaceContent(officeNames) ||
+    (hasRemoteOffice ? "Remote" : "")
+  );
 }
