@@ -72,6 +72,7 @@ export async function buildFeed(
     | "after_date_filter"
     | "after_workplace_filter"
     | "after_employment_filter"
+    | "after_source_country_filter"
     | "after_location_filter"
   >,
   settings: ResolvedSettings,
@@ -146,6 +147,7 @@ export async function buildFeed(
     after_date_filter: dbFunnelCounts.after_date_filter,
     after_workplace_filter: dbFunnelCounts.after_workplace_filter,
     after_employment_filter: dbFunnelCounts.after_employment_filter,
+    after_source_country_filter: dbFunnelCounts.after_source_country_filter,
     after_location_filter: dbFunnelCounts.after_location_filter,
     after_settings_filter: afterSettingsFilter.length,
     after_gemini_filter: geminiFiltered.length,

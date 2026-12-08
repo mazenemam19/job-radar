@@ -172,6 +172,24 @@ export const MODE_COLORS: Record<JobMode, string> = {
 };
 
 export const MODE_LABELS: Record<JobMode, string> = {
-  local: "🇪🇬 Local",
-  global: "🌐 Remote",
+  local: "🏠 Regional",
+  global: "🌐 Worldwide",
 };
+
+/**
+ * ISO 3166-1 alpha-2 code from a country flag emoji (a regional indicator
+ * pair). Returns null for non-country flags (e.g. 🌍) and malformed input.
+ * Used to derive the source-company country from the catalog country_flag.
+ */
+export function sourceCountryCodeFromFlag(countryFlag: string): string | null {
+  const chars = Array.from(countryFlag);
+  if (chars.length !== 2) return null;
+  const first = chars[0].codePointAt(0) ?? 0;
+  const second = chars[1].codePointAt(0) ?? 0;
+  const INDICATOR_A = 0x1f1e6;
+  const INDICATOR_Z = 0x1f1ff;
+  if (first < INDICATOR_A || first > INDICATOR_Z || second < INDICATOR_A || second > INDICATOR_Z) {
+    return null;
+  }
+  return String.fromCharCode(first - INDICATOR_A + 65, second - INDICATOR_A + 65);
+}

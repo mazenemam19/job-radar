@@ -138,6 +138,7 @@ export default function SettingsForm() {
 
       <SearchProfileSection
         profile={fields.searchProfile}
+        sourceCountries={data?.source_countries ?? []}
         onChange={(profile) => update("searchProfile", profile)}
       />
 

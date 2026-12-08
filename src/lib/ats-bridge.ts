@@ -11,6 +11,7 @@ import {
 import { createHash } from "node:crypto";
 
 import type { ATSCompanyRow, RawJob, JobMode } from "./types";
+import { sourceCountryCodeFromFlag } from "./constants";
 import type { Job } from "@/types";
 
 import type { ATSConfig, FetcherResult } from "@/types";
@@ -129,6 +130,7 @@ export async function fetchCompany(
         language_evidence: j.languageEvidence ?? null,
         source_name: row.name,
         ats_type: row.ats,
+        source_country_code: sourceCountryCodeFromFlag(row.country_flag),
         created_at: fetchedAt,
       };
     });

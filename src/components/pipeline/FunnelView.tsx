@@ -44,6 +44,13 @@ const STAGES: Stage[] = [
     color: "#b794f4",
   },
   {
+    key: "after_source_country_filter",
+    label: "Source country",
+    filterLabel:
+      "Removed because the employer's source country is on your exclusion list. This is the employer's country, not the job location; sources without a known country stay visible for review.",
+    color: "#c9a2f6",
+  },
+  {
     key: "after_location_filter",
     label: "Location",
     filterLabel:
@@ -82,13 +89,15 @@ function getCounts(log: PipelineLog): PipelineCounts {
   const afterDate = count("after_date_filter", total);
   const afterWorkplace = count("after_workplace_filter", afterDate);
   const afterEmployment = count("after_employment_filter", afterWorkplace);
-  const afterLocation = count("after_location_filter", afterEmployment);
+  const afterSourceCountry = count("after_source_country_filter", afterEmployment);
+  const afterLocation = count("after_location_filter", afterSourceCountry);
 
   return {
     total_fetched: total,
     after_date_filter: afterDate,
     after_workplace_filter: afterWorkplace,
     after_employment_filter: afterEmployment,
+    after_source_country_filter: afterSourceCountry,
     after_location_filter: afterLocation,
     after_settings_filter: count("after_settings_filter", afterLocation),
     after_gemini_filter: count("after_gemini_filter", afterLocation),

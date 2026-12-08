@@ -75,6 +75,11 @@ export interface RawJob {
   language_requirements?: string[];
   language_evidence?: string | null;
   source_location?: string | null;
+  /** Employer's ATS-source country (ISO alpha-2), from the catalog country flag.
+   *  Distinct from country_code, which is the posting location. Null for
+   *  country-less sources (Global/Worldwide); null postings are never excluded
+   *  by source-country preferences. */
+  source_country_code?: string | null;
 }
 
 export type WorkplaceType = "on_site" | "hybrid" | "remote";
@@ -92,6 +97,10 @@ export interface JobSearchProfile {
   locations: SearchLocationPreference[];
   workplace_types: WorkplaceType[];
   employment_types: JobEmploymentType[];
+  /** ISO alpha-2 codes of source-company countries to hide. Empty means every
+   *  source country is allowed. Postings with an unknown source country are
+   *  never hidden by this list. */
+  source_country_exclusions: string[];
 }
 
 export interface ScoringWeights {
@@ -252,6 +261,16 @@ export interface SettingsData {
   resolved: ResolvedSettings;
   raw: UserSettingsRow | null;
   profile: { email: string; has_gemini_key: boolean; onboarding_complete: boolean };
+  /** Distinct source countries of the active company catalog, for the
+   *  per-user source-country exclusion toggles. */
+  source_countries: SourceCountryOption[];
+}
+
+export interface SourceCountryOption {
+  /** ISO 3166-1 alpha-2 code derived from the catalog country flag. */
+  code: string;
+  name: string;
+  flag: string;
 }
 
 export interface UserProfile {
@@ -272,6 +291,9 @@ export interface PipelineLog {
   after_workplace_filter: number;
   /** Server-side employment-type gate; postings without a stated type stay visible. */
   after_employment_filter: number;
+  /** Server-side source-company-country gate; postings with an unknown source
+   *  country stay visible for review. */
+  after_source_country_filter: number;
   /** Server-side country/city gate; uncertain locations stay visible for review. */
   after_location_filter: number;
   /** Exact in-process keyword, skill, seniority, exclusion, and global-mode gates. */

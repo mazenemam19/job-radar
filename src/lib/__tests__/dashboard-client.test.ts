@@ -1,9 +1,19 @@
 import { describe, it, expect } from "vitest";
-import { computeModeCounts, filterJobsByMode } from "../dashboard-client";
-import type { ScoredJob } from "../types";
+import { computeModeCounts, filterJobsByMode, tabLabels } from "../dashboard-client";
+import type { ScoredJob, SearchLocationPreference } from "../types";
 
-function job(id: string, mode: "local" | "global"): ScoredJob {
-  return { id, mode } as ScoredJob;
+function job(id: string, mode: "local" | "global", countryCode?: string | null): ScoredJob {
+  return { id, mode, country_code: countryCode ?? null } as ScoredJob;
+}
+
+function location(countryCode: string, countryName: string): SearchLocationPreference {
+  return {
+    country_code: countryCode,
+    country_name: countryName,
+    cities: [],
+    country_wide: false,
+    remote_countrywide: false,
+  };
 }
 
 describe("computeModeCounts", () => {
@@ -14,6 +24,22 @@ describe("computeModeCounts", () => {
 
   it("returns an empty object for an empty feed", () => {
     expect(computeModeCounts([])).toEqual({});
+  });
+
+  it("partitions by target country when the user has targets", () => {
+    const jobs = [
+      job("1", "global", "DE"),
+      job("2", "global", "de"),
+      job("3", "global", "FR"),
+      job("4", "local", null),
+    ];
+    const counts = computeModeCounts(jobs, { targetCountryCodes: ["DE"] });
+    expect(counts).toEqual({ local: 2, global: 2 });
+  });
+
+  it("falls back to mode tallying when targets are empty", () => {
+    const jobs = [job("1", "local", "DE"), job("2", "global", "DE")];
+    expect(computeModeCounts(jobs, { targetCountryCodes: [] })).toEqual({ local: 1, global: 1 });
   });
 });
 
@@ -30,5 +56,64 @@ describe("filterJobsByMode", () => {
 
   it("returns an empty array when no job matches the mode", () => {
     expect(filterJobsByMode([job("1", "local")], "global")).toEqual([]);
+  });
+
+  it("groups by target country regardless of the legacy fetch mode", () => {
+    const grouped = [
+      job("1", "global", "DE"),
+      job("2", "local", "FR"),
+      job("3", "global", "DE"),
+      job("4", "local", null),
+    ];
+    const grouping = { targetCountryCodes: ["DE"] };
+    expect(filterJobsByMode(grouped, "local", grouping)).toEqual([
+      job("1", "global", "DE"),
+      job("3", "global", "DE"),
+    ]);
+    expect(filterJobsByMode(grouped, "global", grouping)).toEqual([
+      job("2", "local", "FR"),
+      job("4", "local", null),
+    ]);
+  });
+
+  it("matches target country codes case-insensitively", () => {
+    const grouped = [job("1", "global", "de"), job("2", "global", "FR")];
+    expect(filterJobsByMode(grouped, "local", { targetCountryCodes: ["DE"] })).toEqual([
+      job("1", "global", "de"),
+    ]);
+  });
+
+  it("keeps the legacy mode filter when targets are empty", () => {
+    expect(filterJobsByMode(jobs, "local", { targetCountryCodes: [] })).toEqual([
+      job("1", "local"),
+      job("2", "local"),
+    ]);
+  });
+});
+
+describe("tabLabels", () => {
+  it("uses neutral labels without target countries", () => {
+    expect(tabLabels([])).toEqual({ local: "Local", global: "🌐 Remote" });
+  });
+
+  it("names a single target country with its flag", () => {
+    expect(tabLabels([location("DE", "Germany")])).toEqual({
+      local: "🇩🇪 Germany",
+      global: "🌐 Elsewhere",
+    });
+  });
+
+  it("falls back to a neutral local label for unknown codes", () => {
+    expect(tabLabels([location("ZZ", "Nowhere")])).toEqual({
+      local: "Nowhere",
+      global: "🌐 Elsewhere",
+    });
+  });
+
+  it("uses a generic local label for multiple target countries", () => {
+    expect(tabLabels([location("DE", "Germany"), location("FR", "France")])).toEqual({
+      local: "🌍 Local",
+      global: "🌐 Elsewhere",
+    });
   });
 });

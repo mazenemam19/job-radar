@@ -17,7 +17,31 @@ describe("normalizeFilteredResult", () => {
       after_date_filter: 60,
       after_workplace_filter: 60,
       after_employment_filter: 60,
+      after_source_country_filter: 60,
       after_location_filter: 20,
+    });
+  });
+
+  it("keeps every funnel stage from the current RPC shape", () => {
+    const result = normalizeFilteredResult({
+      jobs: [],
+      funnel: {
+        total_fetched: 500,
+        after_date_filter: 400,
+        after_workplace_filter: 300,
+        after_employment_filter: 200,
+        after_source_country_filter: 150,
+        after_location_filter: 100,
+      },
+    });
+
+    expect(result.funnel).toEqual({
+      total_fetched: 500,
+      after_date_filter: 400,
+      after_workplace_filter: 300,
+      after_employment_filter: 200,
+      after_source_country_filter: 150,
+      after_location_filter: 100,
     });
   });
 

@@ -1,6 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getUser, createServerClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { dbErrorResponse, catchErrorResponse } from "@/lib/api-errors";
+import { sourceCountryCodeFromFlag } from "@/lib/constants";
+import type { SourceCountryOption } from "@/lib/types";
 import {
   resolveUserSettings,
   saveUserSettings,
@@ -11,7 +14,33 @@ export async function GET() {
   const user = await getUser();
   if (!user) return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
 
-  const [resolved, db] = await Promise.all([resolveUserSettings(user.id), createServerClient()]);
+  const [resolved, db, catalogCompanies] = await Promise.all([
+    resolveUserSettings(user.id),
+    createServerClient(),
+    createAdminClient()
+      .from("ats_companies")
+      .select("country, country_flag")
+      .eq("is_active", true)
+      .then((result) => result.data),
+  ]);
+
+  const sourceCountriesByCode = new Map<string, SourceCountryOption>();
+  for (const company of catalogCompanies ?? []) {
+    const code = sourceCountryCodeFromFlag(company.country_flag);
+    if (!code) continue;
+    const name = company.country.trim();
+    const existing = sourceCountriesByCode.get(code);
+    if (
+      !existing ||
+      name.length > existing.name.length ||
+      (name.length === existing.name.length && name < existing.name)
+    ) {
+      sourceCountriesByCode.set(code, { code, name, flag: company.country_flag });
+    }
+  }
+  const sourceCountries = Array.from(sourceCountriesByCode.values()).sort((a, b) =>
+    a.name.localeCompare(b.name),
+  );
 
   const { data: rawSettings, error: rawSettingsError } = await db
     .from("user_settings")
@@ -39,6 +68,7 @@ export async function GET() {
         has_gemini_key: Boolean(profile?.gemini_api_key),
         onboarding_complete: profile?.onboarding_complete,
       },
+      source_countries: sourceCountries,
     },
   });
 }

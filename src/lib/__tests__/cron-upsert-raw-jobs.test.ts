@@ -68,6 +68,7 @@ describe("upsertRawJobs", () => {
     job.work_authorization_evidence = "No visa sponsorship is available.";
     job.language_requirements = ["English"];
     job.language_evidence = "English is our working language.";
+    job.source_country_code = "DE";
 
     await upsertRawJobs(db as never, [job]);
 
@@ -82,6 +83,7 @@ describe("upsertRawJobs", () => {
         work_authorization_evidence: "No visa sponsorship is available.",
         language_requirements: ["English"],
         language_evidence: "English is our working language.",
+        source_country_code: "DE",
       },
     ]);
   });

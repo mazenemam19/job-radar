@@ -19,6 +19,7 @@ export const EMPTY_SEARCH_PROFILE: JobSearchProfile = {
   locations: [],
   workplace_types: [],
   employment_types: [],
+  source_country_exclusions: [],
 };
 
 /**
@@ -37,6 +38,7 @@ export const GERMANY_PILOT_SEARCH_PROFILE: JobSearchProfile = {
   ],
   workplace_types: [...WORKPLACE_TYPES],
   employment_types: [...JOB_EMPLOYMENT_TYPES],
+  source_country_exclusions: [],
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -97,6 +99,19 @@ function normalizeAllowedList<T extends string>(
   return normalized as T[];
 }
 
+function normalizeSourceCountryExclusions(value: unknown): string[] | null {
+  if (value === undefined) return [];
+  if (!Array.isArray(value) || value.length > 50) return null;
+
+  const codes: string[] = [];
+  for (const item of value) {
+    if (typeof item !== "string" || !/^[A-Za-z]{2}$/.test(item.trim())) return null;
+    const code = item.trim().toUpperCase();
+    if (!codes.includes(code)) codes.push(code);
+  }
+  return codes;
+}
+
 /**
  * Validates and normalizes the JSONB profile accepted by the settings API.
  * Returns null for malformed or unsupported values.
@@ -117,6 +132,9 @@ export function normalizeSearchProfile(value: unknown): JobSearchProfile | null 
     return null;
   }
 
+  const sourceCountryExclusions = normalizeSourceCountryExclusions(value.source_country_exclusions);
+  if (sourceCountryExclusions === null) return null;
+
   const locations: JobSearchProfile["locations"] = [];
   for (const item of locationsInput) {
     const location = normalizeLocation(item);
@@ -132,5 +150,6 @@ export function normalizeSearchProfile(value: unknown): JobSearchProfile | null 
     locations,
     workplace_types: workplaceTypes,
     employment_types: employmentTypes,
+    source_country_exclusions: sourceCountryExclusions,
   };
 }
