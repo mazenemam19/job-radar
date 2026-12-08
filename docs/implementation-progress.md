@@ -2,9 +2,9 @@
 
 **Goal:** Make Job Radar a useful, location-agnostic job-search tool, starting with a Germany pilot for an international candidate who does not speak German.
 
-**Branch:** `main` (PRs through #139 merged)
+**Branch:** `main` (PRs through #145 merged)
 
-**Current state:** The Germany pilot ran its full window and closed on 2026-12-07 (#43, final evidence on the issue): all 16 pilot sources verified active, six dead boards deactivated, and the last rebuild's funnel recorded (no actionable matches against the provisional success measure — the evidence pointed at profile fit, which drove #81's per-user localization work). Since then the location/country pipeline has been rebuilt end to end: per-user source-country visibility (#81, #139), full-ISO location normalization with a verified production backfill (#130, #134), honest labels for arrangement-only locations (#135/#136), the dashboard RPC's own statement budget (#127), and `supabase db push` as the canonical migration path with a synced registry (#129). Open queue: #137 (Greenhouse `offices` ingestion), #138 (email template), #70, #69, #71, #46.
+**Current state:** The Germany pilot ran its full window and closed on 2026-12-07 (#43, final evidence on the issue): all 16 pilot sources verified active, six dead boards deactivated, and the last rebuild's funnel recorded (no actionable matches against the provisional success measure — the evidence pointed at profile fit, which drove #81's per-user localization work). Since then the location/country pipeline has been rebuilt end to end: per-user source-country visibility (#81, #139), full-ISO location normalization with a verified production backfill (#130, #134), honest labels for arrangement-only locations (#135/#136), the dashboard RPC's own statement budget (#127), `supabase db push` as the canonical migration path with a synced registry (#129), the Greenhouse `offices` fallback (#137), the pre-Gemini candidate job-alert email (#138), and the first job-board connector, Remotive (#70 — epic open, follow-up connectors queued). Open queue: #69, #71, #46.
 
 ## Done locally
 
