@@ -7,6 +7,7 @@ import {
   fetchBreezy,
   fetchSmartRecruiters,
   fetchBambooHR,
+  fetchRemotive,
 } from "@/lib/sources/ats-utils";
 import { createHash } from "node:crypto";
 
@@ -27,6 +28,7 @@ const FETCHERS: Record<ATSConfig["ats"], Fetcher> = {
   breezy: fetchBreezy,
   smartrecruiters: fetchSmartRecruiters,
   bamboohr: fetchBambooHR,
+  remotive: fetchRemotive,
 };
 
 function canonicalPostingId(ats: string, sourceId: string, url: string): string {

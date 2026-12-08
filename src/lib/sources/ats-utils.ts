@@ -15,6 +15,7 @@ export { parseRelativeDate, stripHtml, processJobs, pLimit } from "./ats/job-pro
 export { fetchGreenhouse } from "./ats/greenhouse";
 export { fetchLever } from "./ats/lever";
 export { fetchAshby } from "./ats/ashby";
+export { fetchRemotive } from "./ats/remotive";
 export { fetchWorkable } from "./ats/workable";
 export { fetchTeamtailor } from "./ats/teamtailor";
 export { fetchBreezy } from "./ats/breezy";
