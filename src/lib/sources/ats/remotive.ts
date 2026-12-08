@@ -20,6 +20,15 @@ import { processJobs, stripHtml } from "./job-processing";
  * window (~15 most recent listings per request as of 2026-12; the `limit`
  * parameter is ignored). The full board sits behind the source's private
  * paid API, which is out of scope.
+ *
+ * ToS clauses beyond the two this integration satisfies (link-back via the
+ * stored listing URL, attribution via `source_name`) are also respected by
+ * construction: Job Radar is an authenticated personal dashboard, not one of
+ * the third-party aggregators the notice names (Jooble, Neuvoo, Google Jobs,
+ * LinkedIn Jobs), and it never displays these listings behind a signup or
+ * email-capture wall. A remaining source limit worth knowing: multi-region
+ * restriction strings pin to their longest matching country, so a listing
+ * open across several countries resolves to one of them.
  */
 export async function fetchRemotive(
   c: ATSConfig,

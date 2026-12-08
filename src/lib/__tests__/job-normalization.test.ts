@@ -128,6 +128,13 @@ describe("posting location normalization", () => {
     expect(normalizePostingLocation("Global").countryCode).toBeNull();
   });
 
+  it("never pins a region name as the city of a multi-region listing", () => {
+    const multi = normalizePostingLocation("Europe, EMEA, Germany, European timezones");
+    expect(multi.countryCode).toBe("DE");
+    expect(multi.city).toBeNull();
+    expect(normalizePostingLocation("Europe").city).toBeNull();
+  });
+
   it("uses an explicit title country only when the ATS location is regional", () => {
     expect(normalizePostingLocation("EMEA", "Frontend Engineer — Germany").countryCode).toBe("DE");
     expect(normalizePostingLocation("San Francisco", "Germany Account Manager").countryCode).toBe(

@@ -69,7 +69,12 @@ function cleanCityCandidate(value: string): string | null {
   if (
     !candidate ||
     candidate.length <= 2 ||
-    /^(worldwide|global|multiple locations|anywhere|unknown)$/i.test(candidate)
+    // Region names are not cities: multi-region feed strings ("Europe, EMEA,
+    // Germany, European timezones") would otherwise pin city = "Europe" and
+    // make the RPC's city predicate demand a literal match no city has.
+    /^(worldwide|global|multiple locations|anywhere|unknown|europe|emea|asia|africa|middle east|north america|south america|latam|apac)$/i.test(
+      candidate,
+    )
   ) {
     return null;
   }
