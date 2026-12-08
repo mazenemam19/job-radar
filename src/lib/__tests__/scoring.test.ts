@@ -6,6 +6,8 @@ import {
   passesDateGate,
   scoreJob,
   mergeJobs,
+  jobIdentity,
+  canonicalJobIdentity,
   passesSettingsGate,
   passesExcludedKeywordsGate,
   passesRequiredKeywordsGate,
@@ -466,6 +468,19 @@ describe("mergeJobs", () => {
 
     expect(result).toHaveLength(2);
     expect(result.map((job) => job.id)).toEqual(["local_gh_123", "local_gh_124"]);
+  });
+});
+
+describe("jobIdentity", () => {
+  it("ignores tracking parameters, hostname case, and trailing slashes", () => {
+    expect(jobIdentity({ id: "a", url: "https://Jobs.Example.com/jobs/42/?utm_source=feed" })).toBe(
+      jobIdentity({ id: "b", url: "https://jobs.example.com/jobs/42" }),
+    );
+  });
+
+  it("falls back to the row id for unparseable URLs", () => {
+    expect(canonicalJobIdentity("not-a-url")).toBeNull();
+    expect(jobIdentity({ id: "row-1", url: "not-a-url" })).toBe("id:row-1");
   });
 });
 

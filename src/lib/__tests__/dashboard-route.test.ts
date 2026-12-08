@@ -9,7 +9,12 @@ vi.mock("../gemini", () => ({
 import { filterJobsWithGemini } from "../gemini";
 const mockGemini = filterJobsWithGemini as ReturnType<typeof vi.fn>;
 
-import { buildFeed, enabledModes, shouldServeDashboardCache } from "../dashboard-route";
+import {
+  buildFeed,
+  enabledModes,
+  selectPreGeminiCandidates,
+  shouldServeDashboardCache,
+} from "../dashboard-route";
 
 const testUserId = "test-user-1";
 const testDb = {} as unknown as SupabaseClient;
@@ -61,7 +66,6 @@ function makeSettings(overrides: Partial<ResolvedSettings> = {}): ResolvedSettin
     global_mode_allowed_locations: [],
     email_alerts_enabled: true,
     salary_reminder_enabled: false,
-    uses_defaults: true,
     ...overrides,
   } as ResolvedSettings;
 }
@@ -121,6 +125,34 @@ describe("shouldServeDashboardCache", () => {
 
   it("does not serve a stale cache", () => {
     expect(shouldServeDashboardCache(false, false)).toBe(false);
+  });
+});
+
+describe("selectPreGeminiCandidates", () => {
+  const settings = makeSettings();
+
+  it("keeps skill-matching jobs and drops those without the user's skills", () => {
+    const result = selectPreGeminiCandidates(
+      [
+        makeJob({ id: "keep", title: "Senior React Engineer" }),
+        makeJob({ id: "no-skill", description: "Python backend role, no frontend skills" }),
+      ],
+      settings,
+    );
+
+    expect(result.map((job) => job.id)).toEqual(["keep"]);
+  });
+
+  it("applies excluded keywords over the quick-text pass", () => {
+    const result = selectPreGeminiCandidates(
+      [
+        makeJob({ id: "clean", title: "Senior React Engineer" }),
+        makeJob({ id: "blocked", title: "Senior React Engineer (agency)" }),
+      ],
+      makeSettings({ excluded_keywords: ["agency"] }),
+    );
+
+    expect(result.map((job) => job.id)).toEqual(["clean"]);
   });
 });
 

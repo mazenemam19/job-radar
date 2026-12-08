@@ -204,6 +204,36 @@ export async function resolveUserSettings(userId: string): Promise<ResolvedSetti
   return mergeWithDefaults(defaults, userRow);
 }
 
+/** Fetch the user_settings row via the admin client (no request scope needed). */
+async function getAdminUserSettingsRow(userId: string): Promise<UserSettingsRow | null> {
+  const db = createAdminClient();
+  const { data, error } = await db.from("user_settings").select("*").eq("user_id", userId).single();
+
+  if (error) return null;
+  return data as unknown as UserSettingsRow;
+}
+
+/**
+ * Resolves the effective settings for a user without a request scope — for
+ * background paths like the cron email phase. resolveUserSettings reads the
+ * user_settings row through the user-scoped client, which needs an HTTP
+ * request (cookies) and an authenticated session; neither exists in cron, so
+ * this reads the row with the admin client instead. Pass a pre-resolved
+ * `defaults` when resolving several users in one run to read the shared
+ * default_settings row once.
+ */
+export async function resolveUserSettingsForBackground(
+  userId: string,
+  defaults?: DefaultSettings,
+): Promise<ResolvedSettings> {
+  const [resolvedDefaults, userRow] = await Promise.all([
+    defaults ?? getDefaultSettings(),
+    getAdminUserSettingsRow(userId),
+  ]);
+
+  return mergeWithDefaults(resolvedDefaults, userRow);
+}
+
 const SIMPLE_MERGE_FIELDS = [
   "expert_skills",
   "secondary_skills",

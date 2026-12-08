@@ -8,10 +8,6 @@ vi.mock("../ats-bridge", () => ({
   fetchCompany: vi.fn(),
 }));
 
-vi.mock("../email", () => ({
-  sendNewScanNotificationEmail: vi.fn().mockResolvedValue(undefined),
-}));
-
 vi.mock("../cron/prune-raw-jobs", () => ({
   pruneStaleUntrackedRawJobs: vi.fn().mockResolvedValue({
     ok: true,
@@ -20,8 +16,12 @@ vi.mock("../cron/prune-raw-jobs", () => ({
   }),
 }));
 
+vi.mock("../cron/send-scan-notifications", () => ({
+  sendScanNotifications: vi.fn().mockResolvedValue({ emailResults: [], errors: [] }),
+}));
+
 import { fetchCompany } from "../ats-bridge";
-import { sendNewScanNotificationEmail } from "../email";
+import { sendScanNotifications } from "../cron/send-scan-notifications";
 import { pruneStaleUntrackedRawJobs } from "../cron/prune-raw-jobs";
 import type { ATSCompanyRow, RawJob } from "../types";
 
@@ -216,28 +216,17 @@ describe("runCronJob", () => {
   });
 });
 
-describe("runCronJob — email notifications", () => {
+describe("runCronJob — email phase", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  it("sends scan notification to eligible users after successful scrape", async () => {
+  it("calls sendScanNotifications with the scanned company count and a future deadline", async () => {
     const company = makeCompanyRow();
     const jobs = [makeRawJob("j1")];
 
     mockDb.from.mockImplementation((table: string) => {
       if (table === "ats_companies") return makeChain([company]);
-      if (table === "raw_jobs") return makeChain(null);
-      if (table === "app_config") return makeChain(null);
-      if (table === "cron_logs_v2") return makeChain(null);
-      if (table === "user_profiles")
-        return makeChain([
-          {
-            email: "user@example.com",
-            user_settings: { email_alerts_enabled: true },
-          },
-        ]);
-      if (table === "default_settings") return makeChain({});
       return makeChain(null);
     });
 
@@ -251,79 +240,48 @@ describe("runCronJob — email notifications", () => {
     const { runCronJob } = await import("../runner");
     await runCronJob("manual");
 
-    expect(vi.mocked(sendNewScanNotificationEmail)).toHaveBeenCalledTimes(1);
-    expect(vi.mocked(sendNewScanNotificationEmail)).toHaveBeenCalledWith(1, "user@example.com");
+    expect(sendScanNotifications).toHaveBeenCalledTimes(1);
+    const [dbArg, companiesArg, deadlineArg] = vi.mocked(sendScanNotifications).mock.calls[0];
+    expect(dbArg).toBe(mockDb);
+    expect(companiesArg).toBe(1);
+    expect(deadlineArg).toBeGreaterThan(Date.now());
   });
 
-  it("skips users with email_alerts_enabled=false", async () => {
+  it("propagates email-phase errors into the run result", async () => {
     const company = makeCompanyRow();
-    const jobs = [makeRawJob("j1")];
 
     mockDb.from.mockImplementation((table: string) => {
       if (table === "ats_companies") return makeChain([company]);
-      if (table === "user_profiles")
-        return makeChain([
-          {
-            email: "opted-out@example.com",
-            user_settings: { email_alerts_enabled: false },
-          },
-        ]);
-      if (table === "default_settings") return makeChain({});
       return makeChain(null);
     });
 
     vi.mocked(fetchCompany).mockResolvedValue({
       company: "Test Corp",
       mode: "global",
-      jobs,
+      jobs: [],
       error: null,
+    });
+    vi.mocked(sendScanNotifications).mockResolvedValue({
+      emailResults: [{ email: "user@example.com", sent: false, error: "smtp down" }],
+      errors: ["Email failed for user@example.com: smtp down"],
     });
 
     const { runCronJob } = await import("../runner");
-    await runCronJob("manual");
+    const result = await runCronJob("manual");
 
-    expect(vi.mocked(sendNewScanNotificationEmail)).not.toHaveBeenCalled();
+    expect(result.errors).toContain("Email failed for user@example.com: smtp down");
+    expect(result.email_results).toEqual([
+      { email: "user@example.com", sent: false, error: "smtp down" },
+    ]);
   });
 
-  it("defaults to sending when user has no user_settings row", async () => {
-    const company = makeCompanyRow();
-    const jobs = [makeRawJob("j1")];
-
-    mockDb.from.mockImplementation((table: string) => {
-      if (table === "ats_companies") return makeChain([company]);
-      if (table === "user_profiles")
-        return makeChain([
-          {
-            email: "newuser@example.com",
-            onboarding_complete: true,
-            user_settings: null,
-          },
-        ]);
-      if (table === "default_settings") return makeChain({});
-      return makeChain(null);
-    });
-
-    vi.mocked(fetchCompany).mockResolvedValue({
-      company: "Test Corp",
-      mode: "global",
-      jobs,
-      error: null,
-    });
-
-    const { runCronJob } = await import("../runner");
-    await runCronJob("manual");
-
-    expect(vi.mocked(sendNewScanNotificationEmail)).toHaveBeenCalledTimes(1);
-    expect(vi.mocked(sendNewScanNotificationEmail)).toHaveBeenCalledWith(1, "newuser@example.com");
-  });
-
-  it("does not send emails when no companies were scraped", async () => {
+  it("does not run the email phase when no companies were scraped", async () => {
     mockDb.from.mockReturnValue(makeChain([]));
 
     const { runCronJob } = await import("../runner");
     await runCronJob("manual");
 
-    expect(vi.mocked(sendNewScanNotificationEmail)).not.toHaveBeenCalled();
+    expect(sendScanNotifications).not.toHaveBeenCalled();
   });
 });
 
