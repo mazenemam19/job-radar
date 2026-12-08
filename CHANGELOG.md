@@ -19,6 +19,9 @@ All notable changes to this project are documented in this file.
   (`supabase/admin.ts`, `email.ts`, cron internals) declare `import "server-only"`, so
   an accidental browser-bound import fails the build instead of review.
 - `pnpm lint` added as a CI step (`e2e.yml`, ahead of vitest and the Playwright suite).
+- Per-user source-country visibility and localization (#81): `search_profile.source_country_exclusions` (ISO codes, default allow-all), `raw_jobs.source_country_code` carrying the employer's ATS-source country (derived from the catalog flag, backfilled via the `source_name = ats_companies.name` join), a new `after_source_country` RPC stage applied **before** the 2,000-row candidate cap with an `after_source_country_filter` funnel counter, Settings country toggles derived from the active company catalog (`GET /api/settings` → `source_countries`), and dashboard tabs grouped by the user's target countries ("🇩🇪 Germany" / "🌐 Elsewhere"; legacy pipeline-mode grouping without targets).
+- `pnpm run backfill-country-codes` (`scripts/backfill-null-country-codes.ts`) — idempotent, dry-run-capable two-pass backfill: re-normalizes NULL-`country_code` rows and re-normalizes rows carrying US-state-collision stamps (the old bare-token branch mis-stamped "San Francisco, CA" as Canada), using the real normalizer so no SQL list can diverge from it.
+- AGENTS.md: the per-ticket work process and rule 5 — docs + CHANGELOG updates are the final step after verifying and merging code (#133).
 
 ### Changed
 
@@ -26,6 +29,16 @@ All notable changes to this project are documented in this file.
   dynamic route `params` are async (`Promise`-based, hence the shared `IdRouteContext`
   below), and route-level auth moved from the deprecated `middleware.ts` convention to
   `src/proxy.ts`.
+- Migration application is now `supabase db push` exclusively: the production
+  `supabase_migrations.schema_migrations` registry was created and backfilled with all
+  21 applied versions (each verified against the live schema first), so the CLI applies
+  exactly the delta instead of re-running history. Hand-applying migrations in the SQL
+  editor is off the table — except destructive one-off runs in
+  `supabase/manual-migrations/` (#129).
+- Job cards no longer show the legacy source-pipeline badge ("🏠 Regional"/"🌐
+  Worldwide"): the chip is now the employer's source country ("HQ 🇪🇬", from
+  `source_country_code`), absent for country-less sources; `MODE_LABELS` removed
+  (#139, follow-up to #81).
 
 ### Security
 
@@ -295,6 +308,42 @@ text[]` column) and the `cron:log` console summary.
   fetches are left to finish rather than cancelled. `maxDuration = 300` added
   to the route explicitly (matches the existing Hobby + Fluid Compute ceiling —
   doesn't raise it, just stops relying on an implicit default).
+- Dashboard rebuilds for profiles reaching the 2,000-row pool cap intermittently
+  500'd with `SQLSTATE 57014`: the RPC's final `jsonb_agg(to_jsonb(job))` over
+  up to 2,000 full rows (~20 MB) runs ~10–13 s, at the project statement-timeout
+  boundary, so outcomes flip-flopped with cache warmth (#127). Measured cost
+  scales super-linearly with `p_limit` and is independent of the age window.
+  `jr_get_filtered_raw_jobs_for_profile` now declares its own
+  `set statement_timeout = '30s'` budget — the workload is bounded by `p_limit`,
+  so the bound is explicit; the application layer keeps its 50 s request
+  deadline. See `docs/solutions/bugs/2026-12-07-dashboard-statement-timeout-and-migration-registry.md`.
+- Location normalization covered only ~37 countries: postings from Greece,
+  Colombia, Costa Rica, Toronto, Shibuya, … stayed `country_code NULL` and piled
+  up in "Location needs review" (572+ rows naming a missing country, 314 of them
+  fetched in a single week) (#130). `COUNTRY_CODES`/`COUNTRY_NAMES` now cover
+  the full ISO 3166-1 alpha-2 set with common aliases, `CITY_COUNTRIES` ~50 →
+  ~215 entries, and state-name/region aliases (Texas, Illinois, Colorado,
+  Maryland, `U.S.`, `US-PERM`, `US-Remote`) join the `california` precedent.
+  Conservative guards: bare two-letter tokens colliding with US state
+  abbreviations (23 codes incl. AL, AR, AZ, CA, CO, DE, GA, ID, IL, IN, LA, MA,
+  MD, ME, MN, MO, MT, NE, PA, SC, SD, TN, VA) never resolve as country codes
+  ("Chicago, IL" resolves US via the city map, "Wilmington, DE" stays
+  unresolved instead of Germany), `georgia` is deliberately absent as a country
+  alias (US-state collision; country-Georgia resolves through Tbilisi), and
+  arrangement-only locations stay unresolved. Production backfill ran twice
+  (1,476 + 633 rows resolved; 1,149 + 14 wrong stamps corrected, ~149 cleared
+  to NULL); residual NULLs are arrangement/placeholder strings only. See
+  `docs/solutions/bugs/2026-12-08-location-normalization-coverage.md`.
+- "UK" normalizes to "GB" on profile save and in the RPC location predicate, so
+  legacy UK-targeting profiles keep matching GB-coded postings (#130).
+- Arrangement-only locations ("Hybrid", "In-Office", "N/A", "Any Office or
+  Remote") rendered as the job's location; they now render "🌍 Location not
+  specified" — the arrangement itself still shows as a role trait. The check is
+  Unicode-aware (non-Latin place names like 東京 keep rendering) (#135/#136).
+- City/state coverage gaps exposed by the backfill closed in a follow-up:
+  Toronto (138 rows), Shibuya/Koto City (95), 6th of October City/Maadi (88),
+  Columbus/Bellevue/Palo Alto/Nantes/Toulouse/Bordeaux/Versailles/Poznań (ASCII
+  fallback included)/Medellín (accented form), Sydney (#134).
 
 ### Refactoring
 
