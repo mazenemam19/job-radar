@@ -65,7 +65,9 @@ files (rule 3 still applies).
 3. Verify: unit tests, lint, build, `tsc`, `check:db-types`, plus e2e through
    the real path and a manual browser test of the affected flow.
 4. Open a PR; run an independent agent review; address findings before merge.
-5. Merge with CI green; close the issue and its board card.
+5. Merge with CI green; close the issue and its board card (epics that stay open
+   get a status comment + card status, not closure). Keep board⇄issue parity:
+   every open issue has a card on Project #3, created when the issue is filed.
 6. **Last step:** update docs + CHANGELOG per rule 5, then confirm main CI.
 
 ## Project Notes
@@ -81,6 +83,43 @@ files (rule 3 still applies).
 - **NEVER use `any` (or `as any`)** anywhere in the codebase. All typings must be strict. Use `unknown` and type guards.
 - Comments describe **current behavior**, not history. No "FIX #", "Bug N", "Feature Request N", or "Tier N" labels.
 - No self-referential comment tags like "I1:", "I2:" etc — describe what the test/code does.
+
+### Quality gate checklist (post-task)
+
+Run after EVERY task completion — no exceptions (triggers: after_task_completion,
+before_commit, before_push, ci_pipeline). Folded in from the former
+`skills/quality-gate` skill doc; ALL items must pass:
+
+1. **Type safety** — `tsc --noEmit` zero errors; no `any` / `as any` anywhere in
+   `src/`; no loose `Record<string, *>` where a specific type exists.
+2. **Single source of truth** — no duplicate type definitions across files;
+   constants derive from canonical types (e.g. `Record<CanonicalType, string>`);
+   no removed/deprecated enum values in runtime code.
+3. **Dead code removal** — no unused types, interfaces, files, imports, or exports.
+4. **Comment hygiene** — comments describe CURRENT behavior only: no historical
+   references (`FIX #`, `Bug N`, `Feature Request N`, `Tier N`, `used to`,
+   `previously`, `formerly`, `no longer`, `had been`, `was a`, `were`,
+   `recreated`, `the original`, `PR #`) and no self-referential tags (`I1:`, `I2:`, …).
+5. **Test coverage** — all tests pass; no skipped tests without an implementation
+   plan; tests import from canonical types, not barrels when direct is clearer.
+6. **Build & lint** — build zero errors; lint zero errors (the zero-warning goal
+   applies to new code — the repo carries a small number of pre-existing warnings);
+   tests pass.
+7. **Duplication check** — no duplicate type definitions for the same concept;
+   constants derive from canonical types.
+
+Enforcement points in this repo: `.husky/pre-commit` runs `tsc --noEmit` +
+lint-staged; `.husky/pre-push` runs vitest + the `database.types.ts` drift gate;
+CI runs lint, vitest, build (with Next's built-in type check), and the
+Playwright smoke suite. Drift-detection greps, run manually when auditing:
+
+```bash
+grep -rn "FIX #\|Bug [0-9]\|used to\|previously\|no longer" src/ --include="*.ts" --include="*.tsx"
+grep -rn "as any\|: any\b" src/ --include="*.ts" --include="*.tsx"
+```
+
+Escape hatch: only bypass with explicit user approval — "I know this violates
+quality-gate, proceed anyway".
 
 ### Git Rules
 
