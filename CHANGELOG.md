@@ -45,7 +45,9 @@ All notable changes to this project are documented in this file.
   "Quality gate checklist" and `skills/quality-gate/` removed — one home for
   agent guidance, with the checklist's enforcement points described as the repo
   actually runs them (pre-commit tsc + lint-staged, pre-push vitest + db-types
-  drift gate, CI suite).
+  drift gate, CI suite). The skill's third drift grep referenced a
+  `check_duplicates` tool that does not exist in this repo and was dropped;
+  checklist item 7 covers duplication manually.
 
 ### Security
 

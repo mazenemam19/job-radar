@@ -65,7 +65,9 @@ files (rule 3 still applies).
 3. Verify: unit tests, lint, build, `tsc`, `check:db-types`, plus e2e through
    the real path and a manual browser test of the affected flow.
 4. Open a PR; run an independent agent review; address findings before merge.
-5. Merge with CI green; close the issue and its board card (epics that stay open get a status comment + card status, not closure). Keep board⇄issue parity: every open issue has a card on Project #3, created when the issue is filed.
+5. Merge with CI green; close the issue and its board card (epics that stay open
+   get a status comment + card status, not closure). Keep board⇄issue parity:
+   every open issue has a card on Project #3, created when the issue is filed.
 6. **Last step:** update docs + CHANGELOG per rule 5, then confirm main CI.
 
 ## Project Notes
@@ -108,8 +110,8 @@ before_commit, before_push, ci_pipeline). Folded in from the former
 
 Enforcement points in this repo: `.husky/pre-commit` runs `tsc --noEmit` +
 lint-staged; `.husky/pre-push` runs vitest + the `database.types.ts` drift gate;
-CI runs tsc, vitest, lint, build, and the Playwright smoke suite. Drift-detection
-greps, run manually when auditing:
+CI runs lint, vitest, build (with Next's built-in type check), and the
+Playwright smoke suite. Drift-detection greps, run manually when auditing:
 
 ```bash
 grep -rn "FIX #\|Bug [0-9]\|used to\|previously\|no longer" src/ --include="*.ts" --include="*.tsx"
