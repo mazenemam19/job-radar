@@ -70,6 +70,35 @@ describe("fetchCompany", () => {
     expect(result.jobs[0].date_unknown).toBe(false);
   });
 
+  it("derives the source company country from the catalog flag", async () => {
+    mockFetchResponse([
+      {
+        id: "https://example.com/job/1",
+        title: "Senior Engineer",
+        postedAt: new Date(NOW - 2 * 86_400_000).toISOString(),
+      },
+    ]);
+
+    const uk = await fetchCompany(makeRow(), "global");
+    expect(uk.jobs[0].source_country_code).toBe("GB");
+
+    const de = await fetchCompany(makeRow({ country: "Germany", country_flag: "🇩🇪" }), "global");
+    expect(de.jobs[0].source_country_code).toBe("DE");
+  });
+
+  it("leaves the source country unknown for country-less sources", async () => {
+    mockFetchResponse([
+      {
+        id: "https://example.com/job/1",
+        title: "Senior Engineer",
+        postedAt: new Date(NOW - 2 * 86_400_000).toISOString(),
+      },
+    ]);
+
+    const result = await fetchCompany(makeRow({ country: "Global", country_flag: "🌍" }), "global");
+    expect(result.jobs[0].source_country_code).toBeNull();
+  });
+
   it("sets date_unknown when postedAt is near fetchedAt", async () => {
     mockFetchResponse([
       {

@@ -10,6 +10,7 @@ import type {
   JobEmploymentType,
   JobSearchProfile,
   SearchLocationPreference,
+  SourceCountryOption,
   WorkplaceType,
 } from "@/lib/types";
 import { INPUT_CLASS, Section } from "./_shared";
@@ -72,9 +73,11 @@ function SelectionButton<T extends string>({
 
 export default function SearchProfileSection({
   profile,
+  sourceCountries,
   onChange,
 }: {
   profile: JobSearchProfile;
+  sourceCountries: SourceCountryOption[];
   onChange: (profile: JobSearchProfile) => void;
 }) {
   const [addingLocation, setAddingLocation] = useState(false);
@@ -102,6 +105,13 @@ export default function SearchProfileSection({
     if (next.has(value)) next.delete(value);
     else next.add(value);
     onChange({ ...profile, employment_types: Array.from(next) });
+  }
+
+  function toggleSourceCountry(code: string) {
+    const next = profile.source_country_exclusions.includes(code)
+      ? profile.source_country_exclusions.filter((existing) => existing !== code)
+      : [...profile.source_country_exclusions, code];
+    onChange({ ...profile, source_country_exclusions: next });
   }
 
   function addLocation() {
@@ -274,6 +284,46 @@ export default function SearchProfileSection({
           ))}
         </div>
       </div>
+
+      {sourceCountries.length > 0 && (
+        <div className="mb-5">
+          <h4 className="mb-2 text-xs font-semibold text-[#94a3b8]">Source countries</h4>
+          <p className="mb-2 text-[11px] text-[#64748b]">
+            Hide postings from companies headquartered in a country. This filters the
+            employer&apos;s source country, not where the job is located — a role based in your
+            target country is hidden only when its employer is headquartered in an excluded country.
+            Sources without a known country always stay visible. Struck through means hidden.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {sourceCountries.map((country) => {
+              const excluded = profile.source_country_exclusions.includes(country.code);
+              return (
+                <button
+                  key={country.code}
+                  type="button"
+                  role="switch"
+                  aria-checked={excluded}
+                  title={
+                    excluded
+                      ? `Hiding ${country.name} sources — click to show again`
+                      : `Showing ${country.name} sources — click to hide`
+                  }
+                  onClick={() => toggleSourceCountry(country.code)}
+                  className="cursor-pointer rounded-full px-3 py-1.5 text-xs transition-colors"
+                  style={{
+                    border: `1px solid ${excluded ? "#f87171" : "#1e1e30"}`,
+                    background: excluded ? "rgba(248,113,113,0.12)" : "transparent",
+                    color: excluded ? "#f87171" : "#94a3b8",
+                    textDecoration: excluded ? "line-through" : "none",
+                  }}
+                >
+                  {country.flag} {country.name}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       <button
         type="button"

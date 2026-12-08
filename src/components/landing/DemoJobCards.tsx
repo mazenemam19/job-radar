@@ -35,8 +35,8 @@ const DEMO_JOBS = [
 
 const MODE_COLOR: Record<string, string> = { global: "#f59e0b", local: "#22c55e" };
 const MODE_LABEL: Record<string, string> = {
-  global: "🌐 Remote",
-  local: "🇪🇬 Local",
+  global: "🌐 Worldwide",
+  local: "🏠 Regional",
 };
 
 export default function DemoJobCards() {

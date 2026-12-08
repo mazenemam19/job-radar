@@ -316,6 +316,7 @@ export type Database = {
           mode: string;
           posted_at: string | null;
           salary: string | null;
+          source_country_code: string | null;
           source_location: string | null;
           source_name: string | null;
           title: string;
@@ -346,6 +347,7 @@ export type Database = {
           mode: string;
           posted_at?: string | null;
           salary?: string | null;
+          source_country_code?: string | null;
           source_location?: string | null;
           source_name?: string | null;
           title: string;
@@ -375,6 +377,7 @@ export type Database = {
           mode?: string;
           posted_at?: string | null;
           salary?: string | null;
+          source_country_code?: string | null;
           source_location?: string | null;
           source_name?: string | null;
           title?: string;

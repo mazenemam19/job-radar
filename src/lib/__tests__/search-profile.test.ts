@@ -40,6 +40,63 @@ describe("normalizeSearchProfile", () => {
       ],
       workplace_types: ["hybrid", "remote"],
       employment_types: ["working_student", "part_time"],
+      source_country_exclusions: [],
+    });
+  });
+
+  it("defaults missing source country exclusions to an empty allow-all list", () => {
+    const normalized = normalizeSearchProfile({
+      locations: [],
+      workplace_types: [],
+      employment_types: [],
+    });
+
+    expect(normalized).toEqual({
+      locations: [],
+      workplace_types: [],
+      employment_types: [],
+      source_country_exclusions: [],
+    });
+  });
+
+  it("uppercases and dedupes source country exclusion codes", () => {
+    const normalized = normalizeSearchProfile({
+      ...EMPTY_SEARCH_PROFILE,
+      source_country_exclusions: ["eg", "EG", " us ", "US"],
+    });
+
+    expect(normalized?.source_country_exclusions).toEqual(["EG", "US"]);
+  });
+
+  it("rejects malformed source country exclusions", () => {
+    expect(
+      normalizeSearchProfile({ ...EMPTY_SEARCH_PROFILE, source_country_exclusions: "EG" }),
+    ).toBeNull();
+    expect(
+      normalizeSearchProfile({ ...EMPTY_SEARCH_PROFILE, source_country_exclusions: ["Germany"] }),
+    ).toBeNull();
+    expect(
+      normalizeSearchProfile({
+        ...EMPTY_SEARCH_PROFILE,
+        source_country_exclusions: Array.from(
+          { length: 51 },
+          (_, i) => `x${String(i).padStart(2, "0")}`,
+        ),
+      }),
+    ).toBeNull();
+  });
+
+  it("treats an explicitly null exclusion list like a missing one", () => {
+    const normalized = normalizeSearchProfile({
+      ...EMPTY_SEARCH_PROFILE,
+      source_country_exclusions: null,
+    });
+
+    expect(normalized).toEqual({
+      locations: [],
+      workplace_types: [],
+      employment_types: [],
+      source_country_exclusions: [],
     });
   });
 
@@ -82,6 +139,7 @@ describe("normalizeSearchProfile", () => {
       locations: [],
       workplace_types: [],
       employment_types: [],
+      source_country_exclusions: [],
     });
   });
 });

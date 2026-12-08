@@ -38,6 +38,7 @@ function toRawJobRow(j: RawJob) {
     work_authorization_evidence: j.work_authorization_evidence ?? null,
     language_requirements: j.language_requirements ?? [],
     language_evidence: j.language_evidence ?? null,
+    source_country_code: j.source_country_code ?? null,
   };
 }
 

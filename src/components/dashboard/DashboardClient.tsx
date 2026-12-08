@@ -8,7 +8,7 @@ import DashboardLoadingState from "./DashboardLoadingState";
 import DashboardErrorState from "./DashboardErrorState";
 import FilterTabs from "./FilterTabs";
 import { useDashboardFeed } from "@/hooks/useDashboardFeed";
-import { computeModeCounts, filterJobsByMode } from "@/lib/dashboard-client";
+import { computeModeCounts, filterJobsByMode, tabLabels } from "@/lib/dashboard-client";
 import type { ScoredJob, FilterMode } from "@/lib/types";
 
 export default function DashboardClient() {
@@ -35,8 +35,13 @@ export default function DashboardClient() {
 
   const confirmedJobs = jobs.filter((job) => job.location_match_status !== "uncertain");
   const locationReviewJobs = jobs.filter((job) => job.location_match_status === "uncertain");
-  const filtered = filterJobsByMode(confirmedJobs, filter);
-  const modeCounts = computeModeCounts(confirmedJobs);
+  const targetCountryCodes = (settings?.search_profile?.locations ?? []).map(
+    (location) => location.country_code,
+  );
+  const grouping = { targetCountryCodes };
+  const filtered = filterJobsByMode(confirmedJobs, filter, grouping);
+  const modeCounts = computeModeCounts(confirmedJobs, grouping);
+  const labels = tabLabels(settings?.search_profile?.locations ?? []);
 
   return (
     <div className="px-8 py-7">
@@ -69,6 +74,7 @@ export default function DashboardClient() {
         filter={filter}
         counts={modeCounts}
         totalJobs={confirmedJobs.length}
+        labels={labels}
         onChange={setFilter}
       />
 

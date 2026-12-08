@@ -74,6 +74,7 @@ function makeDbFunnel(
     after_date_filter: number;
     after_workplace_filter: number;
     after_employment_filter: number;
+    after_source_country_filter: number;
     after_location_filter: number;
   }> = {},
 ) {
@@ -82,6 +83,7 @@ function makeDbFunnel(
     after_date_filter: 0,
     after_workplace_filter: 0,
     after_employment_filter: 0,
+    after_source_country_filter: 0,
     after_location_filter: 0,
     ...overrides,
   };
@@ -186,6 +188,7 @@ describe("buildFeed", () => {
           ],
           workplace_types: ["remote"],
           employment_types: [],
+          source_country_exclusions: [],
         },
       }),
       null,
@@ -405,6 +408,7 @@ describe("buildFeed - DB-prefiltered input contract", () => {
         after_date_filter: 100,
         after_workplace_filter: 80,
         after_employment_filter: 60,
+        after_source_country_filter: 50,
         after_location_filter: 40,
       }),
       settings,
@@ -418,6 +422,7 @@ describe("buildFeed - DB-prefiltered input contract", () => {
       after_date_filter: 100,
       after_workplace_filter: 80,
       after_employment_filter: 60,
+      after_source_country_filter: 50,
       after_location_filter: 40,
       after_settings_filter: 1,
     });

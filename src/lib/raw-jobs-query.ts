@@ -15,6 +15,7 @@ export interface RawJobsFunnel {
   after_date_filter: number;
   after_workplace_filter: number;
   after_employment_filter: number;
+  after_source_country_filter: number;
   after_location_filter: number;
 }
 
@@ -51,9 +52,10 @@ export function normalizeFilteredResult(data: unknown): FilteredRawJobsResult {
   const afterDate = countOrFallback(source.after_date_filter, total);
   const afterWorkplace = countOrFallback(source.after_workplace_filter, afterDate);
   const afterEmployment = countOrFallback(source.after_employment_filter, afterWorkplace);
+  const afterSourceCountry = countOrFallback(source.after_source_country_filter, afterEmployment);
   const afterLocation = countOrFallback(
     source.after_location_filter,
-    countOrFallback(source.after_settings_filter_coarse, afterEmployment),
+    countOrFallback(source.after_settings_filter_coarse, afterSourceCountry),
   );
 
   return {
@@ -63,6 +65,7 @@ export function normalizeFilteredResult(data: unknown): FilteredRawJobsResult {
       after_date_filter: afterDate,
       after_workplace_filter: afterWorkplace,
       after_employment_filter: afterEmployment,
+      after_source_country_filter: afterSourceCountry,
       after_location_filter: afterLocation,
     },
   };

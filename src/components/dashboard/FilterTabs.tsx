@@ -8,20 +8,27 @@ const TABS: { mode: FilterMode; color: string }[] = [
   { mode: "global", color: "#f59e0b" },
 ];
 
-const LABELS: Record<FilterMode, (count: number) => string> = {
-  all: (count) => `All (${count})`,
-  local: (count) => `🇪🇬 Local (${count})`,
-  global: (count) => `🌐 Remote (${count})`,
-};
-
 interface FilterTabsProps {
   filter: FilterMode;
   counts: Record<string, number>;
   totalJobs: number;
+  labels: { local: string; global: string };
   onChange: (mode: FilterMode) => void;
 }
 
-export default function FilterTabs({ filter, counts, totalJobs, onChange }: FilterTabsProps) {
+export default function FilterTabs({
+  filter,
+  counts,
+  totalJobs,
+  labels,
+  onChange,
+}: FilterTabsProps) {
+  const LABELS: Record<FilterMode, (count: number) => string> = {
+    all: (count) => `All (${count})`,
+    local: (count) => `${labels.local} (${count})`,
+    global: (count) => `${labels.global} (${count})`,
+  };
+
   return (
     <div className="mb-5 flex gap-2" role="tablist" aria-label="Filter jobs by pipeline">
       {TABS.map(({ mode, color }) => {
