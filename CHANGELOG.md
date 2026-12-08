@@ -49,11 +49,12 @@ All notable changes to this project are documented in this file.
   `check_duplicates` tool that does not exist in this repo and was dropped;
   checklist item 7 covers duplication manually.
 - `docs/AUDIT_STATUS.md` retired: its open salary initiative moved to GitHub as
-  #147 (wire the dormant salary reminder cron) and #148 (salary data-model
-  redesign) with the live-schema answers embedded; the ARCHITECTURE §4
-  `salary_reports` reference repointed to the issues. Tracking now lives in one
-  place — GitHub issues + Project #3 — with `docs/implementation-progress.md`
-  remaining the verification log.
+  #147 (salary reminder hardening — the reminder itself is already wired and
+  runs monthly; #147 covers failure visibility, dedupe verification, and tests)
+  and #148 (salary data-model redesign) with the live-schema answers embedded;
+  the ARCHITECTURE §4 `salary_reports` reference repointed to the issues.
+  Tracking now lives in one place — GitHub issues + Project #3 — with
+  `docs/implementation-progress.md` remaining the verification log.
 
 ### Security
 
