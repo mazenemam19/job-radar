@@ -16,7 +16,8 @@ export interface ATSConfig extends BaseCompany {
     | "teamtailor"
     | "breezy"
     | "smartrecruiters"
-    | "bamboohr";
+    | "bamboohr"
+    | "remotive";
   slug: string;
 }
 
@@ -57,6 +58,24 @@ export interface GreenhouseJob {
   updated_at: string;
   content: string;
   employment_type?: string | null;
+}
+
+/** One listing from the Remotive public job-board feed (remotive.com/api/remote-jobs). */
+export interface RemotiveJob {
+  id: number;
+  url: string;
+  title: string;
+  company_name: string;
+  company_logo?: string;
+  category: string;
+  tags?: string[];
+  /** full_time/contract/part_time/freelance/internship — optional, often absent. */
+  job_type?: string;
+  publication_date: string;
+  /** Geographic restriction for the remote candidate, e.g. "Worldwide" or "USA". */
+  candidate_required_location?: string;
+  salary?: string;
+  description: string;
 }
 
 export interface LeverJob {

@@ -10,7 +10,8 @@ export type ATSType =
   | "teamtailor"
   | "breezy"
   | "smartrecruiters"
-  | "bamboohr";
+  | "bamboohr"
+  | "remotive";
 
 export type FilterMode = "all" | "local" | "global";
 
