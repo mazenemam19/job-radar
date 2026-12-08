@@ -408,7 +408,7 @@ these files:
   type instead of each fetcher repeating (and drifting on) the same three failure
   modes; `safeFetchJson` wraps `safeFetch` + `parseJsonBody` for the common case,
   and `workable.ts` calls `parseJsonBody` directly on the `Response` its own queued
-  fetch already produced. All 8 fetchers use one or the other for their list-call.
+  fetch already produced. All 9 fetchers use one or the other for their list-call.
   Two fetchers' per-job detail-fetch fan-out (`workable.ts`, `bamboohr.ts`) are left
   on their own inline `res.ok`/`try-catch` handling by design — a bad detail
   response there already degrades gracefully (falls back to the list description)
@@ -571,7 +571,7 @@ src/
 ├── lib/
 │   ├── runner.ts                  # Cron orchestrator (companies → raw_jobs)
 │   ├── ats-bridge.ts              # DB row → ATS fetcher adapter
-│   ├── sources/ats-utils.ts       # Stable facade over sources/ats/ (8 fetchers + shared utilities)
+│   ├── sources/ats-utils.ts       # Stable facade over sources/ats/ (9 fetchers + shared utilities)
 │   ├── settings.ts                # Default ⊕ user settings resolution
 │   ├── scoring.ts                 # Date/settings gates + scoring + merge/dedupe
 │   ├── gemini.ts                  # Per-user Gemini filtering + strategy (fallback/batch/review-cache in sibling files)
