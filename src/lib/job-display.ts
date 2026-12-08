@@ -9,15 +9,12 @@ import type { RawJob } from "./types";
  * "Location not specified" instead of the raw string.
  */
 const NON_PLACE_VOCABULARY =
-  /\b(hybrid|in[-\s]?office|onsite|on[-\s]?site|office|headquarters|hq|remote|distributed|flexible|flex|anywhere|any\s+office|n\s*\/\s*a|na|unknown|location|tbd|none|not\s+specified|or|and)\b/gi;
+  /\b(hybrid|in[-\s]?office|onsite|on[-\s]?site|office|headquarters|hq|remote|distributed|flexible|flex|anywhere|any\s+office|n\s*[\/.]\s*a|unknown|location|tbd|none|not\s+specified|or|and)\b/gi;
 
 function hasNoPlaceContent(location: string): boolean {
-  return (
-    location
-      .replace(NON_PLACE_VOCABULARY, " ")
-      .replace(/[^A-Za-z]/g, "")
-      .trim().length === 0
-  );
+  // Unicode-aware: only punctuation/spacing/digits are discarded, so
+  // non-Latin place names (東京, Москва, Αθήνα) keep rendering as locations.
+  return location.replace(NON_PLACE_VOCABULARY, " ").replace(/[^\p{L}]/gu, "").length === 0;
 }
 
 /**

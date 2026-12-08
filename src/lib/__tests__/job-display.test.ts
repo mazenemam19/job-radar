@@ -119,4 +119,13 @@ describe("formatJobLocation", () => {
       }),
     ).toBe("🌍 Remote EMEA");
   });
+
+  it("keeps non-Latin place names", () => {
+    expect(
+      formatJobLocation({ title: "Engineer", location: "東京", source_location: "東京" }),
+    ).toBe("🌍 東京");
+    expect(
+      formatJobLocation({ title: "Engineer", location: "Москва", source_location: "Москва" }),
+    ).toBe("🌍 Москва");
+  });
 });
