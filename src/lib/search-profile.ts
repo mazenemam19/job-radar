@@ -63,14 +63,23 @@ function normalizeStringList(value: unknown, maxItems: number, maxLength: number
   return values;
 }
 
+function normalizeCountryCode(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  if (!/^[A-Za-z]{2}$/.test(trimmed)) return null;
+  const upper = trimmed.toUpperCase();
+  // "UK" is a common unofficial code; postings normalize to the ISO "GB".
+  return upper === "UK" ? "GB" : upper;
+}
+
 function normalizeLocation(value: unknown): JobSearchProfile["locations"][number] | null {
   if (!isRecord(value)) return null;
-  const countryCode = typeof value.country_code === "string" ? value.country_code.trim() : "";
+  const countryCode = normalizeCountryCode(value.country_code);
   const countryName = typeof value.country_name === "string" ? value.country_name.trim() : "";
   const cities = normalizeStringList(value.cities, 40, 80);
 
   if (
-    !/^[A-Za-z]{2}$/.test(countryCode) ||
+    !countryCode ||
     !countryName ||
     countryName.length > 80 ||
     !cities ||
@@ -80,10 +89,8 @@ function normalizeLocation(value: unknown): JobSearchProfile["locations"][number
     return null;
   }
 
-  const upperCode = countryCode.toUpperCase();
   return {
-    // "UK" is a common unofficial code; postings normalize to the ISO "GB".
-    country_code: upperCode === "UK" ? "GB" : upperCode,
+    country_code: countryCode,
     country_name: countryName,
     cities,
     country_wide: value.country_wide,

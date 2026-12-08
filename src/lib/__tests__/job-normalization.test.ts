@@ -63,6 +63,22 @@ describe("posting location normalization", () => {
     ["Atlanta, Georgia", "US", "Atlanta"],
     ["Remote - US", "US", null],
     ["London, UK", "GB", "London"],
+    // --- state-collision cities resolve via the city map, not the bare token ---
+    ["Chicago, IL", "US", "Chicago"],
+    ["Boston, MA", "US", "Boston"],
+    ["Phoenix, AZ", "US", "Phoenix"],
+    ["Nashville, TN", "US", "Nashville"],
+    ["Minneapolis, MN", "US", "Minneapolis"],
+    ["Sacramento, CA", "US", "Sacramento"],
+    ["Indianapolis, IN", "US", "Indianapolis"],
+    ["Baltimore, MD", "US", "Baltimore"],
+    // --- additional ISO coverage ---
+    ["Antigua and Barbuda", "AG", null],
+    ["American Samoa", "AS", null],
+    ["Hong Kong", "HK", null],
+    ["Macau", "MO", null],
+    ["Guam", "GU", null],
+    ["Benin City", "NG", "Benin City"],
   ])("normalizes %s", (location, countryCode, city) => {
     const result = normalizePostingLocation(location);
     expect(result.countryCode).toBe(countryCode);
@@ -78,7 +94,10 @@ describe("posting location normalization", () => {
   it("keeps bare two-letter tokens that collide with US states unresolved", () => {
     expect(normalizePostingLocation("Savannah, GA").countryCode).toBeNull();
     expect(normalizePostingLocation("Wilmington, DE").countryCode).toBeNull();
-    expect(normalizePostingLocation("Remote - IN").countryCode).toBeNull();
+    expect(normalizePostingLocation("Billings, MT").countryCode).toBeNull();
+    const remoteIn = normalizePostingLocation("Remote - IN");
+    expect(remoteIn.countryCode).toBeNull();
+    expect(remoteIn.city).toBeNull();
   });
 
   it("keeps arrangement-only and placeholder locations unresolved", () => {
