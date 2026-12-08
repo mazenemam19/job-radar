@@ -92,8 +92,8 @@ describe("filterJobsByMode", () => {
 });
 
 describe("tabLabels", () => {
-  it("uses neutral labels without target countries", () => {
-    expect(tabLabels([])).toEqual({ local: "Local", global: "🌐 Remote" });
+  it("uses the mode-badge wording without target countries", () => {
+    expect(tabLabels([])).toEqual({ local: "🏠 Regional", global: "🌐 Worldwide" });
   });
 
   it("names a single target country with its flag", () => {

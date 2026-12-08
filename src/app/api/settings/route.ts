@@ -14,15 +14,15 @@ export async function GET() {
   const user = await getUser();
   if (!user) return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
 
-  const [resolved, db, catalogCompanies] = await Promise.all([
+  const [resolved, db, catalogResult] = await Promise.all([
     resolveUserSettings(user.id),
     createServerClient(),
-    createAdminClient()
-      .from("ats_companies")
-      .select("country, country_flag")
-      .eq("is_active", true)
-      .then((result) => result.data),
+    createAdminClient().from("ats_companies").select("country, country_flag").eq("is_active", true),
   ]);
+  if (catalogResult.error) {
+    return dbErrorResponse("settings:GET:ats_companies", catalogResult.error);
+  }
+  const catalogCompanies = catalogResult.data;
 
   const sourceCountriesByCode = new Map<string, SourceCountryOption>();
   for (const company of catalogCompanies ?? []) {

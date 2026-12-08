@@ -86,6 +86,20 @@ describe("normalizeSearchProfile", () => {
     ).toBeNull();
   });
 
+  it("treats an explicitly null exclusion list like a missing one", () => {
+    const normalized = normalizeSearchProfile({
+      ...EMPTY_SEARCH_PROFILE,
+      source_country_exclusions: null,
+    });
+
+    expect(normalized).toEqual({
+      locations: [],
+      workplace_types: [],
+      employment_types: [],
+      source_country_exclusions: [],
+    });
+  });
+
   it("rejects malformed countries and unsupported job categories", () => {
     const invalidCountry = normalizeSearchProfile({
       ...EMPTY_SEARCH_PROFILE,

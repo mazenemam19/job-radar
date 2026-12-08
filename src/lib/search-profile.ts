@@ -100,7 +100,7 @@ function normalizeAllowedList<T extends string>(
 }
 
 function normalizeSourceCountryExclusions(value: unknown): string[] | null {
-  if (value === undefined) return [];
+  if (value === undefined || value === null) return [];
   if (!Array.isArray(value) || value.length > 50) return null;
 
   const codes: string[] = [];

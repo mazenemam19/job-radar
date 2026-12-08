@@ -50,13 +50,13 @@ export function filterJobsByMode(
  * Tab labels for the visible grouping. A user with target countries sees their
  * market by name (or a neutral local label for multiple targets) and the
  * complement as "Elsewhere"; without targets the legacy pipeline grouping keeps
- * neutral labels. The Egypt-specific label is gone.
+ * the same wording as the job-card mode badges.
  */
 export function tabLabels(locations: SearchLocationPreference[]): {
   local: string;
   global: string;
 } {
-  if (locations.length === 0) return { local: "Local", global: "🌐 Remote" };
+  if (locations.length === 0) return { local: "🏠 Regional", global: "🌐 Worldwide" };
   if (locations.length === 1) {
     const [only] = locations;
     const flag = COUNTRY_FLAGS[only.country_code] ?? "";
