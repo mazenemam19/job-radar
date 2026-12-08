@@ -20,7 +20,7 @@ const DEMO_JOBS = [
   {
     title: "Senior UI Engineer",
     company: "Spotify",
-    flag: "🇸🇪",
+    flag: "🇩🇪",
     hq: "🇸🇪",
     score: 82,
     skills: ["React", "Redux", "TypeScript"],
