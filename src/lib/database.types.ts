@@ -540,6 +540,40 @@ export type Database = {
           },
         ];
       };
+      user_emailed_job_candidates: {
+        Row: {
+          emailed_at: string;
+          job_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          emailed_at?: string;
+          job_id: string;
+          user_id: string;
+        };
+        Update: {
+          emailed_at?: string;
+          job_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "user_emailed_job_candidates_job_id_fkey";
+            columns: ["job_id"];
+            isOneToOne: false;
+            referencedRelation: "raw_jobs";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "user_emailed_job_candidates_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "user_profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       user_job_gemini_reviews: {
         Row: {
           gemini_pass: boolean;

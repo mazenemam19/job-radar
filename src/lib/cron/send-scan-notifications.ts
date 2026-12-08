@@ -1,4 +1,6 @@
 import type { createAdminClient } from "../supabase/admin";
+import { resolveUserSettingsForBackground } from "../settings";
+import { computeEmailCandidateSet, recordEmailedCandidates } from "./email-candidates";
 import type { EmailSendResult } from "../types";
 
 type AdminDb = ReturnType<typeof createAdminClient>;
@@ -9,12 +11,19 @@ export interface SendScanNotificationsResult {
 }
 
 /**
- * Sends the scan-complete email to every active, onboarded user who hasn't
- * opted out of email alerts. No-op if no companies were scanned this run.
+ * Sends each eligible user their job-alert email: new pre-Gemini candidates
+ * (scored, capped, deduped against `user_emailed_job_candidates`), or — when
+ * nothing is new — the generic scan-complete note. No-op if no companies were
+ * scanned this run.
+ *
+ * `deadlineAt` bounds the per-user candidate computation: once the cron's
+ * time budget is exceeded, remaining users get the lightweight generic note
+ * instead of a full pipeline run, so the email phase can't overrun the route.
  */
 export async function sendScanNotifications(
   db: AdminDb,
   companiesScanned: number,
+  deadlineAt?: number,
 ): Promise<SendScanNotificationsResult> {
   const emailResults: EmailSendResult[] = [];
   const errors: string[] = [];
@@ -23,7 +32,7 @@ export async function sendScanNotifications(
 
   const { data: eligibleUsers } = await db
     .from("user_profiles")
-    .select("email, user_settings(email_alerts_enabled)")
+    .select("id, email, gemini_api_key, user_settings(email_alerts_enabled)")
     .eq("is_active", true)
     .eq("onboarding_complete", true);
 
@@ -32,7 +41,7 @@ export async function sendScanNotifications(
     return { emailResults, errors };
   }
 
-  const { sendNewScanNotificationEmail } = await import("@/lib/email");
+  const { sendNewScanNotificationEmail, sendJobCandidateEmail } = await import("@/lib/email");
 
   for (const raw of eligibleUsers) {
     const u = raw as Record<string, unknown>;
@@ -46,16 +55,50 @@ export async function sendScanNotifications(
       continue;
     }
 
+    const email = u.email as string;
+
     try {
-      console.log(`[cron email] → sending scan notification to ${u.email}`);
-      await sendNewScanNotificationEmail(companiesScanned, u.email as string);
-      console.log(`[cron email] ✓ sent to ${u.email}`);
-      emailResults.push({ email: u.email as string, sent: true });
+      if (deadlineAt !== undefined && Date.now() >= deadlineAt) {
+        console.log(`[cron email] ⊘ time budget exceeded — generic note only for ${email}`);
+        await sendNewScanNotificationEmail(companiesScanned, email);
+        emailResults.push({ email, sent: true });
+        continue;
+      }
+
+      const userId = u.id as string;
+      const resolvedSettings = await resolveUserSettingsForBackground(userId);
+      const candidateSet = await computeEmailCandidateSet(db, userId, resolvedSettings);
+
+      if (candidateSet.jobs.length === 0) {
+        console.log(`[cron email] → no new candidates for ${email} — sending scan note`);
+        await sendNewScanNotificationEmail(companiesScanned, email);
+      } else {
+        console.log(
+          `[cron email] → sending ${candidateSet.jobs.length} candidates to ${email} ` +
+            `(${candidateSet.candidateCount} current candidates, +${candidateSet.remainingCount} beyond cap)`,
+        );
+        await sendJobCandidateEmail({
+          recipient: email,
+          jobs: candidateSet.jobs,
+          candidateCount: candidateSet.candidateCount,
+          remainingCount: candidateSet.remainingCount,
+          aiFilterPassedCount: candidateSet.aiFilterPassedCount,
+          hasGeminiKey: Boolean(u.gemini_api_key),
+        });
+        await recordEmailedCandidates(
+          db,
+          userId,
+          candidateSet.jobs.map((job) => job.id),
+        );
+      }
+
+      console.log(`[cron email] ✓ sent to ${email}`);
+      emailResults.push({ email, sent: true });
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      console.error(`[cron email] ✗ failed for ${u.email}: ${msg}`);
-      emailResults.push({ email: u.email as string, sent: false, error: msg });
-      errors.push(`Email failed for ${u.email}: ${msg}`);
+      console.error(`[cron email] ✗ failed for ${email}: ${msg}`);
+      emailResults.push({ email, sent: false, error: msg });
+      errors.push(`Email failed for ${email}: ${msg}`);
     }
   }
 

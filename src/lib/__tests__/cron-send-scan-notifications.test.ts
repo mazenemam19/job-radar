@@ -1,10 +1,22 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import type { ScoredJob } from "../types";
 
 vi.mock("@/lib/email", () => ({
   sendNewScanNotificationEmail: vi.fn().mockResolvedValue(undefined),
+  sendJobCandidateEmail: vi.fn().mockResolvedValue(undefined),
 }));
 
-import { sendNewScanNotificationEmail } from "@/lib/email";
+vi.mock("../settings", () => ({
+  resolveUserSettingsForBackground: vi.fn().mockResolvedValue({}),
+}));
+
+vi.mock("../cron/email-candidates", () => ({
+  computeEmailCandidateSet: vi.fn(),
+  recordEmailedCandidates: vi.fn().mockResolvedValue(undefined),
+}));
+
+import { sendNewScanNotificationEmail, sendJobCandidateEmail } from "@/lib/email";
+import { computeEmailCandidateSet, recordEmailedCandidates } from "../cron/email-candidates";
 import { sendScanNotifications } from "../cron/send-scan-notifications";
 
 function makeDb(users: Array<Record<string, unknown>> | null) {
@@ -14,13 +26,58 @@ function makeDb(users: Array<Record<string, unknown>> | null) {
   return { from: vi.fn().mockReturnValue({ select }) };
 }
 
+function makeCandidateJob(id: string): ScoredJob {
+  return {
+    id,
+    title: `Engineer ${id}`,
+    company: "Acme",
+    location: "Berlin, Germany",
+    country: "Germany",
+    country_flag: "🇩🇪",
+    url: `https://example.com/jobs/${id}`,
+    description: "React and TypeScript",
+    posted_at: new Date().toISOString(),
+    fetched_at: new Date().toISOString(),
+    date_unknown: false,
+    is_remote: false,
+    salary: null,
+    mode: "global",
+    visa_sponsorship: false,
+    source_name: "Acme",
+    ats_type: "greenhouse",
+    created_at: new Date().toISOString(),
+    skill_match_score: 5,
+    recency_score: 3,
+    relocation_bonus: 0,
+    total_score: 80,
+    matched_skills: ["React"],
+    bonus_skills: [],
+    gemini_pass: true,
+    gemini_reason: null,
+    gemini_reviewed: false,
+  } as ScoredJob;
+}
+
+const eligibleUser = {
+  id: "user-1",
+  email: "in@example.com",
+  gemini_api_key: "key",
+  user_settings: { email_alerts_enabled: true },
+};
+
 describe("sendScanNotifications", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(computeEmailCandidateSet).mockResolvedValue({
+      jobs: [],
+      candidateCount: 0,
+      remainingCount: 0,
+      aiFilterPassedCount: 0,
+    });
   });
 
   it("is a no-op when no companies were scanned", async () => {
-    const db = makeDb([{ email: "a@example.com", user_settings: null }]);
+    const db = makeDb([eligibleUser]);
     const result = await sendScanNotifications(db as never, 0);
 
     expect(db.from).not.toHaveBeenCalled();
@@ -28,30 +85,81 @@ describe("sendScanNotifications", () => {
     expect(result.errors).toEqual([]);
   });
 
-  it("sends to eligible users and skips opted-out ones", async () => {
+  it("sends the candidate email and records the jobs when new candidates exist", async () => {
+    const jobs = [makeCandidateJob("job-a"), makeCandidateJob("job-b")];
+    vi.mocked(computeEmailCandidateSet).mockResolvedValue({
+      jobs,
+      candidateCount: 12,
+      remainingCount: 2,
+      aiFilterPassedCount: 3,
+    });
+
+    const db = makeDb([eligibleUser]);
+    const result = await sendScanNotifications(db as never, 3);
+
+    expect(sendJobCandidateEmail).toHaveBeenCalledTimes(1);
+    expect(sendJobCandidateEmail).toHaveBeenCalledWith({
+      recipient: "in@example.com",
+      jobs,
+      candidateCount: 12,
+      remainingCount: 2,
+      aiFilterPassedCount: 3,
+      hasGeminiKey: true,
+    });
+    expect(recordEmailedCandidates).toHaveBeenCalledWith(expect.anything(), "user-1", [
+      "job-a",
+      "job-b",
+    ]);
+    expect(sendNewScanNotificationEmail).not.toHaveBeenCalled();
+    expect(result.emailResults).toEqual([{ email: "in@example.com", sent: true }]);
+  });
+
+  it("falls back to the generic scan note when there are no new candidates", async () => {
+    const db = makeDb([eligibleUser]);
+    const result = await sendScanNotifications(db as never, 3);
+
+    expect(sendJobCandidateEmail).not.toHaveBeenCalled();
+    expect(sendNewScanNotificationEmail).toHaveBeenCalledWith(3, "in@example.com");
+    expect(recordEmailedCandidates).not.toHaveBeenCalled();
+    expect(result.emailResults).toEqual([{ email: "in@example.com", sent: true }]);
+  });
+
+  it("skips opted-out users without computing candidates", async () => {
     const db = makeDb([
-      { email: "in@example.com", user_settings: { email_alerts_enabled: true } },
-      { email: "out@example.com", user_settings: { email_alerts_enabled: false } },
-      { email: "default@example.com", user_settings: null },
+      { ...eligibleUser, email: "out@example.com", user_settings: { email_alerts_enabled: false } },
+      { ...eligibleUser, email: "default@example.com", user_settings: null },
     ]);
 
     const result = await sendScanNotifications(db as never, 3);
 
-    expect(sendNewScanNotificationEmail).toHaveBeenCalledTimes(2);
-    expect(sendNewScanNotificationEmail).toHaveBeenCalledWith(3, "in@example.com");
+    expect(computeEmailCandidateSet).toHaveBeenCalledTimes(1);
+    expect(sendNewScanNotificationEmail).toHaveBeenCalledTimes(1);
     expect(sendNewScanNotificationEmail).toHaveBeenCalledWith(3, "default@example.com");
-    expect(result.emailResults.filter((r) => r.sent)).toHaveLength(2);
+    expect(result.emailResults).toHaveLength(1);
+  });
+
+  it("sends only the generic note once the time budget is exceeded", async () => {
+    const db = makeDb([eligibleUser]);
+    const result = await sendScanNotifications(db as never, 3, Date.now() - 1);
+
+    expect(computeEmailCandidateSet).not.toHaveBeenCalled();
+    expect(sendNewScanNotificationEmail).toHaveBeenCalledWith(3, "in@example.com");
+    expect(result.emailResults).toEqual([{ email: "in@example.com", sent: true }]);
   });
 
   it("records a failed send as an error without stopping the rest", async () => {
     const db = makeDb([
-      { email: "fails@example.com", user_settings: { email_alerts_enabled: true } },
-      { email: "ok@example.com", user_settings: { email_alerts_enabled: true } },
+      { ...eligibleUser, id: "user-fail", email: "fails@example.com" },
+      { ...eligibleUser, id: "user-ok", email: "ok@example.com" },
     ]);
 
-    vi.mocked(sendNewScanNotificationEmail)
-      .mockRejectedValueOnce(new Error("smtp down"))
-      .mockResolvedValueOnce(undefined);
+    vi.mocked(sendJobCandidateEmail).mockRejectedValueOnce(new Error("smtp down"));
+    vi.mocked(computeEmailCandidateSet).mockResolvedValue({
+      jobs: [makeCandidateJob("job-a")],
+      candidateCount: 1,
+      remainingCount: 0,
+      aiFilterPassedCount: 0,
+    });
 
     const result = await sendScanNotifications(db as never, 2);
 

@@ -16,6 +16,11 @@ const FETCH_TIME_BUDGET_MS = 270_000;
 
 const HARD_FETCH_CUTOFF_MS = 250_000;
 
+/** The email phase may compute per-user candidate sets; stop starting new
+ *  per-user work once this is reached so the phase stays inside the route's
+ *  maxDuration (300s) — later users fall back to the lightweight generic note. */
+const EMAIL_PHASE_DEADLINE_MS = 290_000;
+
 /** Pushes message onto errors if non-null. Keeps null-check branches out of runCronJob itself. */
 function pushError(errors: string[], message: string | null): void {
   if (message) errors.push(message);
@@ -144,6 +149,7 @@ export async function runCronJob(
   const { emailResults, errors: emailErrors } = await sendScanNotifications(
     db,
     companies?.length ?? 0,
+    startMs + EMAIL_PHASE_DEADLINE_MS,
   );
   errors.push(...emailErrors);
   console.log(`[cron] run complete (+${Date.now() - startMs}ms)`);

@@ -54,6 +54,26 @@ function passesQuickTextCandidate(
 }
 
 /**
+ * The dashboard's pre-Gemini candidate set: DB-filtered pool → quick text
+ * check → settings/global-mode gates. Exported so the cron email path can
+ * compute the exact same set (issue #138) — an email must never list a job
+ * the dashboard would drop for non-AI reasons.
+ */
+export function selectPreGeminiCandidates(rawJobs: RawJob[], settings: ResolvedSettings): RawJob[] {
+  const requiredTerms =
+    settings.required_keywords.length > 0 ? settings.required_keywords : settings.expert_skills;
+  const skillTerms = [...settings.expert_skills, ...settings.secondary_skills];
+
+  const quickTextCandidates = rawJobs.filter((job) =>
+    passesQuickTextCandidate(job, requiredTerms, skillTerms),
+  );
+
+  return quickTextCandidates.filter(
+    (job) => passesSettingsGate(job, settings) && passesGlobalModeGate(job, settings),
+  );
+}
+
+/**
  * Applies the in-memory settings gates → Gemini → score → merge to a raw job
  * pool that has already passed inexpensive DB-side date/location/type filters.
  * Text matching stays here: the candidate pool is limited only after the
@@ -81,17 +101,7 @@ export async function buildFeed(
   db: SupabaseClient<Database>,
   requestDeadlineAt?: number,
 ): Promise<FeedResult> {
-  const requiredTerms =
-    settings.required_keywords.length > 0 ? settings.required_keywords : settings.expert_skills;
-  const skillTerms = [...settings.expert_skills, ...settings.secondary_skills];
-
-  const quickTextCandidates = rawJobs.filter((job) =>
-    passesQuickTextCandidate(job, requiredTerms, skillTerms),
-  );
-
-  const afterSettingsFilter = quickTextCandidates.filter(
-    (job) => passesSettingsGate(job, settings) && passesGlobalModeGate(job, settings),
-  );
+  const afterSettingsFilter = selectPreGeminiCandidates(rawJobs, settings);
 
   const geminiFiltered = geminiApiKey
     ? requestDeadlineAt === undefined
