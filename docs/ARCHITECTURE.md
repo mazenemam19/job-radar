@@ -45,7 +45,7 @@ flowchart TB
     subgraph Lib["src/lib"]
         Runner["runner.ts"]
         AtsBridge["ats-bridge.ts"]
-        AtsUtils["sources/ats/<br/>8 ATS fetchers"]
+        AtsUtils["sources/ats/<br/>9 ATS fetchers"]
         SettingsLib["settings.ts"]
         Scoring["scoring.ts"]
         GeminiLib["gemini*.ts"]
@@ -190,7 +190,7 @@ GitHub Actions (cron.yml, 07:00 + 16:00 UTC)
           HARD_FETCH_CUTOFF_MS (250s) ceilings how long the phase is waited
           for before moving on with whatever's been fetched
        5. fetchCompany() [ats-bridge.ts] dispatches to the right ATS
-          fetcher in sources/ats/ (8 ATS types), normalizes
+          fetcher in sources/ats/ (9 ATS types), normalizes
           the result into RawJob, and flags date_unknown jobs
        6. Upsert all jobs into raw_jobs (chunks of 500, ON CONFLICT id)
        7. Bump app_config.last_cron_at → invalidates every user's cache
@@ -384,10 +384,15 @@ survived the free stages:
 
 ## 7. ATS ingestion layer
 
-Eight independent ATS fetchers live in `src/lib/sources/ats/` — Greenhouse,
-Lever, Ashby, Workable, Teamtailor, Breezy, SmartRecruiters, BambooHR — each
-returning a normalized `Job[]`; `ats-utils.ts` re-exports them as the stable facade.
-Shared concerns handled across these files:
+Nine independent ATS fetchers live in `src/lib/sources/ats/` — Greenhouse,
+Lever, Ashby, Workable, Teamtailor, Breezy, SmartRecruiters, BambooHR, and
+Remotive — each returning a normalized `Job[]`; `ats-utils.ts` re-exports them
+as the stable facade. Remotive is a job board rather than a per-company ATS:
+one catalog row (`ats = 'remotive'`, country-less `🌍` flag) dispatches the
+whole public feed, each listing's own company becomes the job's `company`, and
+`source_name` stays "Remotive" — the source mention the feed's terms require,
+alongside the listing URL linking back to it. Shared concerns handled across
+these files:
 
 - **Relative date parsing** (`parseRelativeDate`) and **posting-level normalization**
   (`job-normalization.ts`: `normalizePostingLocation`, `inferWorkplaceType`,
@@ -403,7 +408,7 @@ Shared concerns handled across these files:
   type instead of each fetcher repeating (and drifting on) the same three failure
   modes; `safeFetchJson` wraps `safeFetch` + `parseJsonBody` for the common case,
   and `workable.ts` calls `parseJsonBody` directly on the `Response` its own queued
-  fetch already produced. All 8 fetchers use one or the other for their list-call.
+  fetch already produced. All 9 fetchers use one or the other for their list-call.
   Two fetchers' per-job detail-fetch fan-out (`workable.ts`, `bamboohr.ts`) are left
   on their own inline `res.ok`/`try-catch` handling by design — a bad detail
   response there already degrades gracefully (falls back to the list description)
@@ -439,7 +444,10 @@ Shared concerns handled across these files:
   disk between cron runs. Lane counts and the 90s ceiling are informed defaults, not
   measured ones — none of these ATS types publish a rate limit for their
   unauthenticated endpoints, so they're tuned against `cron_logs_v2` duration and
-  429 count after live runs, not a documented number.
+  429 count after live runs, not a documented number. Remotive is the exception:
+  its public feed documents a stated policy (a couple of requests per day, max 4,
+  > 2/min blocked), recorded in the module header; the cron's twice-daily single
+  > fetch sits inside it.
 - **Logging**: `safeFetch`/`fetchWorkableUrl` (per request: host/slug, attempt,
   status, elapsed ms), `fetch-jobs.ts` (per company+mode: dispatch start, done, or
   skipped-past-deadline), and `runner.ts` (per phase: companies loaded, workable
@@ -563,7 +571,7 @@ src/
 ├── lib/
 │   ├── runner.ts                  # Cron orchestrator (companies → raw_jobs)
 │   ├── ats-bridge.ts              # DB row → ATS fetcher adapter
-│   ├── sources/ats-utils.ts       # Stable facade over sources/ats/ (8 fetchers + shared utilities)
+│   ├── sources/ats-utils.ts       # Stable facade over sources/ats/ (9 fetchers + shared utilities)
 │   ├── settings.ts                # Default ⊕ user settings resolution
 │   ├── scoring.ts                 # Date/settings gates + scoring + merge/dedupe
 │   ├── gemini.ts                  # Per-user Gemini filtering + strategy (fallback/batch/review-cache in sibling files)
