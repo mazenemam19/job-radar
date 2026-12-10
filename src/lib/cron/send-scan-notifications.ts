@@ -11,24 +11,21 @@ export interface SendScanNotificationsResult {
 }
 
 /**
- * Sends each eligible user their job-alert email: new pre-Gemini candidates
- * (scored, capped, deduped against `user_emailed_job_candidates`), or — when
- * nothing is new — the generic scan-complete note. No-op if no companies were
- * scanned this run.
+ * Sends each eligible user a job-alert email carrying new pre-Gemini
+ * candidates (scored, capped, deduped against `user_emailed_job_candidates`).
+ * A user with nothing new to announce receives no email at all — the alert
+ * only ever carries confirmed candidate jobs (#153).
  *
  * `deadlineAt` bounds the per-user candidate computation: once the cron's
- * time budget is exceeded, remaining users get the lightweight generic note
- * instead of a full pipeline run, so the email phase can't overrun the route.
+ * time budget is exceeded, remaining users are skipped entirely, so the
+ * email phase can't overrun the route.
  */
 export async function sendScanNotifications(
   db: AdminDb,
-  companiesScanned: number,
   deadlineAt?: number,
 ): Promise<SendScanNotificationsResult> {
   const emailResults: EmailSendResult[] = [];
   const errors: string[] = [];
-
-  if (companiesScanned <= 0) return { emailResults, errors };
 
   const { data: eligibleUsers } = await db
     .from("user_profiles")
@@ -41,7 +38,7 @@ export async function sendScanNotifications(
     return { emailResults, errors };
   }
 
-  const { sendNewScanNotificationEmail, sendJobCandidateEmail } = await import("@/lib/email");
+  const { sendJobCandidateEmail } = await import("@/lib/email");
   const sharedDefaults = await getDefaultSettings();
 
   for (const raw of eligibleUsers) {
@@ -60,9 +57,7 @@ export async function sendScanNotifications(
 
     try {
       if (deadlineAt !== undefined && Date.now() >= deadlineAt) {
-        console.log(`[cron email] ⊘ time budget exceeded — generic note only for ${email}`);
-        await sendNewScanNotificationEmail(companiesScanned, email);
-        emailResults.push({ email, sent: true });
+        console.log(`[cron email] ⊘ time budget exceeded — staying silent for ${email}`);
         continue;
       }
 
@@ -71,27 +66,30 @@ export async function sendScanNotifications(
       const candidateSet = await computeEmailCandidateSet(db, userId, resolvedSettings);
 
       if (candidateSet.jobs.length === 0) {
-        console.log(`[cron email] → no new candidates for ${email} — sending scan note`);
-        await sendNewScanNotificationEmail(companiesScanned, email);
-      } else {
         console.log(
-          `[cron email] → sending ${candidateSet.jobs.length} candidates to ${email} ` +
-            `(${candidateSet.candidateCount} current candidates, +${candidateSet.remainingCount} beyond cap)`,
+          `[cron email] ⊘ no new confirmed candidates for ${email} — staying silent ` +
+            `(${candidateSet.candidateCount} candidates, none listable)`,
         );
-        await sendJobCandidateEmail({
-          recipient: email,
-          jobs: candidateSet.jobs,
-          candidateCount: candidateSet.candidateCount,
-          remainingCount: candidateSet.remainingCount,
-          aiFilterPassedCount: candidateSet.aiFilterPassedCount,
-          hasGeminiKey: Boolean(u.gemini_api_key),
-        });
-        await recordEmailedCandidates(
-          db,
-          userId,
-          candidateSet.jobs.map((job) => job.id),
-        );
+        continue;
       }
+
+      console.log(
+        `[cron email] → sending ${candidateSet.jobs.length} candidates to ${email} ` +
+          `(${candidateSet.candidateCount} current candidates, +${candidateSet.remainingCount} beyond cap)`,
+      );
+      await sendJobCandidateEmail({
+        recipient: email,
+        jobs: candidateSet.jobs,
+        candidateCount: candidateSet.candidateCount,
+        remainingCount: candidateSet.remainingCount,
+        aiFilterPassedCount: candidateSet.aiFilterPassedCount,
+        hasGeminiKey: Boolean(u.gemini_api_key),
+      });
+      await recordEmailedCandidates(
+        db,
+        userId,
+        candidateSet.jobs.map((job) => job.id),
+      );
 
       console.log(`[cron email] ✓ sent to ${email}`);
       emailResults.push({ email, sent: true });

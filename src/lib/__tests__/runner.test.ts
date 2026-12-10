@@ -221,7 +221,7 @@ describe("runCronJob — email phase", () => {
     vi.clearAllMocks();
   });
 
-  it("calls sendScanNotifications with the scanned company count and a future deadline", async () => {
+  it("calls sendScanNotifications with a future deadline", async () => {
     const company = makeCompanyRow();
     const jobs = [makeRawJob("j1")];
 
@@ -241,9 +241,8 @@ describe("runCronJob — email phase", () => {
     await runCronJob("manual");
 
     expect(sendScanNotifications).toHaveBeenCalledTimes(1);
-    const [dbArg, companiesArg, deadlineArg] = vi.mocked(sendScanNotifications).mock.calls[0];
+    const [dbArg, deadlineArg] = vi.mocked(sendScanNotifications).mock.calls[0];
     expect(dbArg).toBe(mockDb);
-    expect(companiesArg).toBe(1);
     expect(deadlineArg).toBeGreaterThan(Date.now());
   });
 
