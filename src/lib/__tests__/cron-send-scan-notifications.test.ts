@@ -2,7 +2,6 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { ScoredJob } from "../types";
 
 vi.mock("@/lib/email", () => ({
-  sendNewScanNotificationEmail: vi.fn().mockResolvedValue(undefined),
   sendJobCandidateEmail: vi.fn().mockResolvedValue(undefined),
 }));
 
@@ -16,7 +15,7 @@ vi.mock("../cron/email-candidates", () => ({
   recordEmailedCandidates: vi.fn().mockResolvedValue(undefined),
 }));
 
-import { sendNewScanNotificationEmail, sendJobCandidateEmail } from "@/lib/email";
+import { sendJobCandidateEmail } from "@/lib/email";
 import { computeEmailCandidateSet, recordEmailedCandidates } from "../cron/email-candidates";
 import { sendScanNotifications } from "../cron/send-scan-notifications";
 
@@ -77,15 +76,6 @@ describe("sendScanNotifications", () => {
     });
   });
 
-  it("is a no-op when no companies were scanned", async () => {
-    const db = makeDb([eligibleUser]);
-    const result = await sendScanNotifications(db as never, 0);
-
-    expect(db.from).not.toHaveBeenCalled();
-    expect(result.emailResults).toEqual([]);
-    expect(result.errors).toEqual([]);
-  });
-
   it("sends the candidate email and records the jobs when new candidates exist", async () => {
     const jobs = [makeCandidateJob("job-a"), makeCandidateJob("job-b")];
     vi.mocked(computeEmailCandidateSet).mockResolvedValue({
@@ -96,7 +86,7 @@ describe("sendScanNotifications", () => {
     });
 
     const db = makeDb([eligibleUser]);
-    const result = await sendScanNotifications(db as never, 3);
+    const result = await sendScanNotifications(db as never);
 
     expect(sendJobCandidateEmail).toHaveBeenCalledTimes(1);
     expect(sendJobCandidateEmail).toHaveBeenCalledWith({
@@ -111,41 +101,38 @@ describe("sendScanNotifications", () => {
       "job-a",
       "job-b",
     ]);
-    expect(sendNewScanNotificationEmail).not.toHaveBeenCalled();
     expect(result.emailResults).toEqual([{ email: "in@example.com", sent: true }]);
   });
 
-  it("falls back to the generic scan note when there are no new candidates", async () => {
+  it("stays silent when there are no confirmed candidates", async () => {
     const db = makeDb([eligibleUser]);
-    const result = await sendScanNotifications(db as never, 3);
+    const result = await sendScanNotifications(db as never);
 
     expect(sendJobCandidateEmail).not.toHaveBeenCalled();
-    expect(sendNewScanNotificationEmail).toHaveBeenCalledWith(3, "in@example.com");
     expect(recordEmailedCandidates).not.toHaveBeenCalled();
-    expect(result.emailResults).toEqual([{ email: "in@example.com", sent: true }]);
+    expect(result.emailResults).toEqual([]);
+    expect(result.errors).toEqual([]);
   });
 
-  it("skips opted-out users without computing candidates", async () => {
+  it("stays silent for opted-out users without computing candidates", async () => {
     const db = makeDb([
       { ...eligibleUser, email: "out@example.com", user_settings: { email_alerts_enabled: false } },
-      { ...eligibleUser, email: "default@example.com", user_settings: null },
     ]);
 
-    const result = await sendScanNotifications(db as never, 3);
-
-    expect(computeEmailCandidateSet).toHaveBeenCalledTimes(1);
-    expect(sendNewScanNotificationEmail).toHaveBeenCalledTimes(1);
-    expect(sendNewScanNotificationEmail).toHaveBeenCalledWith(3, "default@example.com");
-    expect(result.emailResults).toHaveLength(1);
-  });
-
-  it("sends only the generic note once the time budget is exceeded", async () => {
-    const db = makeDb([eligibleUser]);
-    const result = await sendScanNotifications(db as never, 3, Date.now() - 1);
+    const result = await sendScanNotifications(db as never);
 
     expect(computeEmailCandidateSet).not.toHaveBeenCalled();
-    expect(sendNewScanNotificationEmail).toHaveBeenCalledWith(3, "in@example.com");
-    expect(result.emailResults).toEqual([{ email: "in@example.com", sent: true }]);
+    expect(sendJobCandidateEmail).not.toHaveBeenCalled();
+    expect(result.emailResults).toEqual([]);
+  });
+
+  it("stays silent once the time budget is exceeded", async () => {
+    const db = makeDb([eligibleUser]);
+    const result = await sendScanNotifications(db as never, Date.now() - 1);
+
+    expect(computeEmailCandidateSet).not.toHaveBeenCalled();
+    expect(sendJobCandidateEmail).not.toHaveBeenCalled();
+    expect(result.emailResults).toEqual([]);
   });
 
   it("records a failed send as an error without stopping the rest", async () => {
@@ -162,7 +149,7 @@ describe("sendScanNotifications", () => {
       aiFilterPassedCount: 0,
     });
 
-    const result = await sendScanNotifications(db as never, 2);
+    const result = await sendScanNotifications(db as never);
 
     expect(result.errors).toEqual(["Email failed for fails@example.com: smtp down"]);
     expect(result.emailResults).toContainEqual({ email: "ok@example.com", sent: true });
@@ -170,9 +157,9 @@ describe("sendScanNotifications", () => {
 
   it("returns empty results when there are no eligible users", async () => {
     const db = makeDb([]);
-    const result = await sendScanNotifications(db as never, 5);
+    const result = await sendScanNotifications(db as never);
 
-    expect(sendNewScanNotificationEmail).not.toHaveBeenCalled();
+    expect(sendJobCandidateEmail).not.toHaveBeenCalled();
     expect(result.emailResults).toEqual([]);
   });
 });
