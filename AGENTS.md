@@ -151,8 +151,8 @@ quality-gate, proceed anyway".
 - cron → fetchCompany() → processJobs() → raw_jobs (global table)
 - user opens dashboard → jr_get_filtered_raw_jobs_for_profile RPC (date + workplace/employment/location filter in SQL) → passesQuickTextCandidate → passesSettingsGate → passesGlobalModeGate → filterJobsWithGemini (persistent user_job_gemini_reviews cache) → scoreJob → user_jobs_cache
 - Email sent from cron after scrape: per-user pre-Gemini candidate jobs (scored, top-10,
-  deduped via `user_emailed_job_candidates`), or the generic "scan complete" note when
-  nothing is new
+  deduped via `user_emailed_job_candidates`); users with nothing new receive no email at all
+  (the generic "scan complete" fallback was removed in #153)
 
 ### Security
 
