@@ -523,11 +523,10 @@ Two email types, both sent via Nodemailer/SMTP (`src/lib/email.ts`):
   shared with `mergeJobs`); the review-cache annotation reads persisted
   `user_job_gemini_reviews` decisions at zero Gemini cost. Settings resolve
   through `resolveUserSettingsForBackground` (admin client) because the
-  request-scoped resolver returns nothing in cron. Gated by
-  `companiesScanned > 0`; the email phase carries a deadline so late users get
-  the generic note instead of overrunning `maxDuration`.
-- **Scan complete** — the generic fallback for users whose confirmed candidate
-  set is empty this run (and for anyone past the email-phase deadline).
+  request-scoped resolver returns nothing in cron. The email phase carries a
+  deadline so late users are skipped instead of overrunning `maxDuration`; a
+  user with an empty confirmed set receives nothing at all (#153) — the alert
+  only ever carries new confirmed candidate jobs.
 - **Monthly salary reminder** — sent to users whose most recent `salary_reports`
   entry is stale, via the standalone monthly script/workflow above.
 
