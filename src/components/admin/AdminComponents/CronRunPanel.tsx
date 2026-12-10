@@ -71,7 +71,7 @@ function useCronRerun() {
   async function rerunCron() {
     if (
       !window.confirm(
-        "Run the live job scan now? This fetches every active source and may send scan-complete emails.",
+        "Run the live job scan now? This fetches every active source and may send job-alert emails to opted-in users.",
       )
     ) {
       return;

@@ -126,6 +126,24 @@ describe("sendScanNotifications", () => {
     expect(result.emailResults).toEqual([]);
   });
 
+  it("treats missing user_settings as alerts enabled", async () => {
+    vi.mocked(computeEmailCandidateSet).mockResolvedValue({
+      jobs: [makeCandidateJob("job-a")],
+      candidateCount: 1,
+      remainingCount: 0,
+      aiFilterPassedCount: 0,
+    });
+
+    const db = makeDb([{ ...eligibleUser, email: "default@example.com", user_settings: null }]);
+    const result = await sendScanNotifications(db as never);
+
+    expect(computeEmailCandidateSet).toHaveBeenCalledTimes(1);
+    expect(sendJobCandidateEmail).toHaveBeenCalledWith(
+      expect.objectContaining({ recipient: "default@example.com" }),
+    );
+    expect(result.emailResults).toEqual([{ email: "default@example.com", sent: true }]);
+  });
+
   it("stays silent once the time budget is exceeded", async () => {
     const db = makeDb([eligibleUser]);
     const result = await sendScanNotifications(db as never, Date.now() - 1);
