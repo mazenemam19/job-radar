@@ -52,6 +52,10 @@ new current state — before starting the next ticket:
   entries for tracked initiatives.
 - `docs/solutions/<bugs|features>/` — a root-cause writeup for non-trivial
   bugs and integrations (see "Solved Problems" below).
+- `README.md` — updated at the end of a task whenever the change makes it
+  relevant: user-facing behavior, setup/env, scripts, pages, or structure.
+  Skip when a task genuinely cannot affect it (internal refactors, fixes with
+  no surface change).
 - GitHub issue + Project #3 board card — closed/updated alongside the merge.
 
 This maintains existing docs; it does not license unsolicited new narrative
@@ -68,7 +72,8 @@ files (rule 3 still applies).
 5. Merge with CI green; close the issue and its board card (epics that stay open
    get a status comment + card status, not closure). Keep board⇄issue parity:
    every open issue has a card on Project #3, created when the issue is filed.
-6. **Last step:** update docs + CHANGELOG per rule 5, then confirm main CI.
+6. **Last step:** update docs + CHANGELOG + README (when relevant) per rule 5,
+   then confirm main CI.
 
 ## Project Notes
 

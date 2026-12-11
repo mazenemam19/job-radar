@@ -18,15 +18,17 @@ keywords, blacklisted locations, Gemini's filter prompt) lives in
 
 ## ✨ Features
 
-| Page         | What it's for                                                                                   |
-| ------------ | ----------------------------------------------------------------------------------------------- |
-| `/dashboard` | Personalized, scored job feed across all enabled pipelines                                      |
-| `/pipeline`  | Funnel view of how many jobs survive each filtering stage                                       |
-| `/tracker`   | Kanban-style tracker for applications (saved → applied → interviewing → offer/rejected/ghosted) |
-| `/salary`    | Community-sourced salary explorer; submit your own anonymized data point                        |
-| `/settings`  | Per-user skills, seniority, keyword rules, pipelines, and Gemini prompt                         |
-| `/submit`    | Public form to suggest a new company to scrape                                                  |
-| `/admin`     | Admin-only: users, companies, global defaults, pending submissions                              |
+| Page         | What it's for                                                                                  |
+| ------------ | ---------------------------------------------------------------------------------------------- |
+| `/dashboard` | Personalized, scored job feed across all enabled pipelines                                     |
+| `/job/[id]`  | Full posting detail: language/work-authorization clues with evidence, score breakdown          |
+| `/pipeline`  | Funnel view of how many jobs survive each filtering stage                                      |
+| `/tracker`   | Status-tracked application list (saved → applied → interviewing → offer/rejected/ghosted)      |
+| `/salary`    | Community-sourced salary explorer; submit your own anonymized data point                       |
+| `/settings`  | Per-user skills, seniority, keyword rules, pipelines, source-country visibility, Gemini prompt |
+| `/companies` | Public read-only directory of featured companies                                               |
+| `/submit`    | Public form to suggest a new company to scrape                                                 |
+| `/admin`     | Admin-only: users, companies, global defaults, pending submissions, controlled cron rerun      |
 
 ---
 
@@ -39,47 +41,69 @@ Two pipelines, each independently toggleable per user in `/settings`:
 | 🇪🇬 **Local**  | Egypt-based companies               |
 | 🌐 **Global** | Worldwide remote-friendly companies |
 
-Companies are sourced via Greenhouse, Lever, Ashby, Workable, Teamtailor,
-Breezy, SmartRecruiters, and BambooHR. New companies can be submitted
-publicly at `/submit` and approved by an admin at `/admin/submissions`.
+Companies are sourced through nine ingest paths — Greenhouse, Lever, Ashby,
+Workable, Teamtailor, Breezy, SmartRecruiters, BambooHR, and the Remotive job
+board (a board-level connector: one catalog row, many hiring companies). New
+companies can be submitted publicly at `/submit` and approved by an admin at
+`/admin/submissions`.
+
+Per-user **source-country visibility** in `/settings` hides or shows employers
+by the country of their source; postings whose source country is unknown are
+never hidden by that filter.
 
 ---
 
 ## 🚀 How filtering actually works
 
-Three stages, each cheaper than the next, so Gemini only ever sees jobs that
-already cleared the free filters first:
+Cheapest filters first, so Gemini only ever sees jobs that already cleared the
+free ones:
 
-1. **Date gate** — drops jobs older than `job_age_days` (per-user).
-2. **Settings gate** — regex-based: seniority, excluded/required keywords,
-   blacklisted locations, skill match — all against the user's own
+1. **Database RPC** (`jr_get_filtered_raw_jobs_for_profile`) — the user's date
+   window, workplace/employment types, source-country exclusions, and location
+   preferences are applied in SQL, before the 2,000-row candidate cap, and
+   returned with a per-stage funnel.
+2. **Text + settings gates** — a quick skill/required-term pass, then the
+   regex gates: seniority, excluded/required keywords, blacklisted locations,
+   skill match, and the global-mode region rules — all against the user's own
    `/settings`, never a hardcoded list.
 3. **Gemini gate** — the user's own Gemini API key evaluates what survived
    stage 2 against their own custom filter prompt, returning a pass/fail plus
-   a short reason for each job. Fails open (a Gemini error doesn't silently
-   lose a job).
+   a short reason per job. Decisions persist per prompt hash
+   (`user_job_gemini_reviews`), so unchanged jobs are never re-reviewed; a
+   Gemini failure fails open rather than silently losing a job.
 
 Scoring after that: skill match, recency (always computed live, never frozen
 at insert time), and relocation bonus — weights configurable per user.
 **Bonus skills** ("nice to have," e.g. Docker/AWS) are shown but never scored.
 
+**Location honesty:** when your search profile pins locations, postings whose
+country cannot be resolved stay visible in a collapsed "Location needs review"
+section and are excluded from confirmed match counts until normalization gives
+them a country.
+
 Per-user results are cached (`user_jobs_cache`) and only recomputed when the
 shared raw job pool is newer than the cache — most dashboard loads are
-instant; only the first load after a cron run takes ~10-15s.
+instant; the first rebuild after a cron run executes the full pipeline: the RPC
+stage under its own 30 s statement budget, the rebuild overall under the
+route's 50 s request deadline.
 
 ---
 
 ## ⏰ Scheduling
 
-Two GitHub Actions workflows, both calling `/api/cron`:
+Two **scheduled** GitHub Actions workflows:
 
-- `.github/workflows/cron.yml` — the scrape, twice daily (07:00 + 16:00 UTC).
+- `.github/workflows/cron.yml` — the scrape, twice daily (07:00 + 16:00 UTC),
+  calling `POST /api/cron`.
 - `.github/workflows/salary-reminders.yml` — monthly (1st @ 09:00 UTC), runs
   `scripts/send-salary-reminders.ts` directly (not an API route).
 
-Both require these repo secrets: `CRON_SECRET`, `VERCEL_PRODUCTION_URL`,
-`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SMTP_HOST`, `SMTP_PORT`,
-`SMTP_USER`, `SMTP_PASS`.
+A manual rerun from `/admin` is lock-protected (`cron_run_lock`) so it can
+never overlap the scheduled scrape. Across the two workflows these repo secrets
+are required: `CRON_SECRET`, `VERCEL_PRODUCTION_URL`, `SUPABASE_URL`,
+`SUPABASE_SERVICE_ROLE_KEY`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`
+(the exact per-workflow split is in ARCHITECTURE §9; `cron.yml` needs only
+`CRON_SECRET` + `VERCEL_PRODUCTION_URL`).
 
 For local/manual runs: `pnpm run cron` and `pnpm run salary-reminders`.
 
@@ -87,11 +111,14 @@ For local/manual runs: `pnpm run cron` and `pnpm run salary-reminders`.
 
 ## 📧 Email alerts
 
-Per-user opt-in (`/settings` → Email Alerts), two templates:
+Per-user opt-out (`/settings` → Email Alerts, default on):
 
-- **Scan complete** — sent after each cron run to eligible users. Generic
-  notification that new jobs are available; no job listings included (users
-  open the dashboard to see their personalized results).
+- **Job alert** — sent after each cron run **only when there is something to
+  show**: the user's pre-Gemini candidate set (the dashboard's exact pipeline
+  minus the AI-filter stage), scored, capped at top 10, explicitly labeled
+  "before your AI filter". Each job is emailed **at most once per user, ever**
+  (dedupe via `user_emailed_job_candidates`). When there is nothing new, the
+  user receives **nothing** — no placeholder note.
 - **Monthly salary reminder** — nudges users whose salary report is stale.
 
 ---
@@ -105,7 +132,10 @@ Per-user opt-in (`/settings` → Email Alerts), two templates:
 - **Backend**: Supabase Postgres. Key tables: `user_profiles`, `ats_companies`,
   `raw_jobs`, `user_jobs_cache`, `user_settings`, `default_settings`,
   `app_config`, `cron_logs_v2`, `ats_submissions`, `salary_reports`,
-  `tracker_entries`.
+  `tracker_entries`, `user_job_gemini_reviews`, `user_emailed_job_candidates`,
+  `cron_run_lock`. Schema changes apply via `supabase db push` against the
+  synced migration registry (destructive one-off runs aside — see
+  `supabase/manual-migrations/`).
 - **AI**: Each user supplies their own Gemini API key (`user_profiles.gemini_api_key`).
 - **Email**: Nodemailer via SMTP.
 
@@ -122,19 +152,25 @@ SMTP_PORT=...
 SMTP_USER=...
 SMTP_PASS=...
 NEXT_PUBLIC_APP_URL=...
+SUPABASE_ACCESS_TOKEN=...   # local tooling only: gen:types, check:db-types, db push
 ```
+
+Non-exhaustive — see ARCHITECTURE §13 for the full variable contract.
 
 ### Scripts
 
-- `pnpm run dev` / `build` / `start` / `lint`
+- `pnpm run dev` / `build` / `start` / `lint` / `test`
 - `pnpm run cron` — run the scrape once, locally.
 - `pnpm run salary-reminders` — run the monthly salary reminder check once, locally.
+- `pnpm gen:types` / `pnpm check:db-types` — regenerate or verify the committed
+  Supabase types (the latter gates `git push`).
+- `pnpm run backfill-country-codes` — idempotent location-normalization backfill.
 
 ### Admin
 
 `/admin` (role-gated via `user_profiles.role = 'admin'`): overview stats,
 user management, company management, global defaults, pending submissions,
-and Workable rate-limit status (currently blocked slugs, configured budget).
+Workable rate-limit status, and a lock-protected manual cron rerun.
 
 ---
 
@@ -142,13 +178,16 @@ and Workable rate-limit status (currently blocked slugs, configured budget).
 
 - **Per-user source of truth**: filtering decisions live in `/settings`,
   never hardcoded in the ingestion pipeline.
-- **Cheap filters before expensive ones**: date → regex → Gemini, in that
-  order, to keep Gemini token usage proportional to what's actually worth
-  checking.
+- **Cheap filters before expensive ones**: SQL gates → regex gates → Gemini,
+  in that order, to keep Gemini token usage proportional to what's actually
+  worth checking.
 - **Transparency**: every Gemini decision returns a reason alongside its
   pass/fail; whether that reason includes a verbatim quote depends on how the
   filter prompt is written, since the prompt itself is per-user/admin
   configurable rather than fixed in code.
+- **Honest labels**: unresolvable locations render as "Location not specified"
+  rather than pretending to be a place; the alert email carries only confirmed
+  candidates and stays silent when there is nothing new.
 
 ---
 
