@@ -18,17 +18,17 @@ keywords, blacklisted locations, Gemini's filter prompt) lives in
 
 ## ✨ Features
 
-| Page         | What it's for                                                                                   |
-| ------------ | ----------------------------------------------------------------------------------------------- |
-| `/dashboard` | Personalized, scored job feed across all enabled pipelines                                      |
-| `/job/[id]`  | Full posting detail: language/work-authorization clues with evidence, score breakdown           |
-| `/pipeline`  | Funnel view of how many jobs survive each filtering stage                                       |
-| `/tracker`   | Kanban-style tracker for applications (saved → applied → interviewing → offer/rejected/ghosted) |
-| `/salary`    | Community-sourced salary explorer; submit your own anonymized data point                        |
-| `/settings`  | Per-user skills, seniority, keyword rules, pipelines, source-country visibility, Gemini prompt  |
-| `/companies` | Public read-only directory of featured companies                                                |
-| `/submit`    | Public form to suggest a new company to scrape                                                  |
-| `/admin`     | Admin-only: users, companies, global defaults, pending submissions, controlled cron rerun       |
+| Page         | What it's for                                                                                  |
+| ------------ | ---------------------------------------------------------------------------------------------- |
+| `/dashboard` | Personalized, scored job feed across all enabled pipelines                                     |
+| `/job/[id]`  | Full posting detail: language/work-authorization clues with evidence, score breakdown          |
+| `/pipeline`  | Funnel view of how many jobs survive each filtering stage                                      |
+| `/tracker`   | Status-tracked application list (saved → applied → interviewing → offer/rejected/ghosted)      |
+| `/salary`    | Community-sourced salary explorer; submit your own anonymized data point                       |
+| `/settings`  | Per-user skills, seniority, keyword rules, pipelines, source-country visibility, Gemini prompt |
+| `/companies` | Public read-only directory of featured companies                                               |
+| `/submit`    | Public form to suggest a new company to scrape                                                 |
+| `/admin`     | Admin-only: users, companies, global defaults, pending submissions, controlled cron rerun      |
 
 ---
 
@@ -76,20 +76,22 @@ Scoring after that: skill match, recency (always computed live, never frozen
 at insert time), and relocation bonus — weights configurable per user.
 **Bonus skills** ("nice to have," e.g. Docker/AWS) are shown but never scored.
 
-**Location honesty:** postings whose country cannot be resolved stay visible in
-a collapsed "Location needs review" section and are excluded from confirmed
-match counts until normalization gives them a country.
+**Location honesty:** when your search profile pins locations, postings whose
+country cannot be resolved stay visible in a collapsed "Location needs review"
+section and are excluded from confirmed match counts until normalization gives
+them a country.
 
 Per-user results are cached (`user_jobs_cache`) and only recomputed when the
 shared raw job pool is newer than the cache — most dashboard loads are
-instant; the first rebuild after a cron run executes the full pipeline, bounded
-by the RPC's own 30 s statement budget.
+instant; the first rebuild after a cron run executes the full pipeline: the RPC
+stage under its own 30 s statement budget, the rebuild overall under the
+route's 50 s request deadline.
 
 ---
 
 ## ⏰ Scheduling
 
-Two GitHub Actions workflows:
+Two **scheduled** GitHub Actions workflows:
 
 - `.github/workflows/cron.yml` — the scrape, twice daily (07:00 + 16:00 UTC),
   calling `POST /api/cron`.
@@ -97,9 +99,11 @@ Two GitHub Actions workflows:
   `scripts/send-salary-reminders.ts` directly (not an API route).
 
 A manual rerun from `/admin` is lock-protected (`cron_run_lock`) so it can
-never overlap the scheduled scrape. Both workflows require these repo secrets:
-`CRON_SECRET`, `VERCEL_PRODUCTION_URL`, `SUPABASE_URL`,
-`SUPABASE_SERVICE_ROLE_KEY`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`.
+never overlap the scheduled scrape. Across the two workflows these repo secrets
+are required: `CRON_SECRET`, `VERCEL_PRODUCTION_URL`, `SUPABASE_URL`,
+`SUPABASE_SERVICE_ROLE_KEY`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`
+(the exact per-workflow split is in ARCHITECTURE §9; `cron.yml` needs only
+`CRON_SECRET` + `VERCEL_PRODUCTION_URL`).
 
 For local/manual runs: `pnpm run cron` and `pnpm run salary-reminders`.
 
@@ -129,8 +133,9 @@ Per-user opt-out (`/settings` → Email Alerts, default on):
   `raw_jobs`, `user_jobs_cache`, `user_settings`, `default_settings`,
   `app_config`, `cron_logs_v2`, `ats_submissions`, `salary_reports`,
   `tracker_entries`, `user_job_gemini_reviews`, `user_emailed_job_candidates`,
-  `cron_run_lock`. Schema changes apply exclusively via `supabase db push`
-  against the synced migration registry.
+  `cron_run_lock`. Schema changes apply via `supabase db push` against the
+  synced migration registry (destructive one-off runs aside — see
+  `supabase/manual-migrations/`).
 - **AI**: Each user supplies their own Gemini API key (`user_profiles.gemini_api_key`).
 - **Email**: Nodemailer via SMTP.
 
@@ -149,6 +154,8 @@ SMTP_PASS=...
 NEXT_PUBLIC_APP_URL=...
 SUPABASE_ACCESS_TOKEN=...   # local tooling only: gen:types, check:db-types, db push
 ```
+
+Non-exhaustive — see ARCHITECTURE §13 for the full variable contract.
 
 ### Scripts
 
