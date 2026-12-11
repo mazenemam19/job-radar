@@ -34,12 +34,18 @@ keywords, blacklisted locations, Gemini's filter prompt) lives in
 
 ## 🛤️ Pipelines
 
-Two pipelines, each independently toggleable per user in `/settings`:
+Two ingestion pipelines, each independently toggleable per user in `/settings`:
 
-| Pipeline      | What it finds                       |
-| ------------- | ----------------------------------- |
-| 🇪🇬 **Local**  | Egypt-based companies               |
-| 🌐 **Global** | Worldwide remote-friendly companies |
+| Pipeline   | What it is                                 |
+| ---------- | ------------------------------------------ |
+| **Local**  | Ingestion tag for local-market sources     |
+| **Global** | Ingestion tag for worldwide remote sources |
+
+The tags are company-level catalog flags, not per-user definitions: what
+counts as _your_ local is user-dependent. Your search profile's target
+locations, your source-country visibility, and the dashboard's per-user tab
+grouping decide which matches you see and where they land — two users with
+different profiles see different "local" results from the same pool.
 
 Companies are sourced through nine ingest paths — Greenhouse, Lever, Ashby,
 Workable, Teamtailor, Breezy, SmartRecruiters, BambooHR, and the Remotive job
@@ -152,7 +158,6 @@ SMTP_PORT=...
 SMTP_USER=...
 SMTP_PASS=...
 NEXT_PUBLIC_APP_URL=...
-SUPABASE_ACCESS_TOKEN=...   # local tooling only: gen:types, check:db-types, db push
 ```
 
 Non-exhaustive — see ARCHITECTURE §13 for the full variable contract.
