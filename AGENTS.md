@@ -48,8 +48,6 @@ new current state — before starting the next ticket:
   existing section style (Added / Changed / Fixes / Refactoring / Testing).
 - `docs/ARCHITECTURE.md` — when the data model, request flow, filtering
   pipeline, or migration/environment model changed.
-- `docs/implementation-progress.md` — progress items and verification-log
-  entries for tracked initiatives.
 - `docs/solutions/<bugs|features>/` — a root-cause writeup for non-trivial
   bugs and integrations (see "Solved Problems" below).
 - `README.md` — updated at the end of a task whenever the change makes it
@@ -59,7 +57,10 @@ new current state — before starting the next ticket:
 - GitHub issue + Project #3 board card — closed/updated alongside the merge.
 
 This maintains existing docs; it does not license unsolicited new narrative
-files (rule 3 still applies).
+files (rule 3 still applies). `docs/implementation-progress.md` was retired on
+2026-12-11: its open items all live on GitHub issues + Project #3 cards, and
+verification evidence lives in issue/PR comments, `docs/solutions/` writeups,
+and the CHANGELOG. Do not recreate it.
 
 ## Work Process (per ticket)
 

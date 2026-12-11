@@ -53,13 +53,17 @@ All notable changes to this project are documented in this file.
   runs monthly; #147 covers failure visibility, dedupe verification, and tests)
   and #148 (salary data-model redesign) with the live-schema answers embedded;
   the ARCHITECTURE §4 `salary_reports` reference repointed to the issues.
-  Tracking now lives in one place — GitHub issues + Project #3 — with
-  `docs/implementation-progress.md` remaining the verification log.
+  Tracking now lives in one place — GitHub issues + Project #3.
 - The job-alert email stays silent when a user has no confirmed candidates (#153):
   the generic "scan complete" note (`sendNewScanNotificationEmail`) is deleted,
   the deadline-exceeded path skips instead of sending it, and `sendScanNotifications`
   loses its `companiesScanned` parameter. An email now only ever arrives carrying
   new, confirmed, scored candidate jobs — each job at most once per user.
+- `docs/implementation-progress.md` retired: every open item it tracked lives on
+  GitHub issues + Project #3 cards (#46, #69, #71, #147, #148, #150, #151), and
+  verification evidence lives in issue/PR comments, `docs/solutions/` writeups,
+  and this changelog. AGENTS.md rule 5 records the retirement so it is not
+  recreated; the README gained the same end-of-task responsibility in #156.
 
 ### Security
 
