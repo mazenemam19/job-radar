@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import type { ATSConfig, FetcherResult } from "@/types";
+import type { ATSConfig, ArbeitnowJob, FetcherResult } from "@/types";
 import type { JobMode } from "@/lib/types";
 import { safeFetchJson } from "./http";
 import { processJobs, stripHtml } from "./job-processing";
@@ -76,21 +76,8 @@ export async function fetchArbeitnow(
   };
 }
 
-interface ArbeitnowListing {
-  slug?: string;
-  company_name?: string;
-  title: string;
-  description?: string;
-  remote?: boolean;
-  url: string;
-  tags?: unknown;
-  job_types?: unknown;
-  location?: string;
-  created_at?: unknown;
-}
-
 interface FeedWalk {
-  entries: ArbeitnowListing[];
+  entries: ArbeitnowJob[];
   warnings: string[];
   firstPageError: string | null;
 }
@@ -99,7 +86,7 @@ async function walkFeed(signal?: AbortSignal): Promise<FeedWalk> {
   const first = await fetchPage(1, signal);
   if (!first.ok) return { entries: [], warnings: [], firstPageError: first.error };
 
-  const byKey = new Map<string, ArbeitnowListing>();
+  const byKey = new Map<string, ArbeitnowJob>();
   addEntries(byKey, first.entries);
   const warnings: string[] = [];
   let hasNext = first.hasNext;
@@ -144,7 +131,7 @@ function hasNextLink(links: unknown): boolean {
   return isRecord(links) && typeof links.next === "string" && links.next.trim().length > 0;
 }
 
-function addEntries(byKey: Map<string, ArbeitnowListing>, entries: unknown[]): void {
+function addEntries(byKey: Map<string, ArbeitnowJob>, entries: unknown[]): void {
   for (const entry of entries) {
     if (!isArbeitnowJob(entry)) continue;
     const key = dedupeKey(entry);
@@ -152,7 +139,7 @@ function addEntries(byKey: Map<string, ArbeitnowListing>, entries: unknown[]): v
   }
 }
 
-function dedupeKey(r: ArbeitnowListing): string {
+function dedupeKey(r: ArbeitnowJob): string {
   const slug = typeof r.slug === "string" ? r.slug.trim().toLowerCase() : "";
   return slug ? `slug:${slug}` : `url:${r.url.trim()}`;
 }
@@ -161,7 +148,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
-function isArbeitnowJob(entry: unknown): entry is ArbeitnowListing {
+function isArbeitnowJob(entry: unknown): entry is ArbeitnowJob {
   return (
     isRecord(entry) &&
     typeof entry.title === "string" &&
@@ -223,7 +210,7 @@ function pacingWait(ms: number, signal?: AbortSignal): Promise<void> {
  * through PostgREST `.in()` query strings, where long ids grow the request
  * URL; the compact form keeps it short.
  */
-function sourceKey(r: ArbeitnowListing): string {
+function sourceKey(r: ArbeitnowJob): string {
   const slug = typeof r.slug === "string" ? r.slug.trim() : "";
   if (COMPACT_SLUG.test(slug)) return slug;
   const identity = slug || r.url.trim();

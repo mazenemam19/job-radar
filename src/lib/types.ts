@@ -13,7 +13,8 @@ export type ATSType =
   | "bamboohr"
   | "remotive"
   | "remoteok"
-  | "himalayas";
+  | "himalayas"
+  | "arbeitnow";
 
 export type FilterMode = "all" | "local" | "global";
 
