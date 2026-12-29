@@ -14,7 +14,8 @@ export type ATSType =
   | "remotive"
   | "remoteok"
   | "himalayas"
-  | "arbeitnow";
+  | "arbeitnow"
+  | "weworkremotely";
 
 export type FilterMode = "all" | "local" | "global";
 
