@@ -10,18 +10,26 @@ interface Props {
   onSaved: () => void;
 }
 
-const STATUSES: { value: TrackerStatus; label: string; color: string }[] = [
-  { value: "saved", label: "Saved", color: "#64748b" },
-  { value: "applied", label: "Applied", color: "#6366f1" },
-  { value: "interviewing", label: "Interviewing", color: "#f59e0b" },
-  { value: "offer", label: "Offer", color: "#22c55e" },
-  { value: "rejected", label: "Rejected", color: "#ef4444" },
-  { value: "ghosted", label: "Ghosted", color: "#475569" },
+const STATUSES: { value: TrackerStatus; label: string; activeClass: string }[] = [
+  { value: "saved", label: "Saved", activeClass: "border-line-strong bg-line text-ink" },
+  { value: "applied", label: "Applied", activeClass: "border-accent bg-accent/15 text-accent-ink" },
+  {
+    value: "interviewing",
+    label: "Interviewing",
+    activeClass: "border-warning bg-warning/15 text-warning",
+  },
+  { value: "offer", label: "Offer", activeClass: "border-success bg-success/15 text-success" },
+  {
+    value: "rejected",
+    label: "Rejected",
+    activeClass: "border-danger bg-danger/15 text-danger",
+  },
+  { value: "ghosted", label: "Ghosted", activeClass: "border-faint bg-panel-2 text-faint" },
 ];
 
-const LABEL_CLASS = "mb-1.5 block text-xs font-medium text-[#64748b]";
+const LABEL_CLASS = "mb-1.5 block text-xs font-medium text-dim";
 const INPUT_CLASS =
-  "mb-4 w-full rounded-lg border border-[#1e1e30] bg-[#0a0a18] px-3 py-2.5 text-sm text-[#e2e8f0]";
+  "mb-4 w-full rounded-lg border border-line bg-canvas px-3 py-2.5 text-sm text-ink";
 const BTN_CLASS = "cursor-pointer rounded-lg border-0 px-5 py-2.5 text-sm font-semibold";
 
 export default function TrackerModal({ job, onClose, onSaved }: Props) {
@@ -85,18 +93,15 @@ export default function TrackerModal({ job, onClose, onSaved }: Props) {
       onClose={onClose}
     >
       <fieldset className="mb-4 border-0 p-0">
-        <legend className="mb-1.5 text-xs font-medium text-[#64748b]">Status</legend>
+        <legend className="mb-1.5 text-xs font-medium text-dim">Status</legend>
         <div className="flex flex-wrap gap-2">
           {STATUSES.map((s) => (
             <button
               key={s.value}
               onClick={() => setStatus(s.value)}
-              className="cursor-pointer rounded-full border px-3.5 py-1.5 text-[13px]"
-              style={{
-                borderColor: status === s.value ? s.color : "#1e1e30",
-                background: status === s.value ? `${s.color}20` : "transparent",
-                color: status === s.value ? s.color : "#64748b",
-              }}
+              className={`cursor-pointer rounded-full border px-3.5 py-1.5 text-[13px] ${
+                status === s.value ? s.activeClass : "border-line text-dim"
+              }`}
             >
               {s.label}
             </button>
@@ -131,21 +136,16 @@ export default function TrackerModal({ job, onClose, onSaved }: Props) {
         className={`${INPUT_CLASS} resize-y`}
       />
 
-      {error && <div className="mb-3 text-[13px] text-[#f87171]">{error}</div>}
+      {error && <div className="mb-3 text-[13px] text-danger">{error}</div>}
 
       <div className="flex gap-2.5">
-        <button
-          onClick={onClose}
-          className={BTN_CLASS}
-          style={{ background: "#1e1e30", color: "#94a3b8" }}
-        >
+        <button onClick={onClose} className={`${BTN_CLASS} bg-panel-2 text-muted`}>
           Cancel
         </button>
         <button
           onClick={handleSave}
           disabled={loading}
-          className={`${BTN_CLASS} flex-1`}
-          style={{ background: "#6366f1", color: "#fff", opacity: loading ? 0.6 : 1 }}
+          className={`${BTN_CLASS} flex-1 bg-accent text-white disabled:opacity-60`}
         >
           {loading ? "Saving..." : "Save"}
         </button>

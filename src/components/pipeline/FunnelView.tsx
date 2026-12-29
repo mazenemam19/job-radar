@@ -21,60 +21,60 @@ const STAGES: Stage[] = [
     key: "total_fetched",
     label: "Fetched",
     filterLabel: "Raw jobs from your enabled source pipelines before profile filtering",
-    color: "#6366f1",
+    color: "var(--funnel-1)",
   },
   {
     key: "after_date_filter",
     label: "Date filter",
     filterLabel: "Removed jobs older than your configured age limit",
-    color: "#818cf8",
+    color: "var(--funnel-2)",
   },
   {
     key: "after_workplace_filter",
     label: "Workplace",
     filterLabel:
       "Removed because the stated on-site, hybrid, or remote arrangement does not match your settings. Unknown arrangements stay visible for review.",
-    color: "#a78bfa",
+    color: "var(--funnel-3)",
   },
   {
     key: "after_employment_filter",
     label: "Job type",
     filterLabel:
       "Removed because the stated full-time, part-time, Werkstudent, contract, or other job type does not match your settings. Missing types stay visible for review.",
-    color: "#b794f4",
+    color: "var(--funnel-4)",
   },
   {
     key: "after_source_country_filter",
     label: "Source country",
     filterLabel:
       "Removed because the employer's source country is on your exclusion list. This is the employer's country, not the job location; sources without a known country stay visible for review.",
-    color: "#c9a2f6",
+    color: "var(--funnel-5)",
   },
   {
     key: "after_location_filter",
     label: "Location",
     filterLabel:
       "Removed because the stated country or city does not match your profile. Unknown locations stay visible for review.",
-    color: "#d6bcfa",
+    color: "var(--funnel-6)",
   },
   {
     key: "after_settings_filter",
     label: "Skills & criteria",
     filterLabel:
       "Removed by the exact skills, required and excluded keywords, seniority, and global-mode checks.",
-    color: "#c4b5fd",
+    color: "var(--funnel-7)",
   },
   {
     key: "after_gemini_filter",
     label: "Your Gemini filter",
     filterLabel: "Jobs passing your personal AI filter prompt",
-    color: "#ddd6fe",
+    color: "var(--funnel-8)",
   },
   {
     key: "after_scoring",
     label: "Scoring",
     filterLabel: "Final matches after scoring (jobs scoring 0 are dropped)",
-    color: "#ede9fe",
+    color: "var(--funnel-9)",
   },
 ];
 
@@ -107,17 +107,15 @@ function getCounts(log: PipelineLog): PipelineCounts {
 
 export default function FunnelView({ log, loading }: Props) {
   if (loading) {
-    return <div className="p-12 text-center text-slate-500">Loading pipeline data...</div>;
+    return <div className="p-12 text-center text-dim">Loading pipeline data...</div>;
   }
 
   if (!log) {
     return (
-      <div className="rounded-xl border border-dashed border-[#1e1e30] bg-[#0d0d1a] p-12 text-center">
+      <div className="rounded-xl border border-dashed border-line bg-panel p-12 text-center">
         <div className="mb-3 text-3xl">🔭</div>
-        <p className="m-0 text-[15px] text-slate-500">No pipeline data yet</p>
-        <p className="mt-2 text-[13px] text-slate-600">
-          Open your dashboard to trigger a cache build
-        </p>
+        <p className="m-0 text-[15px] text-dim">No pipeline data yet</p>
+        <p className="mt-2 text-[13px] text-faint">Open your dashboard to trigger a cache build</p>
       </div>
     );
   }
@@ -127,8 +125,8 @@ export default function FunnelView({ log, loading }: Props) {
 
   return (
     <div className="p-8">
-      <h1 className="m-0 mb-2 text-[22px] font-bold text-slate-200">Pipeline View</h1>
-      <p className="m-0 mb-8 text-sm text-slate-500">
+      <h1 className="m-0 mb-2 text-[22px] font-bold text-ink">Pipeline View</h1>
+      <p className="m-0 mb-8 text-sm text-dim">
         Last built: {new Date(log.cached_at).toLocaleString()}
       </p>
 
@@ -143,9 +141,9 @@ export default function FunnelView({ log, loading }: Props) {
             <div key={stage.key} className="flex shrink-0 items-center">
               {i > 0 && (
                 <div className="flex flex-col items-center px-2">
-                  <div className="text-xl text-slate-600">→</div>
+                  <div className="text-xl text-faint">→</div>
                   {dropped > 0 && (
-                    <div className="max-w-[60px] text-center text-[10px] leading-tight text-red-500">
+                    <div className="max-w-[60px] text-center text-[10px] leading-tight text-danger">
                       −{dropped}
                     </div>
                   )}
@@ -154,15 +152,15 @@ export default function FunnelView({ log, loading }: Props) {
 
               <div
                 title={stage.filterLabel}
-                className="flex min-w-[100px] flex-col items-center rounded-xl border bg-[#0d0d1a] px-3 py-5 cursor-help"
-                style={{ borderColor: `${stage.color}40` }}
+                className="flex min-w-[100px] flex-col items-center rounded-xl border bg-panel px-3 py-5 cursor-help"
+                style={{ borderColor: `color-mix(in srgb, ${stage.color} 25%, transparent)` }}
               >
                 <div
                   className="flex items-center justify-center rounded-full border-2 transition-all duration-300 ease-in-out"
                   style={{
                     width: circleSize,
                     height: circleSize,
-                    background: `${stage.color}15`,
+                    background: `color-mix(in srgb, ${stage.color} 8%, transparent)`,
                     borderColor: stage.color,
                   }}
                 >
@@ -171,11 +169,11 @@ export default function FunnelView({ log, loading }: Props) {
                   </span>
                 </div>
 
-                <div className="mt-2.5 text-center text-xs font-medium text-slate-400">
+                <div className="mt-2.5 text-center text-xs font-medium text-muted">
                   {stage.label}
                 </div>
 
-                <div className="mt-0.5 text-[10px] text-slate-600">
+                <div className="mt-0.5 text-[10px] text-faint">
                   {Math.round((count / total) * 100)}% of total
                 </div>
               </div>
@@ -184,8 +182,8 @@ export default function FunnelView({ log, loading }: Props) {
         })}
       </div>
 
-      <div className="mt-8 overflow-hidden rounded-xl border border-[#1e1e30] bg-[#0d0d1a]">
-        <div className="border-b border-[#1e1e30] px-5 py-3.5 text-[13px] font-semibold text-slate-500">
+      <div className="mt-8 overflow-hidden rounded-xl border border-line bg-panel">
+        <div className="border-b border-line px-5 py-3.5 text-[13px] font-semibold text-dim">
           What was filtered at each stage
         </div>
         {STAGES.slice(1).map((stage, i) => {
@@ -196,10 +194,10 @@ export default function FunnelView({ log, loading }: Props) {
           return (
             <div
               key={stage.key}
-              className="flex items-center border-b border-[#0d0d1a] px-5 py-3 text-[13px]"
+              className="flex items-center border-b border-line px-5 py-3 text-[13px]"
             >
-              <span className="flex-1 text-slate-400">{stage.label}</span>
-              <span className={`font-semibold ${diff > 0 ? "text-red-500" : "text-slate-500"}`}>
+              <span className="flex-1 text-muted">{stage.label}</span>
+              <span className={`font-semibold ${diff > 0 ? "text-danger" : "text-dim"}`}>
                 {diff > 0 ? `−${diff}` : "none"} removed
               </span>
             </div>
@@ -207,7 +205,7 @@ export default function FunnelView({ log, loading }: Props) {
         })}
       </div>
 
-      <p className="mt-4 text-xs text-slate-600">
+      <p className="mt-4 text-xs text-faint">
         Unknown workplace arrangement, employment type, or location is retained for review rather
         than counted as a hard mismatch. Hover any circle for a description, then adjust the setting
         named by the stage if you want to widen your feed.

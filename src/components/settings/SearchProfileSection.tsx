@@ -59,12 +59,9 @@ function SelectionButton<T extends string>({
       role="switch"
       aria-checked={selected}
       onClick={() => onToggle(value)}
-      className="cursor-pointer rounded-full px-3 py-1.5 text-xs transition-colors"
-      style={{
-        border: `1px solid ${selected ? "#6366f1" : "#1e1e30"}`,
-        background: selected ? "rgba(99,102,241,0.15)" : "transparent",
-        color: selected ? "#818cf8" : "#94a3b8",
-      }}
+      className={`cursor-pointer rounded-full border px-3 py-1.5 text-xs transition-colors ${
+        selected ? "border-accent bg-accent/15 text-accent-soft" : "border-line text-muted"
+      }`}
     >
       {label}
     </button>
@@ -139,7 +136,7 @@ export default function SearchProfileSection({
 
   return (
     <Section title="Search profile">
-      <p className="mb-4 text-[13px] leading-relaxed text-[#64748b]">
+      <p className="mb-4 text-[13px] leading-relaxed text-dim">
         Choose where and how you want to work. Empty location or category selections leave that
         filter open. Jobs with uncertain location or type stay visible for review.
       </p>
@@ -148,10 +145,10 @@ export default function SearchProfileSection({
         {profile.locations.map((location, index) => (
           <div
             key={`${location.country_code}-${index}`}
-            className="rounded-lg border border-[#1e1e30] p-4"
+            className="rounded-lg border border-line p-4"
           >
             <div className="mb-3 flex items-center justify-between gap-3">
-              <strong className="text-sm text-[#e2e8f0]">
+              <strong className="text-sm text-ink">
                 {location.country_name} ({location.country_code})
               </strong>
               <button
@@ -162,12 +159,12 @@ export default function SearchProfileSection({
                     locations: profile.locations.filter((_, i) => i !== index),
                   })
                 }
-                className="text-xs text-[#f87171] hover:underline"
+                className="text-xs text-danger hover:underline"
               >
                 Remove
               </button>
             </div>
-            <label className="mb-3 block text-xs text-[#94a3b8]">
+            <label className="mb-3 block text-xs text-muted">
               Cities, separated by commas
               <input
                 value={location.cities.join(", ")}
@@ -179,25 +176,25 @@ export default function SearchProfileSection({
               />
             </label>
             <div className="space-y-2">
-              <label className="flex items-start gap-2 text-xs text-[#94a3b8]">
+              <label className="flex items-start gap-2 text-xs text-muted">
                 <input
                   type="checkbox"
                   checked={location.country_wide}
                   onChange={(event) =>
                     updateLocation(index, { country_wide: event.target.checked })
                   }
-                  className="mt-0.5 accent-[#6366f1]"
+                  className="mt-0.5 accent-[var(--accent)]"
                 />
                 Include on-site and hybrid roles anywhere in {location.country_name}
               </label>
-              <label className="flex items-start gap-2 text-xs text-[#94a3b8]">
+              <label className="flex items-start gap-2 text-xs text-muted">
                 <input
                   type="checkbox"
                   checked={location.remote_countrywide}
                   onChange={(event) =>
                     updateLocation(index, { remote_countrywide: event.target.checked })
                   }
-                  className="mt-0.5 accent-[#6366f1]"
+                  className="mt-0.5 accent-[var(--accent)]"
                 />
                 Include remote roles available across {location.country_name}
               </label>
@@ -227,14 +224,14 @@ export default function SearchProfileSection({
             type="button"
             onClick={addLocation}
             disabled={!/^[A-Z]{2}$/.test(newCountryCode.trim()) || !newCountryName.trim()}
-            className="rounded-lg border border-[#6366f1] px-3 py-2 text-xs text-[#a5b4fc] disabled:opacity-40"
+            className="rounded-lg border border-accent px-3 py-2 text-xs text-accent-ink disabled:opacity-40"
           >
             Add
           </button>
           <button
             type="button"
             onClick={() => setAddingLocation(false)}
-            className="text-left text-xs text-[#64748b] hover:underline sm:col-span-3"
+            className="text-left text-xs text-dim hover:underline sm:col-span-3"
           >
             Cancel
           </button>
@@ -243,15 +240,15 @@ export default function SearchProfileSection({
         <button
           type="button"
           onClick={() => setAddingLocation(true)}
-          className="mb-5 rounded-lg border border-[#1e1e30] px-3 py-2 text-xs text-[#a5b4fc] hover:border-[#6366f1]"
+          className="mb-5 rounded-lg border border-line px-3 py-2 text-xs text-accent-ink hover:border-accent"
         >
           + Add country or region
         </button>
       )}
 
       <div className="mb-5">
-        <h4 className="mb-2 text-xs font-semibold text-[#94a3b8]">Workplace</h4>
-        <p className="mb-2 text-[11px] text-[#64748b]">
+        <h4 className="mb-2 text-xs font-semibold text-muted">Workplace</h4>
+        <p className="mb-2 text-[11px] text-dim">
           Leave all unselected to include any arrangement.
         </p>
         <div className="flex flex-wrap gap-2">
@@ -268,10 +265,8 @@ export default function SearchProfileSection({
       </div>
 
       <div className="mb-5">
-        <h4 className="mb-2 text-xs font-semibold text-[#94a3b8]">Employment types</h4>
-        <p className="mb-2 text-[11px] text-[#64748b]">
-          Leave all unselected to include any category.
-        </p>
+        <h4 className="mb-2 text-xs font-semibold text-muted">Employment types</h4>
+        <p className="mb-2 text-[11px] text-dim">Leave all unselected to include any category.</p>
         <div className="flex flex-wrap gap-2">
           {JOB_EMPLOYMENT_TYPES.map((value) => (
             <SelectionButton
@@ -287,8 +282,8 @@ export default function SearchProfileSection({
 
       {sourceCountries.length > 0 && (
         <div className="mb-5">
-          <h4 className="mb-2 text-xs font-semibold text-[#94a3b8]">Source countries</h4>
-          <p className="mb-2 text-[11px] text-[#64748b]">
+          <h4 className="mb-2 text-xs font-semibold text-muted">Source countries</h4>
+          <p className="mb-2 text-[11px] text-dim">
             Hide postings from companies headquartered in a country. This filters the
             employer&apos;s source country, not where the job is located — a role based in your
             target country is hidden only when its employer is headquartered in an excluded country.
@@ -309,13 +304,11 @@ export default function SearchProfileSection({
                       : `Showing ${country.name} sources — click to hide`
                   }
                   onClick={() => toggleSourceCountry(country.code)}
-                  className="cursor-pointer rounded-full px-3 py-1.5 text-xs transition-colors"
-                  style={{
-                    border: `1px solid ${excluded ? "#f87171" : "#1e1e30"}`,
-                    background: excluded ? "rgba(248,113,113,0.12)" : "transparent",
-                    color: excluded ? "#f87171" : "#94a3b8",
-                    textDecoration: excluded ? "line-through" : "none",
-                  }}
+                  className={`cursor-pointer rounded-full border px-3 py-1.5 text-xs transition-colors ${
+                    excluded
+                      ? "border-danger bg-danger/10 text-danger line-through"
+                      : "border-line text-muted"
+                  }`}
                 >
                   {country.flag} {country.name}
                 </button>
@@ -328,7 +321,7 @@ export default function SearchProfileSection({
       <button
         type="button"
         onClick={() => onChange(structuredClone(GERMANY_PILOT_SEARCH_PROFILE))}
-        className="rounded-lg border border-[#1e1e30] px-3 py-2 text-xs text-[#a5b4fc] hover:border-[#6366f1]"
+        className="rounded-lg border border-line px-3 py-2 text-xs text-accent-ink hover:border-accent"
       >
         Use Germany pilot locations and job types
       </button>

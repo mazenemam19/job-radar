@@ -45,7 +45,7 @@ export default function AppShell({ children, isAdmin, userEmail }: Props) {
   }
 
   return (
-    <div className="flex min-h-screen flex-col overflow-x-hidden bg-[#08080f] font-sans text-slate-200 md:flex-row">
+    <div className="flex min-h-screen flex-col overflow-x-hidden bg-canvas font-sans text-ink md:flex-row">
       <MobileNavigation
         isAdmin={isAdmin}
         pathname={pathname}
@@ -53,13 +53,13 @@ export default function AppShell({ children, isAdmin, userEmail }: Props) {
         onSignOut={handleSignOut}
       />
 
-      <aside className="hidden w-[220px] shrink-0 flex-col border-r border-[#1e1e30] bg-[#0d0d1a] py-6 md:flex">
-        <div className="mb-4 border-b border-[#1e1e30] px-5 pb-6">
-          <div className="flex items-center gap-2 text-lg font-bold tracking-tight text-indigo-400">
+      <aside className="hidden w-[220px] shrink-0 flex-col border-r border-line bg-panel py-6 md:flex">
+        <div className="mb-4 border-b border-line px-5 pb-6">
+          <div className="flex items-center gap-2 text-lg font-bold tracking-tight text-accent-soft">
             <Image src="/icon-192.png" alt="" width={20} height={20} className="h-5 w-5" />
             Job Radar
           </div>
-          <div className="mt-0.5 text-[11px] text-slate-600">Multi-tenant</div>
+          <div className="mt-0.5 text-[11px] text-faint">Multi-tenant</div>
         </div>
 
         <nav className="flex-1 px-3" aria-label="Main navigation">
@@ -69,7 +69,7 @@ export default function AppShell({ children, isAdmin, userEmail }: Props) {
 
           {isAdmin && (
             <>
-              <div className="mx-2 mb-2 mt-5 text-[11px] uppercase tracking-wider text-slate-600">
+              <div className="mx-2 mb-2 mt-5 text-[11px] uppercase tracking-wider text-faint">
                 Admin
               </div>
               {ADMIN_NAV.map((item) => (
@@ -87,11 +87,11 @@ export default function AppShell({ children, isAdmin, userEmail }: Props) {
           )}
         </nav>
 
-        <div className="border-t border-[#1e1e30] px-5 py-4">
-          {userEmail && <div className="mb-2 truncate text-xs text-slate-500">{userEmail}</div>}
+        <div className="border-t border-line px-5 py-4">
+          {userEmail && <div className="mb-2 truncate text-xs text-dim">{userEmail}</div>}
           <button
             onClick={handleSignOut}
-            className="w-full rounded-md border border-[#1e1e30] bg-transparent py-1.5 text-center text-[13px] text-slate-400 cursor-pointer"
+            className="w-full rounded-md border border-line bg-transparent py-1.5 text-center text-[13px] text-muted cursor-pointer"
           >
             Sign out
           </button>
@@ -117,18 +117,18 @@ function MobileNavigation({
   const navItems = isAdmin ? [...NAV, ...ADMIN_NAV] : NAV;
 
   return (
-    <header className="sticky top-0 z-30 border-b border-[#1e1e30] bg-[#0d0d1a]/95 backdrop-blur md:hidden">
+    <header className="sticky top-0 z-30 border-b border-line bg-panel/95 backdrop-blur md:hidden">
       <div className="flex items-center gap-3 px-4 py-3">
-        <div className="flex min-w-0 flex-1 items-center gap-2 text-base font-bold tracking-tight text-indigo-400">
+        <div className="flex min-w-0 flex-1 items-center gap-2 text-base font-bold tracking-tight text-accent-soft">
           <Image src="/icon-192.png" alt="" width={20} height={20} className="h-5 w-5 shrink-0" />
           <span>Job Radar</span>
           {userEmail && (
-            <span className="truncate text-[11px] font-normal text-slate-500">{userEmail}</span>
+            <span className="truncate text-[11px] font-normal text-dim">{userEmail}</span>
           )}
         </div>
         <button
           onClick={onSignOut}
-          className="shrink-0 rounded-md border border-[#1e1e30] px-2.5 py-1.5 text-xs text-slate-400 cursor-pointer"
+          className="shrink-0 rounded-md border border-line px-2.5 py-1.5 text-xs text-muted cursor-pointer"
         >
           Sign out
         </button>
@@ -157,7 +157,7 @@ function NavLink({ item, active }: { item: NavItem; active: boolean }) {
     <Link
       href={item.href}
       className={`mb-0.5 flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm no-underline transition-all duration-150 ${
-        active ? "bg-indigo-500/10 font-semibold text-indigo-400" : "font-normal text-slate-400"
+        active ? "bg-accent/10 font-semibold text-accent-soft" : "font-normal text-muted"
       }`}
     >
       <span className="text-base">{item.icon}</span>
@@ -171,7 +171,7 @@ function MobileNavLink({ item, active }: { item: NavItem; active: boolean }) {
     <Link
       href={item.href}
       className={`flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs no-underline transition-colors ${
-        active ? "bg-indigo-500/15 font-semibold text-indigo-300" : "text-slate-400"
+        active ? "bg-accent/15 font-semibold text-accent-soft" : "text-muted"
       }`}
     >
       <span aria-hidden="true">{item.icon}</span>

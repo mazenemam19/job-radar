@@ -57,7 +57,7 @@ export default async function AdminIndexPage() {
 
   return (
     <div className="p-8">
-      <h1 className="m-0 mb-7 text-[22px] font-bold text-slate-200">Admin Dashboard</h1>
+      <h1 className="m-0 mb-7 text-[22px] font-bold text-ink">Admin Dashboard</h1>
 
       <div className="mb-8 grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-4">
         {stats.map((s) => (
@@ -67,8 +67,8 @@ export default async function AdminIndexPage() {
 
       <CronRunPanel lastRun={lastCron} />
 
-      <div className="mb-7 rounded-xl border border-[#1e1e30] bg-[#0d0d1a] p-5">
-        <h2 className="m-0 mb-3 text-sm text-slate-400">Workable rate-limit status</h2>
+      <div className="mb-7 rounded-xl border border-line bg-panel p-5">
+        <h2 className="m-0 mb-3 text-sm text-muted">Workable rate-limit status</h2>
         {workableBudget && (
           <div className={`flex flex-wrap gap-6 ${activeBlocks.length ? "mb-3.5" : ""}`}>
             <Stat label="Local budget" value={String(workableBudget.local)} />
@@ -76,12 +76,12 @@ export default async function AdminIndexPage() {
           </div>
         )}
         {activeBlocks.length === 0 ? (
-          <div className="text-[13px] text-slate-500">
+          <div className="text-[13px] text-dim">
             No companies currently blocked from rate limiting.
           </div>
         ) : (
           <div>
-            <div className="mb-1.5 text-xs text-slate-500">
+            <div className="mb-1.5 text-xs text-dim">
               {activeBlocks.length} compan{activeBlocks.length === 1 ? "y" : "ies"} blocked until
               429 cooldown clears:
             </div>
@@ -90,7 +90,7 @@ export default async function AdminIndexPage() {
                 <span
                   key={b.slug}
                   title={`Blocked until ${new Date(b.until).toLocaleString()}`}
-                  className="rounded-full bg-rose-400/10 px-2.5 py-0.5 text-xs text-rose-400"
+                  className="rounded-full bg-danger/10 px-2.5 py-0.5 text-xs text-danger"
                 >
                   {b.slug}
                 </span>
@@ -101,24 +101,24 @@ export default async function AdminIndexPage() {
       </div>
 
       {appConfig?.domain_counts && Object.keys(appConfig.domain_counts as object).length > 0 && (
-        <div className="mb-7 rounded-xl border border-[#1e1e30] bg-[#0d0d1a] p-5">
-          <h2 className="m-0 mb-3 text-sm text-slate-400">Domain request counts (rate limiting)</h2>
+        <div className="mb-7 rounded-xl border border-line bg-panel p-5">
+          <h2 className="m-0 mb-3 text-sm text-muted">Domain request counts (rate limiting)</h2>
           <div className="flex flex-wrap gap-4">
             {Object.entries(appConfig.domain_counts as Record<string, number>)
               .sort(([, a], [, b]) => b - a)
               .map(([domain, count]) => (
                 <div
                   key={domain}
-                  className="flex items-center gap-2 rounded-lg border border-[#1e1e30] bg-[#08080f] px-3 py-1.5"
+                  className="flex items-center gap-2 rounded-lg border border-line bg-canvas px-3 py-1.5"
                 >
-                  <span className="text-[13px] text-slate-300">{domain}</span>
-                  <span className="rounded-full bg-indigo-500/15 px-2 py-0.5 text-xs font-medium text-indigo-400">
+                  <span className="text-[13px] text-ink">{domain}</span>
+                  <span className="rounded-full bg-accent/15 px-2 py-0.5 text-xs font-medium text-accent-soft">
                     {count}
                   </span>
                 </div>
               ))}
           </div>
-          <div className="mt-2 text-[11px] text-slate-600">
+          <div className="mt-2 text-[11px] text-faint">
             Tracks requests per host for rate limiting. Persisted to Supabase.
           </div>
         </div>
@@ -150,10 +150,10 @@ export default async function AdminIndexPage() {
           <Link
             key={link.href}
             href={link.href}
-            className="block rounded-[10px] border border-[#1e1e30] bg-[#0d0d1a] px-5 py-4.5 no-underline"
+            className="block rounded-[10px] border border-line bg-panel px-5 py-4.5 no-underline"
           >
-            <div className="mb-1 text-[15px] font-semibold text-slate-200">{link.label}</div>
-            <div className="text-xs leading-relaxed text-slate-500">{link.desc}</div>
+            <div className="mb-1 text-[15px] font-semibold text-ink">{link.label}</div>
+            <div className="text-xs leading-relaxed text-dim">{link.desc}</div>
           </Link>
         ))}
       </div>
@@ -173,10 +173,10 @@ function StatCard({
   href: string | null;
 }) {
   const inner = (
-    <div className="rounded-xl border border-[#1e1e30] bg-[#0d0d1a] px-6 py-5">
+    <div className="rounded-xl border border-line bg-panel px-6 py-5">
       <div className="mb-2 text-2xl">{icon}</div>
-      <div className="text-[28px] font-bold text-slate-200">{value.toLocaleString()}</div>
-      <div className="mt-0.5 text-[13px] text-slate-500">{label}</div>
+      <div className="text-[28px] font-bold text-ink">{value.toLocaleString()}</div>
+      <div className="mt-0.5 text-[13px] text-dim">{label}</div>
     </div>
   );
 
@@ -192,8 +192,8 @@ function StatCard({
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <div className="text-[11px] text-slate-500">{label}</div>
-      <div className="mt-0.5 text-sm font-medium text-slate-200">{value}</div>
+      <div className="text-[11px] text-dim">{label}</div>
+      <div className="mt-0.5 text-sm font-medium text-ink">{value}</div>
     </div>
   );
 }

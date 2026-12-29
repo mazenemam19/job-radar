@@ -50,8 +50,8 @@ export default function OnboardingFlow() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#08080f] p-4 font-sans">
-      <div className="w-full max-w-[520px] rounded-2xl border border-[#1e1e30] bg-[#0d0d1a] px-9 py-10">
+    <div className="flex min-h-screen items-center justify-center bg-canvas p-4 font-sans">
+      <div className="w-full max-w-[520px] rounded-2xl border border-line bg-panel px-9 py-10">
         <div className="mb-7 text-center">
           <Image
             src="/icon-192.png"
@@ -60,21 +60,21 @@ export default function OnboardingFlow() {
             height={40}
             className="mb-2 inline-block h-10 w-10"
           />
-          <h1 className="text-[22px] font-bold text-[#e2e8f0]">Welcome to Job Radar</h1>
-          <p className="mt-2 text-sm text-[#64748b]">Your personal AI-powered job feed</p>
+          <h1 className="text-[22px] font-bold text-ink">Welcome to Job Radar</h1>
+          <p className="mt-2 text-sm text-dim">Your personal AI-powered job feed</p>
         </div>
 
-        <div className="mb-6 rounded-[10px] border border-[#1e1e30] bg-[#0a0a18] p-4">
-          <p className="text-[13px] leading-relaxed text-[#94a3b8]">
-            Add your own <strong className="text-[#818cf8]">Gemini API key</strong> to have jobs
+        <div className="mb-6 rounded-[10px] border border-line bg-canvas p-4">
+          <p className="text-[13px] leading-relaxed text-muted">
+            Add your own <strong className="text-accent-soft">Gemini API key</strong> to have jobs
             filtered with your custom prompt. Optional — without one, jobs are still shown using
             your settings filters, just clearly marked as not AI-reviewed. You can add or change
             this anytime in Settings.
           </p>
         </div>
 
-        <label htmlFor="onboarding-gemini-key" className="mb-2 block text-[13px] text-[#94a3b8]">
-          Gemini API key <span className="text-[#64748b]">(optional)</span>
+        <label htmlFor="onboarding-gemini-key" className="mb-2 block text-[13px] text-muted">
+          Gemini API key <span className="text-dim">(optional)</span>
         </label>
         <input
           id="onboarding-gemini-key"
@@ -82,21 +82,19 @@ export default function OnboardingFlow() {
           value={apiKey}
           onChange={(e) => setApiKey(e.target.value)}
           placeholder="AIza... (leave blank to skip)"
-          className="w-full rounded-lg border bg-[#0a0a18] px-3.5 py-3 text-sm text-[#e2e8f0]"
-          style={{
-            borderColor: keyError ? "#ef4444" : "#1e1e30",
-            marginBottom: keyError ? 8 : 20,
-          }}
+          className={`w-full rounded-lg border bg-canvas px-3.5 py-3 text-sm text-ink ${
+            keyError ? "mb-2 border-danger" : "mb-5 border-line"
+          }`}
         />
-        {keyError && <p className="mb-4 text-xs text-[#f87171]">{keyError}</p>}
+        {keyError && <p className="mb-4 text-xs text-danger">{keyError}</p>}
 
-        <p className="mb-7 text-xs leading-normal text-[#475569]">
+        <p className="mb-7 text-xs leading-normal text-faint">
           Get a free API key at{" "}
           <a
             href="https://aistudio.google.com/apikey"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-[#818cf8]"
+            className="text-accent-soft"
           >
             aistudio.google.com/apikey
           </a>
@@ -104,7 +102,7 @@ export default function OnboardingFlow() {
           and is used only for your own filter and strategy generation.
         </p>
 
-        <p className="mb-4 text-[15px] leading-relaxed text-[#94a3b8]">
+        <p className="mb-4 text-[15px] leading-relaxed text-muted">
           Now choose how you want your feed configured:
         </p>
 
@@ -112,11 +110,10 @@ export default function OnboardingFlow() {
           <button
             onClick={() => complete("defaults")}
             disabled={loading}
-            className="cursor-pointer rounded-[10px] border border-[#1e1e30] bg-[#0a0a18] px-6 py-5 text-left text-[#e2e8f0] disabled:cursor-not-allowed"
-            style={{ opacity: loading ? 0.6 : 1 }}
+            className="cursor-pointer rounded-[10px] border border-line bg-canvas px-6 py-5 text-left text-ink disabled:cursor-not-allowed disabled:opacity-60"
           >
             <div className="mb-1 text-[15px] font-semibold">⚡ Use platform defaults</div>
-            <div className="text-[13px] text-[#64748b]">
+            <div className="text-[13px] text-dim">
               Immediately see jobs matched against the default Senior React/Next.js profile. You can
               always customise later.
             </div>
@@ -125,13 +122,12 @@ export default function OnboardingFlow() {
           <button
             onClick={() => complete("customize")}
             disabled={loading}
-            className="cursor-pointer rounded-[10px] border border-[#6366f1] bg-[#0f0f20] px-6 py-5 text-left text-[#e2e8f0] disabled:cursor-not-allowed"
-            style={{ opacity: loading ? 0.6 : 1 }}
+            className="cursor-pointer rounded-[10px] border border-accent bg-panel-2 px-6 py-5 text-left text-ink disabled:cursor-not-allowed disabled:opacity-60"
           >
-            <div className="mb-1 text-[15px] font-semibold text-[#818cf8]">
+            <div className="mb-1 text-[15px] font-semibold text-accent-soft">
               🎛️ Customise my profile
             </div>
-            <div className="text-[13px] text-[#64748b]">
+            <div className="text-[13px] text-dim">
               Open Settings to choose countries, cities, job types, seniority, and your skills.
             </div>
           </button>
@@ -139,11 +135,10 @@ export default function OnboardingFlow() {
           <button
             onClick={() => complete("germany")}
             disabled={loading}
-            className="cursor-pointer rounded-[10px] border border-[#1e1e30] bg-[#0a0a18] px-6 py-5 text-left text-[#e2e8f0] disabled:cursor-not-allowed"
-            style={{ opacity: loading ? 0.6 : 1 }}
+            className="cursor-pointer rounded-[10px] border border-line bg-canvas px-6 py-5 text-left text-ink disabled:cursor-not-allowed disabled:opacity-60"
           >
             <div className="mb-1 text-[15px] font-semibold">🇩🇪 Start with the Germany pilot</div>
-            <div className="text-[13px] text-[#64748b]">
+            <div className="text-[13px] text-dim">
               Search near Buckenhof, Erlangen, and Nürnberg, plus Germany-wide remote roles. Include
               working-student, part-time, full-time, and other job types, across all seniority
               levels. You can change every preference in Settings.

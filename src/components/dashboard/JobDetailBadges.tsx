@@ -12,7 +12,7 @@ function AiReviewBadge({ job }: { job: ScoredJob }) {
     return (
       <span
         title="Gemini's quota was exhausted, so this job is shown by default rather than filtered out."
-        className="rounded-full bg-amber-500/10 px-2 py-0.5 text-[11px] text-amber-500"
+        className="rounded-full bg-warning/10 px-2 py-0.5 text-[11px] text-warning"
       >
         ⚠ Gemini quota exhausted
       </span>
@@ -22,7 +22,7 @@ function AiReviewBadge({ job }: { job: ScoredJob }) {
   return (
     <span
       title="Gemini didn't return a decision for this job, so it's shown by default rather than filtered out."
-      className="rounded-full bg-amber-500/10 px-2 py-0.5 text-[11px] text-amber-500"
+      className="rounded-full bg-warning/10 px-2 py-0.5 text-[11px] text-warning"
     >
       ⚠ Not AI-reviewed
     </span>
@@ -35,14 +35,14 @@ export default function JobDetailBadges({ job }: Props) {
       {job.source_country_code && (
         <span
           title="Employer's source country — the catalog country of the company this posting came from"
-          className="rounded-full bg-slate-900 px-2 py-0.5 text-[11px] text-indigo-400"
+          className="rounded-full bg-panel-2 px-2 py-0.5 text-[11px] text-accent-soft"
         >
           HQ {countryFlagFromCode(job.source_country_code) ?? job.source_country_code}
         </span>
       )}
 
       {job.visa_sponsorship && (
-        <span className="rounded-full bg-slate-900 px-2 py-0.5 text-[11px] text-indigo-400">
+        <span className="rounded-full bg-panel-2 px-2 py-0.5 text-[11px] text-accent-soft">
           Visa sponsorship
         </span>
       )}
@@ -50,7 +50,7 @@ export default function JobDetailBadges({ job }: Props) {
       <AiReviewBadge job={job} />
 
       {job.matched_skills.map((s) => (
-        <span key={s} className="rounded-full bg-slate-900 px-2 py-0.5 text-[11px] text-slate-500">
+        <span key={s} className="rounded-full bg-panel-2 px-2 py-0.5 text-[11px] text-dim">
           {s}
         </span>
       ))}
@@ -59,7 +59,7 @@ export default function JobDetailBadges({ job }: Props) {
         <span
           key={s}
           title="Bonus skill — not part of your scoring, just nice to know it's there"
-          className="rounded-full bg-amber-500/10 px-2 py-0.5 text-[11px] text-amber-500"
+          className="rounded-full bg-warning/10 px-2 py-0.5 text-[11px] text-warning"
         >
           +{s}
         </span>

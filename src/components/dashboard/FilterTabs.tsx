@@ -2,10 +2,10 @@
 
 import type { FilterMode } from "@/lib/types";
 
-const TABS: { mode: FilterMode; color: string }[] = [
-  { mode: "all", color: "" },
-  { mode: "local", color: "#22c55e" },
-  { mode: "global", color: "#f59e0b" },
+const TABS: { mode: FilterMode; activeClass: string }[] = [
+  { mode: "all", activeClass: "border-ink bg-panel-2 font-semibold text-ink" },
+  { mode: "local", activeClass: "border-success bg-success/10 font-semibold text-success" },
+  { mode: "global", activeClass: "border-warning bg-warning/10 font-semibold text-warning" },
 ];
 
 interface FilterTabsProps {
@@ -31,7 +31,7 @@ export default function FilterTabs({
 
   return (
     <div className="mb-5 flex gap-2" role="tablist" aria-label="Filter jobs by pipeline">
-      {TABS.map(({ mode, color }) => {
+      {TABS.map(({ mode, activeClass }) => {
         const active = filter === mode;
         const count = mode === "all" ? totalJobs : (counts[mode] ?? 0);
         return (
@@ -40,13 +40,9 @@ export default function FilterTabs({
             role="tab"
             aria-selected={active}
             onClick={() => onChange(mode)}
-            className="rounded-full px-4 py-1.5 text-[13px] cursor-pointer"
-            style={{
-              border: `1px solid ${active && color ? color : "#1e1e30"}`,
-              background: active && color ? `${color}20` : "transparent",
-              color: active ? color || "#e2e8f0" : "#64748b",
-              fontWeight: active ? 600 : 400,
-            }}
+            className={`cursor-pointer rounded-full border px-4 py-1.5 text-[13px] ${
+              active ? activeClass : "border-line text-dim"
+            }`}
           >
             {LABELS[mode](count)}
           </button>

@@ -170,8 +170,8 @@ export const COUNTRY_FLAGS: Record<string, string> = {
 };
 
 export const MODE_COLORS: Record<JobMode, string> = {
-  local: "#22c55e",
-  global: "#f59e0b",
+  local: "var(--green)",
+  global: "var(--amber)",
 };
 
 /**

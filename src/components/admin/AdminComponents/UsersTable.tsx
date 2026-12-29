@@ -30,12 +30,12 @@ export function UsersTable() {
       );
   }
 
-  if (loading) return <div className="p-8 text-[#64748b]">Loading users...</div>;
+  if (loading) return <div className="p-8 text-dim">Loading users...</div>;
 
   return (
     <div className="p-8">
-      <h1 className="mb-6 text-[22px] font-bold text-[#e2e8f0]">Users ({users.length})</h1>
-      <div className="overflow-hidden rounded-xl border border-[#1e1e30] bg-[#0d0d1a]">
+      <h1 className="mb-6 text-[22px] font-bold text-ink">Users ({users.length})</h1>
+      <div className="overflow-hidden rounded-xl border border-line bg-panel">
         <table className="w-full border-collapse">
           <thead>
             <tr>
@@ -52,33 +52,31 @@ export function UsersTable() {
                 <td className={TD_CLASS}>{u.email}</td>
                 <td className={TD_CLASS}>
                   <span
-                    className="rounded-xl px-2 py-0.5 text-[11px]"
-                    style={{
-                      background: u.role === "admin" ? "#6366f120" : "#1e1e30",
-                      color: u.role === "admin" ? "#818cf8" : "#64748b",
-                    }}
+                    className={`rounded-xl px-2 py-0.5 text-[11px] ${
+                      u.role === "admin" ? "bg-accent/15 text-accent-soft" : "bg-panel-2 text-dim"
+                    }`}
                   >
                     {u.role}
                   </span>
                 </td>
                 <td className={TD_CLASS}>
-                  <span style={{ color: u.is_active ? "#4ade80" : "#ef4444" }}>
+                  <span className={u.is_active ? "text-success" : "text-danger"}>
                     {u.is_active ? "✓" : "✗"}
                   </span>
                 </td>
                 <td className={TD_CLASS}>
-                  <span style={{ color: u.onboarding_complete ? "#4ade80" : "#64748b" }}>
+                  <span className={u.onboarding_complete ? "text-success" : "text-dim"}>
                     {u.onboarding_complete ? "✓" : "—"}
                   </span>
                 </td>
-                <td className={`${TD_CLASS} text-[11px] text-[#64748b]`}>
+                <td className={`${TD_CLASS} text-[11px] text-dim`}>
                   {u.last_active_at ? new Date(u.last_active_at).toLocaleDateString() : "—"}
                 </td>
                 <td className={TD_CLASS}>
                   <ActionBtn
                     onClick={() => toggleActive(u)}
                     label={u.is_active ? "Block" : "Activate"}
-                    color={u.is_active ? "#ef4444" : "#22c55e"}
+                    tone={u.is_active ? "danger" : "success"}
                   />
                 </td>
               </tr>

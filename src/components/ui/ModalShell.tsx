@@ -34,21 +34,21 @@ export default function ModalShell({
         aria-modal="true"
         aria-labelledby={titleId}
         onClick={(e) => e.stopPropagation()}
-        className={`w-full rounded-xl border border-[#1e1e30] bg-[#0d0d1a] p-7 ${
+        className={`w-full rounded-xl border border-line bg-panel p-7 ${
           panelClassName ?? "max-w-[480px]"
         }`}
       >
         <div className="mb-5 flex items-start justify-between gap-3">
           <div>
-            <h2 id={titleId} className="m-0 text-base font-semibold text-[#e2e8f0]">
+            <h2 id={titleId} className="m-0 text-base font-semibold text-ink">
               {title}
             </h2>
-            {subtitle && <p className="mt-1 text-[13px] text-[#64748b]">{subtitle}</p>}
+            {subtitle && <p className="mt-1 text-[13px] text-dim">{subtitle}</p>}
           </div>
           <button
             onClick={onClose}
             aria-label="Close dialog"
-            className="cursor-pointer border-0 bg-transparent p-1 text-xl leading-none text-[#64748b] hover:text-[#94a3b8]"
+            className="cursor-pointer border-0 bg-transparent p-1 text-xl leading-none text-dim hover:text-muted"
           >
             ×
           </button>

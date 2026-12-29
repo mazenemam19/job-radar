@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 
 export const INPUT_CLASS =
-  "w-full rounded-lg border border-[#1e1e30] bg-[#0a0a18] px-3 py-2.5 text-sm text-[#e2e8f0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366f1]";
+  "w-full rounded-lg border border-line bg-canvas px-3 py-2.5 text-sm text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 
 export function Section({
   title,
@@ -14,8 +14,7 @@ export function Section({
   children: ReactNode;
   htmlFor?: string;
 }) {
-  const headingClass =
-    "mb-3 block text-[13px] font-semibold uppercase tracking-wide text-[#94a3b8]";
+  const headingClass = "mb-3 block text-[13px] font-semibold uppercase tracking-wide text-muted";
   return (
     <div className="mb-7">
       {htmlFor ? (
@@ -61,7 +60,7 @@ export function KeywordField({
         placeholder={placeholder}
         className={`${INPUT_CLASS} resize-y${monospace ? " font-mono text-xs" : ""}`}
       />
-      {helperText && <p className="mt-1 text-[11px] text-[#475569]">{helperText}</p>}
+      {helperText && <p className="mt-1 text-[11px] text-faint">{helperText}</p>}
     </Section>
   );
 }
@@ -85,7 +84,7 @@ export function GeminiKeySection({
 }) {
   return (
     <Section title="Gemini API Key" htmlFor="gemini-key">
-      <p className="mb-3 text-[13px] text-[#64748b]">
+      <p className="mb-3 text-[13px] text-dim">
         {clearGeminiKey
           ? "Key will be cleared on save."
           : hasGeminiKey
@@ -108,7 +107,7 @@ export function GeminiKeySection({
         className={`${INPUT_CLASS} disabled:opacity-50`}
       />
       {hasGeminiKey && (
-        <label className="mt-2 flex items-center gap-2 text-[12px] text-[#94a3b8]">
+        <label className="mt-2 flex items-center gap-2 text-[12px] text-muted">
           <input
             type="checkbox"
             checked={clearGeminiKey}
@@ -138,7 +137,7 @@ export function SeniorityLevelsSection<Level extends string>({
 }) {
   return (
     <Section title="Seniority levels">
-      <p className="mb-3 text-[13px] text-[#64748b]">
+      <p className="mb-3 text-[13px] text-dim">
         Select which seniority levels to include. Jobs matching none always pass (unlabelled).
       </p>
       <div className="mb-4 flex flex-wrap gap-2">
@@ -151,12 +150,9 @@ export function SeniorityLevelsSection<Level extends string>({
               role="switch"
               aria-checked={active}
               onClick={() => onToggle(key)}
-              className="cursor-pointer rounded-full px-4 py-1.5 text-[13px] transition-colors"
-              style={{
-                border: `1px solid ${active ? "#6366f1" : "#1e1e30"}`,
-                background: active ? "rgba(99,102,241,0.15)" : "transparent",
-                color: active ? "#818cf8" : "#64748b",
-              }}
+              className={`cursor-pointer rounded-full border px-4 py-1.5 text-[13px] transition-colors ${
+                active ? "border-accent bg-accent/15 text-accent-soft" : "border-line text-dim"
+              }`}
             >
               {label}
             </button>
@@ -185,20 +181,22 @@ export function Toggle({
       aria-checked={checked}
       aria-label={description ? `${label}. ${description}` : label}
       onClick={() => onChange(!checked)}
-      className="mb-2.5 flex w-full cursor-pointer items-center gap-3 border-0 bg-transparent p-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366f1]"
+      className="mb-2.5 flex w-full cursor-pointer items-center gap-3 border-0 bg-transparent p-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
     >
       <span
-        className="relative h-5 w-[38px] flex-shrink-0 rounded-full transition-colors"
-        style={{ background: checked ? "#6366f1" : "#1e1e30" }}
+        className={`relative h-5 w-[38px] flex-shrink-0 rounded-full transition-colors ${
+          checked ? "bg-accent" : "bg-panel-2"
+        }`}
       >
         <span
-          className="absolute top-[3px] h-3.5 w-3.5 rounded-full bg-white transition-[left]"
-          style={{ left: checked ? 20 : 3 }}
+          className={`absolute left-[3px] top-[3px] h-3.5 w-3.5 rounded-full bg-ink-strong transition-transform ${
+            checked ? "translate-x-[17px]" : ""
+          }`}
         />
       </span>
       <span>
-        <span className="block text-sm text-[#e2e8f0]">{label}</span>
-        {description && <span className="block text-xs text-[#64748b]">{description}</span>}
+        <span className="block text-sm text-ink">{label}</span>
+        {description && <span className="block text-xs text-dim">{description}</span>}
       </span>
     </button>
   );
@@ -225,20 +223,18 @@ export function ScoringWeightsSection({
           label="Skill match"
           value={skillWeight}
           onChange={onSkillWeightChange}
-          color="#6366f1"
+          color="var(--accent)"
         />
         <WeightSlider
           id="weight-recency"
           label="Recency"
           value={recencyWeight}
           onChange={onRecencyWeightChange}
-          color="#22c55e"
+          color="var(--green)"
         />
-        <div className="text-[13px] text-[#64748b]">
-          Relocation bonus: <strong className="text-[#f59e0b]">{relocationWeight}%</strong>
-          {relocationWeight < 0 && (
-            <span className="text-[#ef4444]"> (invalid — reduce above)</span>
-          )}
+        <div className="text-[13px] text-dim">
+          Relocation bonus: <strong className="text-warning">{relocationWeight}%</strong>
+          {relocationWeight < 0 && <span className="text-danger"> (invalid — reduce above)</span>}
         </div>
       </div>
     </Section>
@@ -259,18 +255,17 @@ export function SaveBar({
   return (
     <>
       {status.kind === "error" && (
-        <div className="mb-4 text-[13px] text-[#f87171]">{status.message}</div>
+        <div className="mb-4 text-[13px] text-danger">{status.message}</div>
       )}
       {status.kind === "saved" && (
-        <div className="mb-4 text-[13px] text-[#4ade80]">
+        <div className="mb-4 text-[13px] text-success">
           ✓ Settings saved. Your next dashboard load will rebuild your cache.
         </div>
       )}
       <button
         onClick={onSave}
         disabled={saving || disabled}
-        className="cursor-pointer rounded-lg border-0 bg-[#6366f1] px-7 py-3 text-[15px] font-semibold text-white disabled:cursor-not-allowed"
-        style={{ opacity: saving ? 0.6 : 1 }}
+        className="cursor-pointer rounded-lg border-0 bg-accent px-7 py-3 text-[15px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
       >
         {saving ? "Saving..." : "Save settings"}
       </button>
@@ -294,7 +289,7 @@ export function WeightSlider({
   return (
     <div>
       <div className="mb-1 flex justify-between text-[13px]">
-        <label htmlFor={id} className="text-[#94a3b8]">
+        <label htmlFor={id} className="text-muted">
           {label}
         </label>
         <span style={{ color }}>{value}%</span>

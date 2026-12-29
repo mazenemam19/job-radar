@@ -89,15 +89,15 @@ export default function SettingsForm() {
     useSettingsForm();
 
   if (status.kind === "loading") {
-    return <div className="p-8 text-[#64748b]">Loading settings...</div>;
+    return <div className="p-8 text-dim">Loading settings...</div>;
   }
 
   const hasGeminiKey = data?.profile.has_gemini_key ?? false;
 
   return (
     <div className="max-w-[640px] p-8">
-      <h1 className="mb-2 text-[22px] font-bold text-[#e2e8f0]">Settings</h1>
-      <p className="mb-7 text-sm text-[#64748b]">{data?.profile.email}</p>
+      <h1 className="mb-2 text-[22px] font-bold text-ink">Settings</h1>
+      <p className="mb-7 text-sm text-dim">{data?.profile.email}</p>
 
       <GeminiKeySection
         geminiKey={fields.geminiKey}
@@ -143,7 +143,7 @@ export default function SettingsForm() {
       />
 
       <Section title="Source pipelines">
-        <p className="mb-3 text-[13px] text-[#64748b]">
+        <p className="mb-3 text-[13px] text-dim">
           Choose which legacy source groups feed your dashboard. These controls affect source
           intake, not your country, city, workplace, or job-category preferences above.
         </p>
@@ -202,9 +202,9 @@ export default function SettingsForm() {
           max={60}
           value={fields.jobAgeDays}
           onChange={(e) => update("jobAgeDays", parseInt(e.target.value, 10))}
-          className="w-full accent-[#6366f1]"
+          className="w-full accent-[var(--accent)]"
         />
-        <div className="mt-1 flex justify-between text-[11px] text-[#475569]">
+        <div className="mt-1 flex justify-between text-[11px] text-faint">
           <span>1 day</span>
           <span>60 days</span>
         </div>
@@ -232,7 +232,7 @@ export default function SettingsForm() {
 
       <SaveBar status={status} onSave={save} disabled={relocationWeight < 0} />
 
-      <div className="mt-10 border-t border-[#1e1e30] pt-7">
+      <div className="mt-10 border-t border-line pt-7">
         <DeleteAccountSection />
       </div>
     </div>

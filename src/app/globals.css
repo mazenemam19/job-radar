@@ -1,27 +1,57 @@
-@import url("https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Mono:ital,wght@0,400;0,500&family=DM+Sans:wght@400;500;600&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=DM+Mono:ital,wght@0,400;0,500&display=swap");
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
-  --bg: #08080f;
-  --bg-2: #0d0d1a;
-  --bg-3: #121220;
-  --surface: #0f0f1c;
-  --surface-2: #16162a;
-  --border: rgba(255, 255, 255, 0.06);
-  --border-hi: rgba(255, 255, 255, 0.12);
-  --text: #dde1f0;
-  --text-muted: #a1a1c2;
-  --text-dim: #7171a3;
+  --bg: #0f172a;
+  --bg-rgb: 15 23 42;
+  --bg-2: #131e33;
+  --surface: #131e33;
+  --surface-rgb: 19 30 51;
+  --surface-2: #1d2c46;
+  --surface-2-rgb: 29 44 70;
+  --border: rgba(148, 163, 184, 0.16);
+  --border-hi: rgba(148, 163, 184, 0.32);
+  --text: #e2e8f0;
+  --text-rgb: 226 232 240;
+  --text-strong: #f8fafc;
+  --text-strong-rgb: 248 250 252;
+  --text-muted: #94a3b8;
+  --text-muted-rgb: 148 163 184;
+  --text-dim: #8b97ab;
+  --text-dim-rgb: 139 151 171;
+  --text-faint: #7c8aa0;
+  --text-faint-rgb: 124 138 160;
   --accent: #6366f1;
+  --accent-rgb: 99 102 241;
   --accent-h: #818cf8;
-  --green: #4ade80;
+  --accent-h-rgb: 129 140 248;
+  --accent-ink: #a5b4fc;
+  --accent-ink-rgb: 165 180 252;
+  --green: #34d399;
+  --green-rgb: 52 211 153;
   --amber: #fbbf24;
+  --amber-rgb: 251 191 36;
+  --danger: #f87171;
+  --danger-rgb: 248 113 113;
+  --info: #22d3ee;
+  --info-rgb: 34 211 238;
+  --violet: #a78bfa;
+  --violet-rgb: 167 139 250;
   --slate: #64748b;
-  --font-display: "Syne", sans-serif;
-  --font-body: "DM Sans", sans-serif;
+  --funnel-1: #6366f1;
+  --funnel-2: #818cf8;
+  --funnel-3: #8b8ff5;
+  --funnel-4: #a78bfa;
+  --funnel-5: #b4a7fb;
+  --funnel-6: #c4b5fd;
+  --funnel-7: #d0c8fe;
+  --funnel-8: #ddd6fe;
+  --funnel-9: #e8e3ff;
+  --font-display: "Inter", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, sans-serif;
   --font-mono: "DM Mono", monospace;
   --radius: 10px;
 }
@@ -48,16 +78,6 @@ body {
   min-height: 100vh;
 }
 
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
-  opacity: 0.4;
-}
-
 ::-webkit-scrollbar {
   width: 5px;
 }
@@ -70,6 +90,23 @@ body::before {
   background: var(--surface-2);
   border-radius: 3px;
 }
+
+.blob-glow-accent {
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--accent) 19%, transparent) 0%,
+    transparent 70%
+  );
+}
+
+.blob-glow-accent-soft {
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--accent-h) 13%, transparent) 0%,
+    transparent 70%
+  );
+}
+
 .app-shell {
   position: relative;
   z-index: 1;
@@ -81,7 +118,7 @@ body::before {
   position: sticky;
   top: 0;
   z-index: 200;
-  background: rgba(8, 8, 15, 0.92);
+  background: rgb(var(--bg-rgb) / 0.92);
   backdrop-filter: blur(24px);
   border-bottom: 1px solid var(--border);
   margin: 0 -28px;
@@ -142,7 +179,7 @@ body::before {
   font-size: 21px;
   font-weight: 800;
   letter-spacing: 0.14em;
-  color: #fff;
+  color: var(--text-strong);
   line-height: 1;
 }
 
@@ -186,8 +223,8 @@ body::before {
 .btn-run:hover:not(:disabled) {
   background: var(--accent);
   border-color: var(--accent);
-  color: #fff;
-  box-shadow: 0 4px 20px rgba(99, 102, 241, 0.35);
+  color: var(--text-strong);
+  box-shadow: 0 4px 20px color-mix(in srgb, var(--accent) 0.35%, transparent);
 }
 
 .btn-run:disabled {
@@ -197,7 +234,7 @@ body::before {
 
 .btn-run.running {
   color: var(--green);
-  border-color: rgba(74, 222, 128, 0.3);
+  border-color: color-mix(in srgb, var(--green) 0.3%, transparent);
 }
 
 .run-icon {
@@ -246,7 +283,7 @@ body::before {
 }
 
 .view-tab.active {
-  color: #fff;
+  color: var(--text-strong);
   background: var(--surface-2);
   box-shadow: 0 0 0 1px var(--border-hi);
 }
@@ -289,11 +326,11 @@ body::before {
 .mode-dropdown:focus {
   outline: none;
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 0.15%, transparent);
 }
 
 .mode-dropdown option {
-  background: #1a1a2e;
+  background: var(--surface-2);
   color: var(--text);
 }
 .stats-strip {
@@ -321,7 +358,7 @@ body::before {
   font-family: var(--font-mono);
   font-size: 20px;
   font-weight: 500;
-  color: #fff;
+  color: var(--text-strong);
 }
 
 .stat-lbl {
@@ -384,7 +421,7 @@ body::before {
   appearance: none;
   cursor: pointer;
   padding-right: 30px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath d='M5 7L0 2h10z' fill='%2352527a'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath d='M5 7L0 2h10z' fill='%2364748b'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 11px center;
 }
@@ -424,7 +461,7 @@ body::before {
   background: var(--accent);
   border-radius: 50%;
   cursor: pointer;
-  box-shadow: 0 0 6px rgba(99, 102, 241, 0.5);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--accent) 0.5%, transparent);
 }
 .jobs-grid {
   display: grid;
@@ -444,7 +481,12 @@ body::before {
   content: "";
   display: block;
   height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.03), transparent);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--text-strong) 3%, transparent),
+    transparent
+  );
   animation: skel-shimmer 1.6s ease-in-out infinite;
 }
 
@@ -537,7 +579,7 @@ body::before {
 }
 
 .job-card.local-mode::before {
-  background: linear-gradient(90deg, #38bdf8, transparent);
+  background: linear-gradient(90deg, var(--info), transparent);
 }
 
 .job-card:hover {
@@ -608,7 +650,7 @@ body::before {
 .card-title {
   font-size: 15.5px;
   font-weight: 600;
-  color: #fff;
+  color: var(--text-strong);
   line-height: 1.35;
   letter-spacing: -0.01em;
 }
@@ -641,21 +683,21 @@ body::before {
 }
 
 .visa-badge {
-  background: rgba(74, 222, 128, 0.08);
+  background: color-mix(in srgb, var(--green) 0.08%, transparent);
   color: var(--green);
-  border: 1px solid rgba(74, 222, 128, 0.2);
+  border: 1px solid color-mix(in srgb, var(--green) 0.2%, transparent);
 }
 
 .local-badge {
-  background: rgba(56, 189, 248, 0.08);
-  color: #38bdf8;
-  border: 1px solid rgba(56, 189, 248, 0.2);
+  background: color-mix(in srgb, var(--info) 0.08%, transparent);
+  color: var(--info);
+  border: 1px solid color-mix(in srgb, var(--info) 0.2%, transparent);
 }
 
 .remote-badge {
-  background: rgba(168, 85, 247, 0.08);
-  color: #a855f7;
-  border: 1px solid rgba(168, 85, 247, 0.2);
+  background: color-mix(in srgb, var(--violet) 0.08%, transparent);
+  color: var(--violet);
+  border: 1px solid color-mix(in srgb, var(--violet) 0.2%, transparent);
 }
 
 .card-skills {
@@ -672,9 +714,9 @@ body::before {
 }
 
 .skill-chip.matched {
-  background: rgba(99, 102, 241, 0.14);
-  color: #a5b4fc;
-  border: 1px solid rgba(99, 102, 241, 0.28);
+  background: color-mix(in srgb, var(--accent) 0.14%, transparent);
+  color: var(--accent-ink);
+  border: 1px solid color-mix(in srgb, var(--accent) 0.28%, transparent);
 }
 
 .skill-chip.missing {
@@ -685,9 +727,9 @@ body::before {
 }
 
 .skill-chip.bonus {
-  background: rgba(100, 116, 139, 0.14);
+  background: color-mix(in srgb, var(--slate) 14%, transparent);
   color: var(--slate);
-  border: 1px solid rgba(100, 116, 139, 0.28);
+  border: 1px solid color-mix(in srgb, var(--slate) 28%, transparent);
 }
 
 .score-bars {
@@ -762,7 +804,7 @@ body::before {
 .btn-apply {
   padding: 8px 18px;
   background: var(--accent);
-  color: #fff;
+  color: var(--text-strong);
   border-radius: 8px;
   font-size: 13px;
   font-weight: 600;
@@ -776,7 +818,7 @@ body::before {
 .btn-apply:hover {
   background: var(--accent-h);
   transform: translateY(-1px);
-  box-shadow: 0 4px 18px rgba(99, 102, 241, 0.45);
+  box-shadow: 0 4px 18px color-mix(in srgb, var(--accent) 0.45%, transparent);
 }
 
 .btn-details {
@@ -806,17 +848,17 @@ body::before {
   font-family: var(--font-mono);
   font-size: 10px;
   font-weight: 500;
-  color: #fb7185;
-  background: rgba(251, 113, 133, 0.1);
-  border: 1px solid rgba(251, 113, 133, 0.2);
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 0.1%, transparent);
+  border: 1px solid color-mix(in srgb, var(--danger) 0.2%, transparent);
   padding: 2px 8px;
   border-radius: 4px;
   cursor: help;
 }
 .btn-strategy {
   padding: 8px 14px;
-  background: rgba(99, 102, 241, 0.1);
-  border: 1px solid rgba(99, 102, 241, 0.2);
+  background: color-mix(in srgb, var(--accent) 0.1%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 0.2%, transparent);
   border-radius: 8px;
   color: var(--accent-h);
   font-size: 11.5px;
@@ -827,9 +869,9 @@ body::before {
 }
 
 .btn-strategy:hover:not(:disabled) {
-  background: rgba(99, 102, 241, 0.2);
+  background: color-mix(in srgb, var(--accent) 0.2%, transparent);
   border-color: var(--accent);
-  color: #fff;
+  color: var(--text-strong);
 }
 
 .btn-strategy:disabled {
@@ -894,7 +936,7 @@ body::before {
 .strategy-header h3 {
   font-family: var(--font-display);
   font-size: 18px;
-  color: #fff;
+  color: var(--text-strong);
 }
 
 .close-btn {
@@ -937,7 +979,7 @@ body::before {
 
 .btn-close:hover {
   background: var(--border);
-  color: #fff;
+  color: var(--text-strong);
 }
 @media (max-width: 720px) {
   .app-shell {
@@ -1110,7 +1152,7 @@ body::before {
 .detail-apply-btn {
   display: inline-block;
   background: var(--accent);
-  color: #fff;
+  color: var(--text-strong);
   font-family: var(--font-mono);
   font-size: 13px;
   font-weight: 500;
@@ -1179,7 +1221,7 @@ body::before {
 
 .detail-body strong,
 .detail-body b {
-  color: #fff;
+  color: var(--text-strong);
   font-weight: 600;
 }
 
@@ -1195,7 +1237,7 @@ body::before {
 }
 
 .detail-body a:hover {
-  color: #fff;
+  color: var(--text-strong);
 }
 
 .detail-body hr {

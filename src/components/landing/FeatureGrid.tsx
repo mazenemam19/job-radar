@@ -35,7 +35,7 @@ export default function FeatureGrid() {
   return (
     <section className="relative z-10 mx-auto max-w-[960px] px-8 py-20">
       <div className="mb-12 text-center">
-        <h2 className="m-0 font-bold text-slate-200" style={{ fontSize: "clamp(22px, 3vw, 32px)" }}>
+        <h2 className="m-0 text-[clamp(22px,3vw,32px)] font-bold text-ink">
           Everything you need. Nothing you don&apos;t.
         </h2>
       </div>
@@ -43,12 +43,11 @@ export default function FeatureGrid() {
         {FEATURES.map((f, i) => (
           <div
             key={i}
-            className="feat-card rounded-2xl border border-white/5 bg-[#0d0d1a]/60 p-6 shadow-[0_2px_16px_rgba(0,0,0,0.3)] backdrop-blur-xl"
-            style={{ willChange: "transform" }}
+            className="feat-card rounded-2xl border border-line bg-panel/60 p-6 shadow-[0_2px_16px_rgba(0,0,0,0.3)] backdrop-blur-xl will-change-transform"
           >
             <div className="mb-3 text-[28px]">{f.icon}</div>
-            <h3 className="m-0 mb-2 text-base font-semibold text-slate-200">{f.title}</h3>
-            <p className="m-0 text-[13px] leading-relaxed text-slate-500">{f.desc}</p>
+            <h3 className="m-0 mb-2 text-base font-semibold text-ink">{f.title}</h3>
+            <p className="m-0 text-[13px] leading-relaxed text-dim">{f.desc}</p>
           </div>
         ))}
       </div>
