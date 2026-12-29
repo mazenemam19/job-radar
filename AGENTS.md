@@ -133,6 +133,8 @@ quality-gate, proceed anyway".
 - Always run `pnpm run test`, `pnpm run lint`, and `pnpm run build` before committing
 - Use worktree for parallel work: `git worktree add -b <branch> ../<dir> main`
 - Run `pnpm install` in each worktree before building/testing
+- **Worktree cleanup is mandatory (strict):** once a worktree's task is integrated and verified — or abandoned — remove the worktree immediately (`git worktree remove <path>`, or the worktree tool) and delete its branch. Confirm with `git worktree list` that only the main checkout remains, and state that confirmation in the task summary. Never leave stale worktrees behind.
+- **Parallel worktrees must be conflict-free:** each active worktree gets a strictly disjoint file scope (no two active worktrees editing the same shared files). Shared registration files, migrations, DB pushes, docs/CHANGELOG updates, PRs, and merges are serialized by the primary session.
 
 ### Testing
 
