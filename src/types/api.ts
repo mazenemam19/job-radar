@@ -17,7 +17,8 @@ export interface ATSConfig extends BaseCompany {
     | "breezy"
     | "smartrecruiters"
     | "bamboohr"
-    | "remotive";
+    | "remotive"
+    | "remoteok";
   slug: string;
 }
 
@@ -76,6 +77,30 @@ export interface RemotiveJob {
   candidate_required_location?: string;
   salary?: string;
   description: string;
+}
+
+/** One listing from the RemoteOK public feed (remoteok.com/api). */
+export interface RemoteOkJob {
+  id: string;
+  slug?: string;
+  epoch?: number;
+  date: string;
+  company: string;
+  company_logo?: string;
+  position: string;
+  tags?: string[];
+  description: string;
+  location?: string;
+  apply_url?: string;
+  salary_min?: number;
+  salary_max?: number;
+  url?: string;
+}
+
+/** The RemoteOK feed's first array element is the source's legal notice, not a listing. */
+export interface RemoteOkFeedNotice {
+  last_updated: number;
+  legal: string;
 }
 
 export interface LeverJob {
