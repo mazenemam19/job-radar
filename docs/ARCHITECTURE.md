@@ -45,7 +45,7 @@ flowchart TB
     subgraph Lib["src/lib"]
         Runner["runner.ts"]
         AtsBridge["ats-bridge.ts"]
-        AtsUtils["sources/ats/<br/>10 ATS fetchers"]
+        AtsUtils["sources/ats/<br/>11 ATS fetchers"]
         SettingsLib["settings.ts"]
         Scoring["scoring.ts"]
         GeminiLib["gemini*.ts"]
@@ -190,7 +190,7 @@ GitHub Actions (cron.yml, 07:00 + 16:00 UTC)
           HARD_FETCH_CUTOFF_MS (250s) ceilings how long the phase is waited
           for before moving on with whatever's been fetched
        5. fetchCompany() [ats-bridge.ts] dispatches to the right ATS
-          fetcher in sources/ats/ (10 ATS types), normalizes
+          fetcher in sources/ats/ (11 ATS types), normalizes
           the result into RawJob, and flags date_unknown jobs
        6. Upsert all jobs into raw_jobs (chunks of 500, ON CONFLICT id)
        7. Bump app_config.last_cron_at → invalidates every user's cache
@@ -384,16 +384,21 @@ survived the free stages:
 
 ## 7. ATS ingestion layer
 
-Ten independent ATS fetchers live in `src/lib/sources/ats/` — Greenhouse,
+Eleven independent ATS fetchers live in `src/lib/sources/ats/` — Greenhouse,
 Lever, Ashby, Workable, Teamtailor, Breezy, SmartRecruiters, BambooHR,
-Remotive, and RemoteOK — each returning a normalized `Job[]`; `ats-utils.ts`
-re-exports them as the stable facade. Remotive and RemoteOK are job boards
-rather than per-company ATSes: one catalog row each (country-less `🌍` flag)
-dispatches the whole public feed, each listing's own company becomes the job's
-`company`, and `source_name` stays the board name — the source mention the
-feeds' terms require, alongside the listing URL linking back to it. RemoteOK's
-feed starts with a legal-notice element that the fetcher filters out, and its
-listings carry region strings handled by the normalizer's region guards.
+Remotive, RemoteOK, and Himalayas — each returning a normalized `Job[]`;
+`ats-utils.ts` re-exports them as the stable facade. Remotive, RemoteOK, and
+Himalayas are job boards rather than per-company ATSes: one catalog row each
+(country-less `🌍` flag) dispatches the whole public feed, each listing's own
+company becomes the job's `company`, and `source_name` stays the board name —
+the source mention the feeds' terms require, alongside the listing URL linking
+back to it. RemoteOK's feed starts with a legal-notice element that the fetcher
+filters out, and its listings carry region strings handled by the normalizer's
+region guards. Himalayas' feed is cursor-paginated, so the fetcher walks at
+most five pages (the 100 most recently updated listings) with 300 ms pacing
+between pages, dedupes by `guid`, drops listings past `expiryDate`, keeps
+`applicationLink` verbatim (including `utm_source=api`) as the apply URL, and
+derives a compact slug-based id from the guid URL.
 Shared concerns handled across these files:
 
 - **Relative date parsing** (`parseRelativeDate`) and **posting-level normalization**
@@ -410,7 +415,7 @@ Shared concerns handled across these files:
   type instead of each fetcher repeating (and drifting on) the same three failure
   modes; `safeFetchJson` wraps `safeFetch` + `parseJsonBody` for the common case,
   and `workable.ts` calls `parseJsonBody` directly on the `Response` its own queued
-  fetch already produced. All 10 fetchers use one or the other for their list-call.
+  fetch already produced. All 11 fetchers use one or the other for their list-call.
   Two fetchers' per-job detail-fetch fan-out (`workable.ts`, `bamboohr.ts`) are left
   on their own inline `res.ok`/`try-catch` handling by design — a bad detail
   response there already degrades gracefully (falls back to the list description)
@@ -446,12 +451,15 @@ Shared concerns handled across these files:
   disk between cron runs. Lane counts and the 90s ceiling are informed defaults, not
   measured ones — none of these ATS types publish a rate limit for their
   unauthenticated endpoints, so they're tuned against `cron_logs_v2` duration and
-  429 count after live runs, not a documented number. Remotive and RemoteOK are
-  the exceptions: Remotive's public feed documents a stated policy (a couple of
-  requests per day, max 4, > 2/min blocked), recorded in the module header,
-  and RemoteOK's notice states no numeric limit (the twice-daily single fetch
-  is conservative), also recorded in its header; the cron's twice-daily fetch
-  sits inside the Remotive policy.
+  429 count after live runs, not a documented number. Remotive, RemoteOK, and
+  Himalayas are the exceptions: Remotive's public feed documents a stated policy
+  (a couple of requests per day, max 4, > 2/min blocked), recorded in the module
+  header; RemoteOK's notice states no numeric limit (the twice-daily single
+  fetch is conservative), also recorded in its header; Himalayas' free public
+  API needs no key (an optional key lifts limits to 60 requests/minute and
+  10,000/day), and its bounded 5-page walk with 300 ms pacing sits well inside
+  that allowance — all recorded in each module header; the cron's twice-daily
+  fetch sits inside the Remotive policy.
 - **Logging**: `safeFetch`/`fetchWorkableUrl` (per request: host/slug, attempt,
   status, elapsed ms), `fetch-jobs.ts` (per company+mode: dispatch start, done, or
   skipped-past-deadline), and `runner.ts` (per phase: companies loaded, workable
@@ -574,7 +582,7 @@ src/
 ├── lib/
 │   ├── runner.ts                  # Cron orchestrator (companies → raw_jobs)
 │   ├── ats-bridge.ts              # DB row → ATS fetcher adapter
-│   ├── sources/ats-utils.ts       # Stable facade over sources/ats/ (10 fetchers + shared utilities)
+│   ├── sources/ats-utils.ts       # Stable facade over sources/ats/ (11 fetchers + shared utilities)
 │   ├── settings.ts                # Default ⊕ user settings resolution
 │   ├── scoring.ts                 # Date/settings gates + scoring + merge/dedupe
 │   ├── gemini.ts                  # Per-user Gemini filtering + strategy (fallback/batch/review-cache in sibling files)
