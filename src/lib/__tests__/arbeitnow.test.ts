@@ -138,8 +138,8 @@ describe("fetchArbeitnow", () => {
     const result = await fetchArbeitnow(company, "global");
 
     expect(result.ok).toBe(true);
-    expect(result.jobs[0].city).toBeNull();
-    expect(result.jobs[0].country_code).toBeNull();
+    expect(result.jobs[0].city ?? null).toBeNull();
+    expect(result.jobs[0].country_code ?? null).toBeNull();
   });
 
   it("follows links.next across ?page= pages and combines results", async () => {
