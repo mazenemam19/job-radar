@@ -11,6 +11,7 @@ import {
   markWorkable429,
 } from "./run-state";
 import { getKnownWorkableDescription } from "./known-jobs";
+import { canonicalPostingId } from "@/lib/canonical-posting-id";
 
 export const WORKABLE_LANE_COUNT = 2;
 const workableLanes: Promise<unknown>[] = Array.from({ length: WORKABLE_LANE_COUNT }, () =>
@@ -213,7 +214,7 @@ export async function fetchWorkable(
   const withDesc = await pLimit(
     jobs.map((r) => async () => {
       const id = `${mode}_workable_${c.slug}_${r.shortcode}`;
-      const known = getKnownWorkableDescription(id);
+      const known = getKnownWorkableDescription(canonicalPostingId(c.ats, id, r.url));
       let description: string;
       if (known !== undefined) {
         description = known;

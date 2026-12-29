@@ -18,6 +18,7 @@ vi.mock("@/lib/sources/ats-utils", () => ({
 
 import * as atsUtils from "@/lib/sources/ats-utils";
 import { fetchCompany } from "../ats-bridge";
+import { canonicalPostingId } from "../canonical-posting-id";
 import type { ATSCompanyRow } from "../types";
 
 const NOW = new Date("2025-06-01T12:00:00.000Z").getTime();
@@ -196,6 +197,31 @@ describe("fetchCompany", () => {
       employment_types: ["working_student"],
       language_requirements: ["English"],
     });
+  });
+
+  it("assigns a Workable job the canonical posting id from the shared identity helper", async () => {
+    const url = "https://apply.workable.com/testco/j/abc123/";
+    (atsUtils.fetchWorkable as ReturnType<typeof vi.fn>).mockResolvedValue({
+      jobs: [
+        {
+          id: "global_workable_testco_abc123",
+          title: "Engineer",
+          url,
+          description: "React TypeScript",
+          postedAt: new Date(NOW - 86_400_000).toISOString(),
+        },
+      ],
+    });
+
+    const result = await fetchCompany(makeRow({ ats: "workable" }), "global");
+
+    expect(result.jobs[0].id).toBe(
+      canonicalPostingId("workable", "global_workable_testco_abc123", url),
+    );
+    expect(result.jobs[0].id).toBe(
+      canonicalPostingId("workable", "local_workable_testco_abc123", url),
+    );
+    expect(result.jobs[0].id).toMatch(/^workable_[a-f0-9]{40}$/);
   });
 
   it("assigns a stable posting id when the same URL is fetched in both legacy modes", async () => {
