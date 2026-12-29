@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { MessageKey, MessageVars } from "@/lib/i18n";
 import type { SettingsData, SettingsFormFields, SeniorityLevel } from "@/lib/types";
 import {
   DEFAULT_FORM_FIELDS,
@@ -16,7 +17,9 @@ type Status =
   | { kind: "saved" }
   | { kind: "error"; message: string };
 
-export function useSettingsForm() {
+type Translate = (key: MessageKey, vars?: MessageVars) => string;
+
+export function useSettingsForm(t: Translate) {
   const [data, setData] = useState<SettingsData | null>(null);
   const [status, setStatus] = useState<Status>({ kind: "loading" });
   const [fields, setFields] = useState<SettingsFormFields>(DEFAULT_FORM_FIELDS);
@@ -50,7 +53,7 @@ export function useSettingsForm() {
   async function save() {
     const result = buildSettingsPayload(fields);
     if (!result.ok) {
-      setStatus({ kind: "error", message: result.error });
+      setStatus({ kind: "error", message: t("settings.validation.weightsExceeded") });
       return;
     }
 
@@ -78,7 +81,7 @@ export function useSettingsForm() {
       setFields((prev) => ({ ...prev, geminiKey: "", clearGeminiKey: false }));
       setStatus({ kind: "saved" });
     } catch {
-      setStatus({ kind: "error", message: "Network error" });
+      setStatus({ kind: "error", message: t("common.networkError") });
     }
   }
 

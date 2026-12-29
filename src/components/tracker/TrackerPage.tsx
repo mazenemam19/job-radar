@@ -3,14 +3,16 @@
 import { useState, useEffect } from "react";
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from "recharts";
 import type { TrackerEntry, TrackerStatus } from "@/lib/types";
+import type { MessageKey } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/LocaleProvider";
 
-const STATUS_META: Record<TrackerStatus, { label: string; color: string }> = {
-  saved: { label: "Saved", color: "var(--text-dim)" },
-  applied: { label: "Applied", color: "var(--accent)" },
-  interviewing: { label: "Interviewing", color: "var(--amber)" },
-  offer: { label: "Offer", color: "var(--green)" },
-  rejected: { label: "Rejected", color: "var(--danger)" },
-  ghosted: { label: "Ghosted", color: "var(--text-faint)" },
+const STATUS_META: Record<TrackerStatus, { labelKey: MessageKey; color: string }> = {
+  saved: { labelKey: "tracker.status.saved", color: "var(--text-dim)" },
+  applied: { labelKey: "tracker.status.applied", color: "var(--accent)" },
+  interviewing: { labelKey: "tracker.status.interviewing", color: "var(--amber)" },
+  offer: { labelKey: "tracker.status.offer", color: "var(--green)" },
+  rejected: { labelKey: "tracker.status.rejected", color: "var(--danger)" },
+  ghosted: { labelKey: "tracker.status.ghosted", color: "var(--text-faint)" },
 };
 
 const STATUS_CLASSES: Record<TrackerStatus, string> = {
@@ -23,6 +25,7 @@ const STATUS_CLASSES: Record<TrackerStatus, string> = {
 };
 
 export default function TrackerPage() {
+  const { t } = useI18n();
   const [entries, setEntries] = useState<TrackerEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -35,7 +38,7 @@ export default function TrackerPage() {
       if (data.ok) setEntries(data.data);
       else setError(data.error);
     } catch {
-      setError("Failed to load tracker");
+      setError(t("tracker.loadError"));
     } finally {
       setLoading(false);
     }
@@ -59,7 +62,7 @@ export default function TrackerPage() {
   }
 
   async function deleteEntry(id: string) {
-    if (!confirm("Remove from tracker?")) return;
+    if (!confirm(t("common.confirmRemoveTracker"))) return;
     await fetch(`/api/tracker/${id}`, { method: "DELETE" });
     setEntries((prev) => prev.filter((e) => e.id !== id));
   }
@@ -68,20 +71,25 @@ export default function TrackerPage() {
     (acc, e) => ({ ...acc, [e.status]: (acc[e.status] ?? 0) + 1 }),
     {} as Record<string, number>,
   );
-  const pieData = Object.entries(statusCounts).map(([k, v]) => ({
-    name: STATUS_META[k as TrackerStatus]?.label ?? k,
-    value: v,
-    color: STATUS_META[k as TrackerStatus]?.color ?? "var(--text-dim)",
-  }));
+  const pieData = Object.entries(statusCounts).map(([k, v]) => {
+    const meta = STATUS_META[k as TrackerStatus];
+    return {
+      name: meta ? t(meta.labelKey) : k,
+      value: v,
+      color: meta?.color ?? "var(--text-dim)",
+    };
+  });
 
   if (loading) return <LoadingState />;
   if (error) return <ErrorState message={error} />;
 
   return (
     <div className="p-8">
-      <h1 className="m-0 mb-2 text-[22px] font-bold text-ink">Application Tracker</h1>
+      <h1 className="m-0 mb-2 text-[22px] font-bold text-ink">{t("tracker.title")}</h1>
       <p className="m-0 mb-7 text-sm text-dim">
-        {entries.length} job{entries.length !== 1 ? "s" : ""} tracked
+        {t(entries.length === 1 ? "tracker.trackedCount.one" : "tracker.trackedCount.other", {
+          count: entries.length,
+        })}
       </p>
 
       {entries.length === 0 ? (
@@ -90,7 +98,9 @@ export default function TrackerPage() {
         <>
           {entries.length >= 2 && (
             <div className="mb-7 rounded-xl border border-line bg-panel p-5">
-              <h2 className="m-0 mb-4 text-sm font-semibold text-muted">Status breakdown</h2>
+              <h2 className="m-0 mb-4 text-sm font-semibold text-muted">
+                {t("tracker.statusBreakdown")}
+              </h2>
               <ResponsiveContainer width="100%" height={200}>
                 <PieChart>
                   <Pie
@@ -142,6 +152,7 @@ function TrackerCard({
   onStatusChange: (s: TrackerStatus) => void;
   onDelete: () => void;
 }) {
+  const { t, locale } = useI18n();
   const snap = entry.job_snapshot;
 
   return (
@@ -156,12 +167,15 @@ function TrackerCard({
           {snap.title}
         </a>
         <div className="mt-0.5 text-xs text-dim">
-          {snap.company} · {snap.country_flag} {snap.location} · Score: {snap.total_score}%
+          {snap.company} · {snap.country_flag} {snap.location} ·{" "}
+          {t("tracker.score", { score: snap.total_score })}
         </div>
         {entry.notes && <div className="mt-1.5 text-xs italic text-muted">{entry.notes}</div>}
         {entry.applied_at && (
           <div className="mt-1 text-[11px] text-faint">
-            Applied {new Date(entry.applied_at).toLocaleDateString()}
+            {t("tracker.appliedOn", {
+              date: new Date(entry.applied_at).toLocaleDateString(locale),
+            })}
           </div>
         )}
       </div>
@@ -170,22 +184,22 @@ function TrackerCard({
         <select
           value={entry.status}
           onChange={(e) => onStatusChange(e.target.value as TrackerStatus)}
-          aria-label={`Update status for ${snap.title}`}
+          aria-label={t("tracker.updateStatusAria", { title: snap.title })}
           className={`cursor-pointer rounded-full border px-2.5 py-1 text-xs ${STATUS_CLASSES[entry.status]}`}
         >
           {Object.entries(STATUS_META).map(([k, v]) => (
             <option key={k} value={k}>
-              {v.label}
+              {t(v.labelKey)}
             </option>
           ))}
         </select>
 
         <button
           onClick={onDelete}
-          aria-label={`Remove ${snap.title} from tracker`}
+          aria-label={t("tracker.removeAria", { title: snap.title })}
           className="border-none bg-transparent p-0 text-xs text-faint cursor-pointer"
         >
-          Remove
+          {t("common.remove")}
         </button>
       </div>
     </div>
@@ -193,21 +207,22 @@ function TrackerCard({
 }
 
 function LoadingState() {
-  return <div className="p-8 text-center text-dim">Loading tracker...</div>;
+  const { t } = useI18n();
+  return <div className="p-8 text-center text-dim">{t("tracker.loading")}</div>;
 }
 
 function ErrorState({ message }: { message: string }) {
-  return <div className="p-8 text-center text-danger">Error: {message}</div>;
+  const { t } = useI18n();
+  return <div className="p-8 text-center text-danger">{t("tracker.error", { message })}</div>;
 }
 
 function EmptyState() {
+  const { t } = useI18n();
   return (
     <div className="rounded-xl border border-dashed border-line bg-panel p-12 text-center">
       <div className="mb-3 text-3xl">📋</div>
-      <p className="m-0 text-[15px] text-dim">No tracked jobs yet</p>
-      <p className="mt-2 text-[13px] text-faint">
-        Hit &quot;Track&quot; on any job card to start tracking applications
-      </p>
+      <p className="m-0 text-[15px] text-dim">{t("tracker.empty.title")}</p>
+      <p className="mt-2 text-[13px] text-faint">{t("tracker.empty.description")}</p>
     </div>
   );
 }

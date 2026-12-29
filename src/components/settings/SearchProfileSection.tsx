@@ -13,25 +13,27 @@ import type {
   SourceCountryOption,
   WorkplaceType,
 } from "@/lib/types";
+import type { MessageKey } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/LocaleProvider";
 import { INPUT_CLASS, Section } from "./_shared";
 
-const WORKPLACE_LABELS: Record<WorkplaceType, string> = {
-  on_site: "On-site",
-  hybrid: "Hybrid",
-  remote: "Remote",
+const WORKPLACE_LABEL_KEYS: Record<WorkplaceType, MessageKey> = {
+  on_site: "settings.searchProfile.workplace.onSite",
+  hybrid: "settings.searchProfile.workplace.hybrid",
+  remote: "settings.searchProfile.workplace.remote",
 };
 
-const EMPLOYMENT_LABELS: Record<JobEmploymentType, string> = {
-  full_time: "Full-time",
-  part_time: "Part-time",
-  working_student: "Working student",
-  internship: "Internship",
-  contract: "Contract",
-  temporary: "Temporary",
-  mini_job: "Minijob",
-  apprenticeship: "Apprenticeship",
-  freelance: "Freelance",
-  other: "Other / not specified",
+const EMPLOYMENT_LABEL_KEYS: Record<JobEmploymentType, MessageKey> = {
+  full_time: "settings.searchProfile.employment.fullTime",
+  part_time: "settings.searchProfile.employment.partTime",
+  working_student: "settings.searchProfile.employment.workingStudent",
+  internship: "settings.searchProfile.employment.internship",
+  contract: "settings.searchProfile.employment.contract",
+  temporary: "settings.searchProfile.employment.temporary",
+  mini_job: "settings.searchProfile.employment.miniJob",
+  apprenticeship: "settings.searchProfile.employment.apprenticeship",
+  freelance: "settings.searchProfile.employment.freelance",
+  other: "settings.searchProfile.employment.other",
 };
 
 function parseCities(value: string): string[] {
@@ -77,6 +79,7 @@ export default function SearchProfileSection({
   sourceCountries: SourceCountryOption[];
   onChange: (profile: JobSearchProfile) => void;
 }) {
+  const { t } = useI18n();
   const [addingLocation, setAddingLocation] = useState(false);
   const [newCountryCode, setNewCountryCode] = useState("");
   const [newCountryName, setNewCountryName] = useState("");
@@ -135,10 +138,9 @@ export default function SearchProfileSection({
   }
 
   return (
-    <Section title="Search profile">
+    <Section title={t("settings.searchProfile.title")}>
       <p className="mb-4 text-[13px] leading-relaxed text-dim">
-        Choose where and how you want to work. Empty location or category selections leave that
-        filter open. Jobs with uncertain location or type stay visible for review.
+        {t("settings.searchProfile.description")}
       </p>
 
       <div className="mb-5 space-y-4">
@@ -161,17 +163,17 @@ export default function SearchProfileSection({
                 }
                 className="text-xs text-danger hover:underline"
               >
-                Remove
+                {t("common.remove")}
               </button>
             </div>
             <label className="mb-3 block text-xs text-muted">
-              Cities, separated by commas
+              {t("settings.searchProfile.citiesLabel")}
               <input
                 value={location.cities.join(", ")}
                 onChange={(event) =>
                   updateLocation(index, { cities: parseCities(event.target.value) })
                 }
-                placeholder="Berlin, Munich, Nürnberg"
+                placeholder={t("settings.searchProfile.citiesPlaceholder")}
                 className={`${INPUT_CLASS} mt-1`}
               />
             </label>
@@ -185,7 +187,7 @@ export default function SearchProfileSection({
                   }
                   className="mt-0.5 accent-[var(--accent)]"
                 />
-                Include on-site and hybrid roles anywhere in {location.country_name}
+                {t("settings.searchProfile.countryWide", { country: location.country_name })}
               </label>
               <label className="flex items-start gap-2 text-xs text-muted">
                 <input
@@ -196,7 +198,9 @@ export default function SearchProfileSection({
                   }
                   className="mt-0.5 accent-[var(--accent)]"
                 />
-                Include remote roles available across {location.country_name}
+                {t("settings.searchProfile.remoteCountrywide", {
+                  country: location.country_name,
+                })}
               </label>
             </div>
           </div>
@@ -206,18 +210,18 @@ export default function SearchProfileSection({
       {addingLocation ? (
         <div className="mb-5 grid gap-2 sm:grid-cols-[1fr_2fr_auto]">
           <input
-            aria-label="Country code"
+            aria-label={t("settings.searchProfile.countryCodeAria")}
             value={newCountryCode}
             onChange={(event) => setNewCountryCode(event.target.value.toUpperCase().slice(0, 2))}
-            placeholder="Country code"
+            placeholder={t("settings.searchProfile.countryCodePlaceholder")}
             className={INPUT_CLASS}
             maxLength={2}
           />
           <input
-            aria-label="Country name"
+            aria-label={t("settings.searchProfile.countryNameAria")}
             value={newCountryName}
             onChange={(event) => setNewCountryName(event.target.value)}
-            placeholder="Country name"
+            placeholder={t("settings.searchProfile.countryNamePlaceholder")}
             className={INPUT_CLASS}
           />
           <button
@@ -226,14 +230,14 @@ export default function SearchProfileSection({
             disabled={!/^[A-Z]{2}$/.test(newCountryCode.trim()) || !newCountryName.trim()}
             className="rounded-lg border border-accent px-3 py-2 text-xs text-accent-ink disabled:opacity-40"
           >
-            Add
+            {t("common.add")}
           </button>
           <button
             type="button"
             onClick={() => setAddingLocation(false)}
             className="text-left text-xs text-dim hover:underline sm:col-span-3"
           >
-            Cancel
+            {t("common.cancel")}
           </button>
         </div>
       ) : (
@@ -242,21 +246,21 @@ export default function SearchProfileSection({
           onClick={() => setAddingLocation(true)}
           className="mb-5 rounded-lg border border-line px-3 py-2 text-xs text-accent-ink hover:border-accent"
         >
-          + Add country or region
+          {t("settings.searchProfile.addCountry")}
         </button>
       )}
 
       <div className="mb-5">
-        <h4 className="mb-2 text-xs font-semibold text-muted">Workplace</h4>
-        <p className="mb-2 text-[11px] text-dim">
-          Leave all unselected to include any arrangement.
-        </p>
+        <h4 className="mb-2 text-xs font-semibold text-muted">
+          {t("settings.searchProfile.workplace")}
+        </h4>
+        <p className="mb-2 text-[11px] text-dim">{t("settings.searchProfile.workplaceHint")}</p>
         <div className="flex flex-wrap gap-2">
           {WORKPLACE_TYPES.map((value) => (
             <SelectionButton
               key={value}
               value={value}
-              label={WORKPLACE_LABELS[value]}
+              label={t(WORKPLACE_LABEL_KEYS[value])}
               selected={profile.workplace_types.includes(value)}
               onToggle={toggleWorkplaceType}
             />
@@ -265,14 +269,16 @@ export default function SearchProfileSection({
       </div>
 
       <div className="mb-5">
-        <h4 className="mb-2 text-xs font-semibold text-muted">Employment types</h4>
-        <p className="mb-2 text-[11px] text-dim">Leave all unselected to include any category.</p>
+        <h4 className="mb-2 text-xs font-semibold text-muted">
+          {t("settings.searchProfile.employmentTypes")}
+        </h4>
+        <p className="mb-2 text-[11px] text-dim">{t("settings.searchProfile.employmentHint")}</p>
         <div className="flex flex-wrap gap-2">
           {JOB_EMPLOYMENT_TYPES.map((value) => (
             <SelectionButton
               key={value}
               value={value}
-              label={EMPLOYMENT_LABELS[value]}
+              label={t(EMPLOYMENT_LABEL_KEYS[value])}
               selected={profile.employment_types.includes(value)}
               onToggle={toggleEmploymentType}
             />
@@ -282,12 +288,11 @@ export default function SearchProfileSection({
 
       {sourceCountries.length > 0 && (
         <div className="mb-5">
-          <h4 className="mb-2 text-xs font-semibold text-muted">Source countries</h4>
+          <h4 className="mb-2 text-xs font-semibold text-muted">
+            {t("settings.searchProfile.sourceCountries")}
+          </h4>
           <p className="mb-2 text-[11px] text-dim">
-            Hide postings from companies headquartered in a country. This filters the
-            employer&apos;s source country, not where the job is located — a role based in your
-            target country is hidden only when its employer is headquartered in an excluded country.
-            Sources without a known country always stay visible. Struck through means hidden.
+            {t("settings.searchProfile.sourceCountriesHint")}
           </p>
           <div className="flex flex-wrap gap-2">
             {sourceCountries.map((country) => {
@@ -300,8 +305,12 @@ export default function SearchProfileSection({
                   aria-checked={excluded}
                   title={
                     excluded
-                      ? `Hiding ${country.name} sources — click to show again`
-                      : `Showing ${country.name} sources — click to hide`
+                      ? t("settings.searchProfile.hideSourceTooltip", {
+                          country: country.name,
+                        })
+                      : t("settings.searchProfile.showSourceTooltip", {
+                          country: country.name,
+                        })
                   }
                   onClick={() => toggleSourceCountry(country.code)}
                   className={`cursor-pointer rounded-full border px-3 py-1.5 text-xs transition-colors ${
@@ -323,7 +332,7 @@ export default function SearchProfileSection({
         onClick={() => onChange(structuredClone(GERMANY_PILOT_SEARCH_PROFILE))}
         className="rounded-lg border border-line px-3 py-2 text-xs text-accent-ink hover:border-accent"
       >
-        Use Germany pilot locations and job types
+        {t("settings.searchProfile.germanyPilot")}
       </button>
     </Section>
   );

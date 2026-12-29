@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { useI18n } from "@/components/i18n/LocaleProvider";
 
 export const INPUT_CLASS =
   "w-full rounded-lg border border-line bg-canvas px-3 py-2.5 text-sm text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
@@ -29,8 +30,6 @@ export function Section({
   );
 }
 
-/** A Section wrapping a single comma-separated-list textarea. Covers the
- *  ~9 near-identical keyword/skill fields in the settings form. */
 export function KeywordField({
   id,
   title,
@@ -65,10 +64,6 @@ export function KeywordField({
   );
 }
 
-/** The Gemini API key field: shows configured/missing status, lets the user
- *  enter a replacement, and offers a "clear on save" checkbox once a key
- *  exists. Pulled out because its disable/placeholder logic branches on
- *  three states (has key / entering new key / clearing). */
 export function GeminiKeySection({
   geminiKey,
   onGeminiKeyChange,
@@ -82,14 +77,15 @@ export function GeminiKeySection({
   onClearGeminiKeyChange: (v: boolean) => void;
   hasGeminiKey: boolean;
 }) {
+  const { t } = useI18n();
   return (
-    <Section title="Gemini API Key" htmlFor="gemini-key">
+    <Section title={t("settings.geminiKey.title")} htmlFor="gemini-key">
       <p className="mb-3 text-[13px] text-dim">
         {clearGeminiKey
-          ? "Key will be cleared on save."
+          ? t("settings.geminiKey.clearedOnSave")
           : hasGeminiKey
-            ? "✓ API key configured."
-            : "⚠️ No key set. Required for filtering and strategy."}
+            ? t("settings.geminiKey.configured")
+            : t("settings.geminiKey.missing")}
       </p>
       <input
         id="gemini-key"
@@ -101,8 +97,8 @@ export function GeminiKeySection({
           clearGeminiKey
             ? ""
             : hasGeminiKey
-              ? "•••••••••••••••••• (enter a new key to replace)"
-              : "Enter your Gemini API key"
+              ? t("settings.geminiKey.replacePlaceholder")
+              : t("settings.geminiKey.enterPlaceholder")
         }
         className={`${INPUT_CLASS} disabled:opacity-50`}
       />
@@ -116,16 +112,13 @@ export function GeminiKeySection({
               if (e.target.checked) onGeminiKeyChange("");
             }}
           />
-          Clear key on save
+          {t("settings.geminiKey.clearOnSave")}
         </label>
       )}
     </Section>
   );
 }
 
-/** Toggle-grid for seniority levels; pulled out because the active/inactive
- *  styling is a 3-way ternary per level and would otherwise inflate the
- *  parent's complexity for zero readability gain. */
 export function SeniorityLevelsSection<Level extends string>({
   levels,
   selected,
@@ -135,11 +128,10 @@ export function SeniorityLevelsSection<Level extends string>({
   selected: Set<Level>;
   onToggle: (level: Level) => void;
 }) {
+  const { t } = useI18n();
   return (
-    <Section title="Seniority levels">
-      <p className="mb-3 text-[13px] text-dim">
-        Select which seniority levels to include. Jobs matching none always pass (unlabelled).
-      </p>
+    <Section title={t("settings.seniority.title")}>
+      <p className="mb-3 text-[13px] text-dim">{t("settings.seniority.description")}</p>
       <div className="mb-4 flex flex-wrap gap-2">
         {levels.map(({ key, label }) => {
           const active = selected.has(key);
@@ -215,33 +207,36 @@ export function ScoringWeightsSection({
   onSkillWeightChange: (v: number) => void;
   onRecencyWeightChange: (v: number) => void;
 }) {
+  const { t } = useI18n();
   return (
-    <Section title="Scoring weights">
+    <Section title={t("settings.scoring.title")}>
       <div className="flex flex-col gap-2.5">
         <WeightSlider
           id="weight-skill"
-          label="Skill match"
+          label={t("settings.scoring.skillMatch")}
           value={skillWeight}
           onChange={onSkillWeightChange}
           color="var(--accent)"
         />
         <WeightSlider
           id="weight-recency"
-          label="Recency"
+          label={t("settings.scoring.recency")}
           value={recencyWeight}
           onChange={onRecencyWeightChange}
           color="var(--green)"
         />
         <div className="text-[13px] text-dim">
-          Relocation bonus: <strong className="text-warning">{relocationWeight}%</strong>
-          {relocationWeight < 0 && <span className="text-danger"> (invalid — reduce above)</span>}
+          {t("settings.scoring.relocationBonus")}
+          <strong className="text-warning">{relocationWeight}%</strong>
+          {relocationWeight < 0 && (
+            <span className="text-danger">{t("settings.scoring.invalid")}</span>
+          )}
         </div>
       </div>
     </Section>
   );
 }
 
-/** Save button plus the error/saved status line above it. */
 export function SaveBar({
   status,
   onSave,
@@ -251,6 +246,7 @@ export function SaveBar({
   onSave: () => void;
   disabled: boolean;
 }) {
+  const { t } = useI18n();
   const saving = status.kind === "saving";
   return (
     <>
@@ -258,16 +254,14 @@ export function SaveBar({
         <div className="mb-4 text-[13px] text-danger">{status.message}</div>
       )}
       {status.kind === "saved" && (
-        <div className="mb-4 text-[13px] text-success">
-          ✓ Settings saved. Your next dashboard load will rebuild your cache.
-        </div>
+        <div className="mb-4 text-[13px] text-success">{t("settings.save.saved")}</div>
       )}
       <button
         onClick={onSave}
         disabled={saving || disabled}
         className="cursor-pointer rounded-lg border-0 bg-accent px-7 py-3 text-[15px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
       >
-        {saving ? "Saving..." : "Save settings"}
+        {saving ? t("common.saving") : t("settings.save.save")}
       </button>
     </>
   );

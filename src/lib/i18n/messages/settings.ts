@@ -1,0 +1,178 @@
+export const settingsEn = {
+  "settings.title": "Settings",
+  "settings.loading": "Loading settings...",
+  "settings.section.sourcePipelines": "Source pipelines",
+  "settings.sourcePipelines.description":
+    "Choose which legacy source groups feed your dashboard. These controls affect source intake, not your country, city, workplace, or job-category preferences above.",
+  "settings.pipelineLocal.label": "Local source pipeline",
+  "settings.pipelineLocal.description": "Include sources that use the legacy local fetch path.",
+  "settings.pipelineGlobal.label": "Global source pipeline",
+  "settings.pipelineGlobal.description": "Include sources that use the legacy global fetch path.",
+  "settings.section.emailAlerts": "Email Alerts",
+  "settings.emailAlerts.label": "Email alerts",
+  "settings.emailAlerts.description":
+    "Get notified when new matching jobs are found after each dashboard refresh",
+  "settings.salaryReminders.label": "Monthly salary update reminder",
+  "settings.salaryReminders.description":
+    "A nudge to keep your salary report current, sent once a month",
+  "settings.section.jobAgeLimit": "Job age limit — {days} days",
+  "settings.jobAge.min": "1 day",
+  "settings.jobAge.max": "60 days",
+  "settings.expertSkills.title": "Expert skills (×3 weight)",
+  "settings.expertSkills.placeholder": "React, TypeScript, Next.js, Tailwind...",
+  "settings.expertSkills.helper": "Comma-separated",
+  "settings.secondarySkills.title": "Secondary skills (×1 weight)",
+  "settings.secondarySkills.placeholder": "Jest, Vitest, GraphQL...",
+  "settings.geminiPrompt.title": "Gemini evaluation criteria",
+  "settings.geminiPrompt.placeholder": "You are a job filter for...",
+  "settings.geminiPrompt.helper":
+    "Describe what makes a job a good fit. Response formatting is handled automatically — no need to specify JSON shape here.",
+  "settings.juniorKeywords.title": "Junior keywords",
+  "settings.juniorKeywords.placeholder": "junior, jr, entry-level, intern, graduate...",
+  "settings.juniorKeywords.helper": "Comma-separated terms that label a job as junior.",
+  "settings.midKeywords.title": "Mid keywords",
+  "settings.midKeywords.placeholder": "mid-level, mid-senior, intermediate...",
+  "settings.midKeywords.helper": "Comma-separated terms that label a job as mid-level.",
+  "settings.seniorKeywords.title": "Senior keywords",
+  "settings.seniorKeywords.placeholder": "senior, sr, principal, staff, lead...",
+  "settings.seniorKeywords.helper": "Comma-separated terms that label a job as senior.",
+  "settings.staffKeywords.title": "Staff+ keywords",
+  "settings.staffKeywords.placeholder": "lead, staff, principal, architect, director, vp, head...",
+  "settings.staffKeywords.helper": "Comma-separated terms that label a job as staff+.",
+  "settings.excludedKeywords.title": "Excluded keywords (Title blacklist)",
+  "settings.excludedKeywords.placeholder": "backend, fullstack, devops...",
+  "settings.excludedKeywords.helper": "Comma-separated. Auto-rejects if matched in title.",
+  "settings.requiredKeywords.title": "Required keywords (Tech stack check)",
+  "settings.requiredKeywords.placeholder": "react, next.js...",
+  "settings.requiredKeywords.helper":
+    "Comma-separated. The job must match at least one (falls back to Expert Skills if empty).",
+  "settings.blacklistedLocations.title": "Location / Citizenship blacklist",
+  "settings.blacklistedLocations.placeholder": "israel, us only, security clearance required...",
+  "settings.blacklistedLocations.helper":
+    "Comma-separated. Auto-rejects if matched anywhere in job details.",
+  "settings.globalBlockedRegions.title": "Global mode — Blocked regions/timezones",
+  "settings.globalBlockedRegions.placeholder": "us only, usa only, pst, est, remote us...",
+  "settings.globalBlockedRegions.helper":
+    "Comma-separated. Jobs in the Global pipeline matching these keywords are rejected.",
+  "settings.globalAllowedLocations.title": "Global mode — Always-allowed locations",
+  "settings.globalAllowedLocations.placeholder": "remote, worldwide, anywhere, emea, europe...",
+  "settings.globalAllowedLocations.helper":
+    "Comma-separated. Jobs matching these always pass the global mode filter (overrides blocked list).",
+  "settings.seniority.title": "Seniority levels",
+  "settings.seniority.description":
+    "Select which seniority levels to include. Jobs matching none always pass (unlabelled).",
+  "settings.seniority.junior": "Junior",
+  "settings.seniority.mid": "Mid",
+  "settings.seniority.senior": "Senior",
+  "settings.seniority.staff": "Staff+",
+  "settings.geminiKey.title": "Gemini API Key",
+  "settings.geminiKey.clearedOnSave": "Key will be cleared on save.",
+  "settings.geminiKey.configured": "✓ API key configured.",
+  "settings.geminiKey.missing": "⚠️ No key set. Required for filtering and strategy.",
+  "settings.geminiKey.replacePlaceholder": "•••••••••••••••••• (enter a new key to replace)",
+  "settings.geminiKey.enterPlaceholder": "Enter your Gemini API key",
+  "settings.geminiKey.clearOnSave": "Clear key on save",
+  "settings.scoring.title": "Scoring weights",
+  "settings.scoring.skillMatch": "Skill match",
+  "settings.scoring.recency": "Recency",
+  "settings.scoring.relocationBonus": "Relocation bonus: ",
+  "settings.scoring.invalid": " (invalid — reduce above)",
+  "settings.save.saved": "✓ Settings saved. Your next dashboard load will rebuild your cache.",
+  "settings.save.save": "Save settings",
+  "settings.validation.weightsExceeded": "Skill + recency weights cannot exceed 100%",
+};
+
+export const settingsDe: Record<keyof typeof settingsEn, string> = {
+  "settings.title": "Einstellungen",
+  "settings.loading": "Einstellungen werden geladen...",
+  "settings.section.sourcePipelines": "Quell-Pipelines",
+  "settings.sourcePipelines.description":
+    "Wähle, welche Legacy-Quellgruppen dein Dashboard speisen. Diese Schalter betreffen den Quellen-Zulauf, nicht deine Länder-, Stadt-, Arbeitsmodell- oder Jobkategorie-Präferenzen oben.",
+  "settings.pipelineLocal.label": "Lokale Quell-Pipeline",
+  "settings.pipelineLocal.description":
+    "Quellen einbeziehen, die den alten lokalen Abrufpfad verwenden.",
+  "settings.pipelineGlobal.label": "Globale Quell-Pipeline",
+  "settings.pipelineGlobal.description":
+    "Quellen einbeziehen, die den alten globalen Abrufpfad verwenden.",
+  "settings.section.emailAlerts": "E-Mail-Benachrichtigungen",
+  "settings.emailAlerts.label": "E-Mail-Benachrichtigungen",
+  "settings.emailAlerts.description":
+    "Benachrichtigung erhalten, wenn nach jeder Dashboard-Aktualisierung neue passende Jobs gefunden werden",
+  "settings.salaryReminders.label": "Monatliche Erinnerung zur Gehaltsaktualisierung",
+  "settings.salaryReminders.description":
+    "Ein Hinweis, deinen Gehaltsbericht aktuell zu halten, einmal im Monat",
+  "settings.section.jobAgeLimit": "Job-Altersgrenze — {days} Tage",
+  "settings.jobAge.min": "1 Tag",
+  "settings.jobAge.max": "60 Tage",
+  "settings.expertSkills.title": "Experten-Skills (×3 Gewichtung)",
+  "settings.expertSkills.placeholder": "React, TypeScript, Next.js, Tailwind...",
+  "settings.expertSkills.helper": "Kommagetrennt",
+  "settings.secondarySkills.title": "Weitere Skills (×1 Gewichtung)",
+  "settings.secondarySkills.placeholder": "Jest, Vitest, GraphQL...",
+  "settings.geminiPrompt.title": "Gemini-Bewertungskriterien",
+  "settings.geminiPrompt.placeholder": "Du bist ein Job-Filter für...",
+  "settings.geminiPrompt.helper":
+    "Beschreibe, was einen Job passend macht. Die Antwortformatierung wird automatisch übernommen — du musst hier kein JSON-Schema angeben.",
+  "settings.juniorKeywords.title": "Junior-Keywords",
+  "settings.juniorKeywords.placeholder": "junior, jr, entry-level, intern, graduate...",
+  "settings.juniorKeywords.helper":
+    "Kommagetrennte Begriffe, die einen Job als Junior kennzeichnen.",
+  "settings.midKeywords.title": "Mid-Keywords",
+  "settings.midKeywords.placeholder": "mid-level, mid-senior, intermediate...",
+  "settings.midKeywords.helper":
+    "Kommagetrennte Begriffe, die einen Job als Mid-Level kennzeichnen.",
+  "settings.seniorKeywords.title": "Senior-Keywords",
+  "settings.seniorKeywords.placeholder": "senior, sr, principal, staff, lead...",
+  "settings.seniorKeywords.helper":
+    "Kommagetrennte Begriffe, die einen Job als Senior kennzeichnen.",
+  "settings.staffKeywords.title": "Staff+-Keywords",
+  "settings.staffKeywords.placeholder": "lead, staff, principal, architect, director, vp, head...",
+  "settings.staffKeywords.helper":
+    "Kommagetrennte Begriffe, die einen Job als Staff+ kennzeichnen.",
+  "settings.excludedKeywords.title": "Ausgeschlossene Keywords (Titel-Blacklist)",
+  "settings.excludedKeywords.placeholder": "backend, fullstack, devops...",
+  "settings.excludedKeywords.helper":
+    "Kommagetrennt. Wird automatisch abgelehnt, wenn der Titel passt.",
+  "settings.requiredKeywords.title": "Pflicht-Keywords (Tech-Stack-Prüfung)",
+  "settings.requiredKeywords.placeholder": "react, next.js...",
+  "settings.requiredKeywords.helper":
+    "Kommagetrennt. Der Job muss mindestens eines erfüllen (fällt auf Experten-Skills zurück, wenn leer).",
+  "settings.blacklistedLocations.title": "Standort- / Staatsbürgerschafts-Blacklist",
+  "settings.blacklistedLocations.placeholder": "israel, us only, security clearance required...",
+  "settings.blacklistedLocations.helper":
+    "Kommagetrennt. Wird automatisch abgelehnt, wenn es irgendwo in den Jobdetails gefunden wird.",
+  "settings.globalBlockedRegions.title": "Global-Modus — Blockierte Regionen/Zeitzonen",
+  "settings.globalBlockedRegions.placeholder": "us only, usa only, pst, est, remote us...",
+  "settings.globalBlockedRegions.helper":
+    "Kommagetrennt. Jobs in der Global-Pipeline mit diesen Keywords werden abgelehnt.",
+  "settings.globalAllowedLocations.title": "Global-Modus — Immer erlaubte Standorte",
+  "settings.globalAllowedLocations.placeholder": "remote, worldwide, anywhere, emea, europe...",
+  "settings.globalAllowedLocations.helper":
+    "Kommagetrennt. Jobs mit diesen Angaben passieren den Global-Modus-Filter immer (überschreibt die Blockliste).",
+  "settings.seniority.title": "Senioritätsstufen",
+  "settings.seniority.description":
+    "Wähle, welche Senioritätsstufen enthalten sein sollen. Jobs ohne passende Angabe werden immer zugelassen (unmarkiert).",
+  "settings.seniority.junior": "Junior",
+  "settings.seniority.mid": "Mid",
+  "settings.seniority.senior": "Senior",
+  "settings.seniority.staff": "Staff+",
+  "settings.geminiKey.title": "Gemini-API-Schlüssel",
+  "settings.geminiKey.clearedOnSave": "Der Schlüssel wird beim Speichern entfernt.",
+  "settings.geminiKey.configured": "✓ API-Schlüssel konfiguriert.",
+  "settings.geminiKey.missing":
+    "⚠️ Kein Schlüssel gesetzt. Erforderlich für Filterung und Strategie.",
+  "settings.geminiKey.replacePlaceholder":
+    "•••••••••••••••••• (neuen Schlüssel zum Ersetzen eingeben)",
+  "settings.geminiKey.enterPlaceholder": "Gib deinen Gemini-API-Schlüssel ein",
+  "settings.geminiKey.clearOnSave": "Schlüssel beim Speichern entfernen",
+  "settings.scoring.title": "Bewertungsgewichte",
+  "settings.scoring.skillMatch": "Skill-Übereinstimmung",
+  "settings.scoring.recency": "Aktualität",
+  "settings.scoring.relocationBonus": "Umzugsbonus: ",
+  "settings.scoring.invalid": " (ungültig — oben verringern)",
+  "settings.save.saved":
+    "✓ Einstellungen gespeichert. Dein Dashboard baut beim nächsten Laden deinen Cache neu auf.",
+  "settings.save.save": "Einstellungen speichern",
+  "settings.validation.weightsExceeded":
+    "Skill- und Aktualitäts-Gewichte dürfen zusammen 100 % nicht überschreiten",
+};

@@ -1,0 +1,51 @@
+export const submitEn = {
+  "submit.back": "← Back",
+  "submit.title": "Submit your company",
+  "submit.subtitle":
+    "Help developers find open roles at your company by adding it to Job Radar's scraping list. Our team will review and test your submission within 48 hours.",
+  "submit.success.title": "Submitted!",
+  "submit.success.body":
+    "Our team will review your submission and test the integration. If you included your email, we'll notify you when it's live.",
+  "submit.companyName": "Company name *",
+  "submit.atsPlatform": "ATS platform *",
+  "submit.atsSlug": "ATS slug / company ID *",
+  "submit.countryCode": "Country code *",
+  "submit.cityOptional": "City (optional)",
+  "submit.countryPlaceholder": "GB, DE, EG...",
+  "submit.cityPlaceholder": "London",
+  "submit.pipelinesLegend": "Which pipelines should this appear in?",
+  "submit.pipelineLocalLabel": "🇪🇬 Local pipeline",
+  "submit.pipelineLocalDescription": "We're based in Egypt or hire locally",
+  "submit.pipelineGlobalLabel": "🌐 Remote pipeline",
+  "submit.pipelineGlobalDescription": "We hire fully remote worldwide",
+  "submit.emailLabel": "Your email (optional — for follow-ups)",
+  "submit.emailPlaceholder": "hr@yourcompany.com",
+  "submit.submitting": "Submitting...",
+  "submit.submit": "Submit for review →",
+};
+
+export const submitDe: Record<keyof typeof submitEn, string> = {
+  "submit.back": "← Zurück",
+  "submit.title": "Unternehmen einreichen",
+  "submit.subtitle":
+    "Hilf Entwicklern, offene Stellen bei deinem Unternehmen zu finden, indem du es zur Scraping-Liste von Job Radar hinzufügst. Unser Team prüft und testet deine Einsendung innerhalb von 48 Stunden.",
+  "submit.success.title": "Eingereicht!",
+  "submit.success.body":
+    "Unser Team prüft deine Einsendung und testet die Integration. Wenn du deine E-Mail angegeben hast, benachrichtigen wir dich, sobald sie live ist.",
+  "submit.companyName": "Unternehmensname *",
+  "submit.atsPlatform": "ATS-Plattform *",
+  "submit.atsSlug": "ATS-Slug / Unternehmens-ID *",
+  "submit.countryCode": "Ländercode *",
+  "submit.cityOptional": "Stadt (optional)",
+  "submit.countryPlaceholder": "GB, DE, EG...",
+  "submit.cityPlaceholder": "London",
+  "submit.pipelinesLegend": "In welchen Pipelines soll das Unternehmen erscheinen?",
+  "submit.pipelineLocalLabel": "🇪🇬 Lokale Pipeline",
+  "submit.pipelineLocalDescription": "Wir haben unseren Sitz in Ägypten oder stellen lokal ein",
+  "submit.pipelineGlobalLabel": "🌐 Remote-Pipeline",
+  "submit.pipelineGlobalDescription": "Wir stellen weltweit vollständig remote ein",
+  "submit.emailLabel": "Deine E-Mail (optional — für Rückfragen)",
+  "submit.emailPlaceholder": "hr@deinunternehmen.com",
+  "submit.submitting": "Wird gesendet...",
+  "submit.submit": "Zur Prüfung einreichen →",
+};

@@ -1,6 +1,8 @@
 "use client";
 
 import type { SeniorityLevel } from "@/lib/types";
+import type { MessageKey } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/LocaleProvider";
 import { useSettingsForm } from "@/hooks/useSettingsForm";
 import DeleteAccountSection from "@/components/settings/DeleteAccountSection";
 import SearchProfileSection from "@/components/settings/SearchProfileSection";
@@ -14,89 +16,101 @@ import {
   SaveBar,
 } from "./_shared";
 
-const SENIORITY_LEVELS: { key: SeniorityLevel; label: string }[] = [
-  { key: "junior", label: "Junior" },
-  { key: "mid", label: "Mid" },
-  { key: "senior", label: "Senior" },
-  { key: "staff", label: "Staff+" },
+const SENIORITY_LEVELS: { key: SeniorityLevel; labelKey: MessageKey }[] = [
+  { key: "junior", labelKey: "settings.seniority.junior" },
+  { key: "mid", labelKey: "settings.seniority.mid" },
+  { key: "senior", labelKey: "settings.seniority.senior" },
+  { key: "staff", labelKey: "settings.seniority.staff" },
 ];
 
 const SENIORITY_KEYWORD_FIELDS = [
   {
     field: "juniorKeywords",
-    title: "Junior keywords",
-    placeholder: "junior, jr, entry-level, intern, graduate...",
-    helperText: "Comma-separated terms that label a job as junior.",
+    titleKey: "settings.juniorKeywords.title",
+    placeholderKey: "settings.juniorKeywords.placeholder",
+    helperKey: "settings.juniorKeywords.helper",
   },
   {
     field: "midKeywords",
-    title: "Mid keywords",
-    placeholder: "mid-level, mid-senior, intermediate...",
-    helperText: "Comma-separated terms that label a job as mid-level.",
+    titleKey: "settings.midKeywords.title",
+    placeholderKey: "settings.midKeywords.placeholder",
+    helperKey: "settings.midKeywords.helper",
   },
   {
     field: "seniorKeywords",
-    title: "Senior keywords",
-    placeholder: "senior, sr, principal, staff, lead...",
-    helperText: "Comma-separated terms that label a job as senior.",
+    titleKey: "settings.seniorKeywords.title",
+    placeholderKey: "settings.seniorKeywords.placeholder",
+    helperKey: "settings.seniorKeywords.helper",
   },
   {
     field: "staffKeywords",
-    title: "Staff+ keywords",
-    placeholder: "lead, staff, principal, architect, director, vp, head...",
-    helperText: "Comma-separated terms that label a job as staff+.",
+    titleKey: "settings.staffKeywords.title",
+    placeholderKey: "settings.staffKeywords.placeholder",
+    helperKey: "settings.staffKeywords.helper",
   },
-] as const;
+] as const satisfies readonly {
+  field: string;
+  titleKey: MessageKey;
+  placeholderKey: MessageKey;
+  helperKey: MessageKey;
+}[];
 
 const FILTER_KEYWORD_FIELDS = [
   {
     field: "excludedKeywords",
-    title: "Excluded keywords (Title blacklist)",
-    placeholder: "backend, fullstack, devops...",
-    helperText: "Comma-separated. Auto-rejects if matched in title.",
+    titleKey: "settings.excludedKeywords.title",
+    placeholderKey: "settings.excludedKeywords.placeholder",
+    helperKey: "settings.excludedKeywords.helper",
   },
   {
     field: "requiredKeywords",
-    title: "Required keywords (Tech stack check)",
-    placeholder: "react, next.js...",
-    helperText:
-      "Comma-separated. The job must match at least one (falls back to Expert Skills if empty).",
+    titleKey: "settings.requiredKeywords.title",
+    placeholderKey: "settings.requiredKeywords.placeholder",
+    helperKey: "settings.requiredKeywords.helper",
   },
   {
     field: "blacklistedLocations",
-    title: "Location / Citizenship blacklist",
-    placeholder: "israel, us only, security clearance required...",
-    helperText: "Comma-separated. Auto-rejects if matched anywhere in job details.",
+    titleKey: "settings.blacklistedLocations.title",
+    placeholderKey: "settings.blacklistedLocations.placeholder",
+    helperKey: "settings.blacklistedLocations.helper",
   },
   {
     field: "globalBlockedRegions",
-    title: "Global mode — Blocked regions/timezones",
-    placeholder: "us only, usa only, pst, est, remote us...",
-    helperText:
-      "Comma-separated. Jobs in the Global pipeline matching these keywords are rejected.",
+    titleKey: "settings.globalBlockedRegions.title",
+    placeholderKey: "settings.globalBlockedRegions.placeholder",
+    helperKey: "settings.globalBlockedRegions.helper",
   },
   {
     field: "globalAllowedLocations",
-    title: "Global mode — Always-allowed locations",
-    placeholder: "remote, worldwide, anywhere, emea, europe...",
-    helperText:
-      "Comma-separated. Jobs matching these always pass the global mode filter (overrides blocked list).",
+    titleKey: "settings.globalAllowedLocations.title",
+    placeholderKey: "settings.globalAllowedLocations.placeholder",
+    helperKey: "settings.globalAllowedLocations.helper",
   },
-] as const;
+] as const satisfies readonly {
+  field: string;
+  titleKey: MessageKey;
+  placeholderKey: MessageKey;
+  helperKey: MessageKey;
+}[];
 
 export default function SettingsForm() {
+  const { t } = useI18n();
   const { data, status, fields, update, toggleSeniorityLevel, save, relocationWeight } =
-    useSettingsForm();
+    useSettingsForm(t);
 
   if (status.kind === "loading") {
-    return <div className="p-8 text-dim">Loading settings...</div>;
+    return <div className="p-8 text-dim">{t("settings.loading")}</div>;
   }
 
   const hasGeminiKey = data?.profile.has_gemini_key ?? false;
+  const seniorityLevels = SENIORITY_LEVELS.map(({ key, labelKey }) => ({
+    key,
+    label: t(labelKey),
+  }));
 
   return (
     <div className="max-w-[640px] p-8">
-      <h1 className="mb-2 text-[22px] font-bold text-ink">Settings</h1>
+      <h1 className="mb-2 text-[22px] font-bold text-ink">{t("settings.title")}</h1>
       <p className="mb-7 text-sm text-dim">{data?.profile.email}</p>
 
       <GeminiKeySection
@@ -109,31 +123,31 @@ export default function SettingsForm() {
 
       <KeywordField
         id="expert-skills"
-        title="Expert skills (×3 weight)"
+        title={t("settings.expertSkills.title")}
         value={fields.expertSkills}
         onChange={(v) => update("expertSkills", v)}
         rows={3}
-        placeholder="React, TypeScript, Next.js, Tailwind..."
-        helperText="Comma-separated"
+        placeholder={t("settings.expertSkills.placeholder")}
+        helperText={t("settings.expertSkills.helper")}
       />
 
       <KeywordField
         id="secondary-skills"
-        title="Secondary skills (×1 weight)"
+        title={t("settings.secondarySkills.title")}
         value={fields.secondarySkills}
         onChange={(v) => update("secondarySkills", v)}
-        placeholder="Jest, Vitest, GraphQL..."
+        placeholder={t("settings.secondarySkills.placeholder")}
       />
 
       <KeywordField
         id="gemini-prompt"
-        title="Gemini evaluation criteria"
+        title={t("settings.geminiPrompt.title")}
         value={fields.geminiPrompt}
         onChange={(v) => update("geminiPrompt", v)}
         rows={8}
-        placeholder="You are a job filter for..."
+        placeholder={t("settings.geminiPrompt.placeholder")}
         monospace
-        helperText="Describe what makes a job a good fit. Response formatting is handled automatically — no need to specify JSON shape here."
+        helperText={t("settings.geminiPrompt.helper")}
       />
 
       <SearchProfileSection
@@ -142,59 +156,59 @@ export default function SettingsForm() {
         onChange={(profile) => update("searchProfile", profile)}
       />
 
-      <Section title="Source pipelines">
-        <p className="mb-3 text-[13px] text-dim">
-          Choose which legacy source groups feed your dashboard. These controls affect source
-          intake, not your country, city, workplace, or job-category preferences above.
-        </p>
+      <Section title={t("settings.section.sourcePipelines")}>
+        <p className="mb-3 text-[13px] text-dim">{t("settings.sourcePipelines.description")}</p>
         <Toggle
           checked={fields.pipelineLocal}
           onChange={(value) => update("pipelineLocal", value)}
-          label="Local source pipeline"
-          description="Include sources that use the legacy local fetch path."
+          label={t("settings.pipelineLocal.label")}
+          description={t("settings.pipelineLocal.description")}
         />
         <Toggle
           checked={fields.pipelineGlobal}
           onChange={(value) => update("pipelineGlobal", value)}
-          label="Global source pipeline"
-          description="Include sources that use the legacy global fetch path."
+          label={t("settings.pipelineGlobal.label")}
+          description={t("settings.pipelineGlobal.description")}
         />
       </Section>
 
       <SeniorityLevelsSection
-        levels={SENIORITY_LEVELS}
+        levels={seniorityLevels}
         selected={fields.seniorityLevels}
         onToggle={toggleSeniorityLevel}
       />
 
-      {SENIORITY_KEYWORD_FIELDS.map(({ field, title, placeholder, helperText }) => (
+      {SENIORITY_KEYWORD_FIELDS.map(({ field, titleKey, placeholderKey, helperKey }) => (
         <KeywordField
           key={field}
           id={field}
-          title={title}
+          title={t(titleKey)}
           value={fields[field]}
           onChange={(v) => update(field, v)}
-          placeholder={placeholder}
-          helperText={helperText}
+          placeholder={t(placeholderKey)}
+          helperText={t(helperKey)}
         />
       ))}
 
-      <Section title="Email Alerts">
+      <Section title={t("settings.section.emailAlerts")}>
         <Toggle
           checked={fields.emailAlerts}
           onChange={(v) => update("emailAlerts", v)}
-          label="Email alerts"
-          description="Get notified when new matching jobs are found after each dashboard refresh"
+          label={t("settings.emailAlerts.label")}
+          description={t("settings.emailAlerts.description")}
         />
         <Toggle
           checked={fields.salaryReminders}
           onChange={(v) => update("salaryReminders", v)}
-          label="Monthly salary update reminder"
-          description="A nudge to keep your salary report current, sent once a month"
+          label={t("settings.salaryReminders.label")}
+          description={t("settings.salaryReminders.description")}
         />
       </Section>
 
-      <Section title={`Job age limit — ${fields.jobAgeDays} days`} htmlFor="job-age-days">
+      <Section
+        title={t("settings.section.jobAgeLimit", { days: fields.jobAgeDays })}
+        htmlFor="job-age-days"
+      >
         <input
           id="job-age-days"
           type="range"
@@ -205,20 +219,20 @@ export default function SettingsForm() {
           className="w-full accent-[var(--accent)]"
         />
         <div className="mt-1 flex justify-between text-[11px] text-faint">
-          <span>1 day</span>
-          <span>60 days</span>
+          <span>{t("settings.jobAge.min")}</span>
+          <span>{t("settings.jobAge.max")}</span>
         </div>
       </Section>
 
-      {FILTER_KEYWORD_FIELDS.map(({ field, title, placeholder, helperText }) => (
+      {FILTER_KEYWORD_FIELDS.map(({ field, titleKey, placeholderKey, helperKey }) => (
         <KeywordField
           key={field}
           id={field}
-          title={title}
+          title={t(titleKey)}
           value={fields[field]}
           onChange={(v) => update(field, v)}
-          placeholder={placeholder}
-          helperText={helperText}
+          placeholder={t(placeholderKey)}
+          helperText={t(helperKey)}
         />
       ))}
 
