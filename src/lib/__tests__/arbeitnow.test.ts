@@ -6,9 +6,9 @@ import type { JobMode } from "@/lib/types";
 const company: ATSConfig = {
   name: "Arbeitnow",
   slug: "arbeitnow",
-  country: "Germany",
-  countryFlag: "🇩🇪",
-  ats: "arbeitnow" as ATSConfig["ats"],
+  country: "Worldwide",
+  countryFlag: "🌍",
+  ats: "arbeitnow",
 };
 
 const API = "https://www.arbeitnow.com/api/job-board-api";
@@ -129,6 +129,17 @@ describe("fetchArbeitnow", () => {
       mode: "global",
       location: "Berlin",
     });
+  });
+
+  it("treats placeholder locations as empty", async () => {
+    mockArbeitnowPages([feed([makeFeedJob({ location: "Unknown location" })])]);
+
+    const { fetchArbeitnow } = await import("../sources/ats/arbeitnow");
+    const result = await fetchArbeitnow(company, "global");
+
+    expect(result.ok).toBe(true);
+    expect(result.jobs[0].city).toBeNull();
+    expect(result.jobs[0].country_code).toBeNull();
   });
 
   it("follows links.next across ?page= pages and combines results", async () => {

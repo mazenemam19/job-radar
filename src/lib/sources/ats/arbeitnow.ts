@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import type { ATSConfig, ArbeitnowJob, FetcherResult } from "@/types";
 import type { JobMode } from "@/lib/types";
+import { locationHasNoPlaceContent } from "@/lib/job-normalization";
 import { safeFetchJson } from "./http";
 import { processJobs, stripHtml } from "./job-processing";
 
@@ -26,7 +27,8 @@ const COMPACT_SLUG = /^[A-Za-z0-9][A-Za-z0-9_-]{0,99}$/;
  * first), and paginate with `?page=N`. Each page returns 300 listings, so this
  * fetcher walks at most ARBEITNOW_MAX_PAGES pages with pacing between page
  * requests and relies on the twice-daily cron for refresh; duplicate `slug`
- * values across pages collapse to one entry.
+ * values across pages collapse to one entry. Coverage caveat: only the newest
+ * 3 pages (up to 900 listings) are ingested per run — the full board is larger.
  */
 export async function fetchArbeitnow(
   c: ATSConfig,
@@ -55,7 +57,7 @@ export async function fetchArbeitnow(
         typeof r.company_name === "string" && r.company_name.trim()
           ? r.company_name.trim()
           : undefined,
-      location: typeof r.location === "string" ? r.location.trim() : "",
+      location: locationLabel(r.location),
       url: r.url.trim(),
       postedAt: toIsoDate(r.created_at),
       description: withTags(typeof r.description === "string" ? r.description : "", r.tags),
@@ -125,6 +127,12 @@ async function fetchPage(page: number, signal?: AbortSignal): Promise<PageOutcom
 
 function pageUrl(page: number): string {
   return page === 1 ? ARBEITNOW_FEED_URL : `${ARBEITNOW_FEED_URL}?page=${page}`;
+}
+
+function locationLabel(value: unknown): string {
+  if (typeof value !== "string") return "";
+  const trimmed = value.trim();
+  return trimmed && !locationHasNoPlaceContent(trimmed) ? trimmed : "";
 }
 
 function hasNextLink(links: unknown): boolean {

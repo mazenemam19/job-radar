@@ -160,17 +160,6 @@ export interface ArbeitnowJob {
   created_at?: number;
 }
 
-export interface ArbeitnowFeedResponse {
-  data?: ArbeitnowJob[];
-  links?: { next?: string | null };
-  meta?: {
-    per_page?: number;
-    current_page?: number;
-    terms?: string;
-    info?: string;
-  };
-}
-
 export interface LeverJob {
   id: string;
   text: string;
