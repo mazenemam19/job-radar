@@ -141,7 +141,7 @@ export default function JobDetailPage() {
           href={job.url}
           target="_blank"
           rel="noopener noreferrer"
-          className="mt-4.5 inline-block rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-ink-strong no-underline"
+          className="mt-4.5 inline-block rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-white no-underline"
         >
           Apply →
         </a>

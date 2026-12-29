@@ -18,7 +18,7 @@ function MessageList({
 }: {
   title: string;
   messages: string[];
-  tone: string;
+  tone: "text-danger" | "text-warning";
 }) {
   if (messages.length === 0) return null;
 

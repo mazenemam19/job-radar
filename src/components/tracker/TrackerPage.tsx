@@ -14,8 +14,8 @@ const STATUS_META: Record<TrackerStatus, { label: string; color: string }> = {
 };
 
 const STATUS_CLASSES: Record<TrackerStatus, string> = {
-  saved: "border-line-strong bg-panel-2 text-muted",
-  applied: "border-accent bg-accent/15 text-accent",
+  saved: "border-line-strong bg-line text-ink",
+  applied: "border-accent bg-accent/15 text-accent-ink",
   interviewing: "border-warning bg-warning/15 text-warning",
   offer: "border-success bg-success/15 text-success",
   rejected: "border-danger bg-danger/15 text-danger",

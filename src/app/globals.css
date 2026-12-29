@@ -8,21 +8,28 @@
   --bg: #0f172a;
   --bg-rgb: 15 23 42;
   --bg-2: #131e33;
-  --bg-3: #1a2942;
   --surface: #131e33;
   --surface-rgb: 19 30 51;
   --surface-2: #1d2c46;
+  --surface-2-rgb: 29 44 70;
   --border: rgba(148, 163, 184, 0.16);
   --border-hi: rgba(148, 163, 184, 0.32);
   --text: #e2e8f0;
+  --text-rgb: 226 232 240;
   --text-strong: #f8fafc;
+  --text-strong-rgb: 248 250 252;
   --text-muted: #94a3b8;
-  --text-dim: #64748b;
-  --text-faint: #475569;
+  --text-muted-rgb: 148 163 184;
+  --text-dim: #8b97ab;
+  --text-dim-rgb: 139 151 171;
+  --text-faint: #7c8aa0;
+  --text-faint-rgb: 124 138 160;
   --accent: #6366f1;
   --accent-rgb: 99 102 241;
   --accent-h: #818cf8;
+  --accent-h-rgb: 129 140 248;
   --accent-ink: #a5b4fc;
+  --accent-ink-rgb: 165 180 252;
   --green: #34d399;
   --green-rgb: 52 211 153;
   --amber: #fbbf24;
@@ -30,7 +37,9 @@
   --danger: #f87171;
   --danger-rgb: 248 113 113;
   --info: #22d3ee;
+  --info-rgb: 34 211 238;
   --violet: #a78bfa;
+  --violet-rgb: 167 139 250;
   --slate: #64748b;
   --funnel-1: #6366f1;
   --funnel-2: #818cf8;
@@ -83,11 +92,19 @@ body {
 }
 
 .blob-glow-accent {
-  background: radial-gradient(circle, rgba(99, 102, 241, 0.19) 0%, transparent 70%);
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--accent) 19%, transparent) 0%,
+    transparent 70%
+  );
 }
 
 .blob-glow-accent-soft {
-  background: radial-gradient(circle, rgba(129, 140, 248, 0.13) 0%, transparent 70%);
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--accent-h) 13%, transparent) 0%,
+    transparent 70%
+  );
 }
 
 .app-shell {
@@ -101,7 +118,7 @@ body {
   position: sticky;
   top: 0;
   z-index: 200;
-  background: rgba(15, 23, 42, 0.92);
+  background: rgb(var(--bg-rgb) / 0.92);
   backdrop-filter: blur(24px);
   border-bottom: 1px solid var(--border);
   margin: 0 -28px;
@@ -207,7 +224,7 @@ body {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--text-strong);
-  box-shadow: 0 4px 20px rgba(99, 102, 241, 0.35);
+  box-shadow: 0 4px 20px color-mix(in srgb, var(--accent) 0.35%, transparent);
 }
 
 .btn-run:disabled {
@@ -217,7 +234,7 @@ body {
 
 .btn-run.running {
   color: var(--green);
-  border-color: rgba(52, 211, 153, 0.3);
+  border-color: color-mix(in srgb, var(--green) 0.3%, transparent);
 }
 
 .run-icon {
@@ -309,7 +326,7 @@ body {
 .mode-dropdown:focus {
   outline: none;
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 0.15%, transparent);
 }
 
 .mode-dropdown option {
@@ -444,7 +461,7 @@ body {
   background: var(--accent);
   border-radius: 50%;
   cursor: pointer;
-  box-shadow: 0 0 6px rgba(99, 102, 241, 0.5);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--accent) 0.5%, transparent);
 }
 .jobs-grid {
   display: grid;
@@ -464,7 +481,12 @@ body {
   content: "";
   display: block;
   height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.03), transparent);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--text-strong) 3%, transparent),
+    transparent
+  );
   animation: skel-shimmer 1.6s ease-in-out infinite;
 }
 
@@ -661,21 +683,21 @@ body {
 }
 
 .visa-badge {
-  background: rgba(52, 211, 153, 0.08);
+  background: color-mix(in srgb, var(--green) 0.08%, transparent);
   color: var(--green);
-  border: 1px solid rgba(52, 211, 153, 0.2);
+  border: 1px solid color-mix(in srgb, var(--green) 0.2%, transparent);
 }
 
 .local-badge {
-  background: rgba(34, 211, 238, 0.08);
+  background: color-mix(in srgb, var(--info) 0.08%, transparent);
   color: var(--info);
-  border: 1px solid rgba(34, 211, 238, 0.2);
+  border: 1px solid color-mix(in srgb, var(--info) 0.2%, transparent);
 }
 
 .remote-badge {
-  background: rgba(167, 139, 250, 0.08);
+  background: color-mix(in srgb, var(--violet) 0.08%, transparent);
   color: var(--violet);
-  border: 1px solid rgba(167, 139, 250, 0.2);
+  border: 1px solid color-mix(in srgb, var(--violet) 0.2%, transparent);
 }
 
 .card-skills {
@@ -692,9 +714,9 @@ body {
 }
 
 .skill-chip.matched {
-  background: rgba(99, 102, 241, 0.14);
+  background: color-mix(in srgb, var(--accent) 0.14%, transparent);
   color: var(--accent-ink);
-  border: 1px solid rgba(99, 102, 241, 0.28);
+  border: 1px solid color-mix(in srgb, var(--accent) 0.28%, transparent);
 }
 
 .skill-chip.missing {
@@ -705,9 +727,9 @@ body {
 }
 
 .skill-chip.bonus {
-  background: rgba(100, 116, 139, 0.14);
+  background: color-mix(in srgb, var(--slate) 14%, transparent);
   color: var(--slate);
-  border: 1px solid rgba(100, 116, 139, 0.28);
+  border: 1px solid color-mix(in srgb, var(--slate) 28%, transparent);
 }
 
 .score-bars {
@@ -796,7 +818,7 @@ body {
 .btn-apply:hover {
   background: var(--accent-h);
   transform: translateY(-1px);
-  box-shadow: 0 4px 18px rgba(99, 102, 241, 0.45);
+  box-shadow: 0 4px 18px color-mix(in srgb, var(--accent) 0.45%, transparent);
 }
 
 .btn-details {
@@ -827,16 +849,16 @@ body {
   font-size: 10px;
   font-weight: 500;
   color: var(--danger);
-  background: rgba(248, 113, 113, 0.1);
-  border: 1px solid rgba(248, 113, 113, 0.2);
+  background: color-mix(in srgb, var(--danger) 0.1%, transparent);
+  border: 1px solid color-mix(in srgb, var(--danger) 0.2%, transparent);
   padding: 2px 8px;
   border-radius: 4px;
   cursor: help;
 }
 .btn-strategy {
   padding: 8px 14px;
-  background: rgba(99, 102, 241, 0.1);
-  border: 1px solid rgba(99, 102, 241, 0.2);
+  background: color-mix(in srgb, var(--accent) 0.1%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 0.2%, transparent);
   border-radius: 8px;
   color: var(--accent-h);
   font-size: 11.5px;
@@ -847,7 +869,7 @@ body {
 }
 
 .btn-strategy:hover:not(:disabled) {
-  background: rgba(99, 102, 241, 0.2);
+  background: color-mix(in srgb, var(--accent) 0.2%, transparent);
   border-color: var(--accent);
   color: var(--text-strong);
 }

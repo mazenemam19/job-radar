@@ -25,8 +25,8 @@ type CsvTextareaField = {
 };
 
 const CSV_TEXTAREA_FIELDS: CsvTextareaField[] = [
-  { field: "expertSkills", title: "Expert skills (Ã—3 weight, comma-separated)", rows: 3 },
-  { field: "secondarySkills", title: "Secondary skills (Ã—1 weight)", rows: 2 },
+  { field: "expertSkills", title: "Expert skills (×3 weight, comma-separated)", rows: 3 },
+  { field: "secondarySkills", title: "Secondary skills (×1 weight)", rows: 2 },
   { field: "juniorKeywords", title: "Default Junior keywords (comma-separated)", rows: 2 },
   { field: "midKeywords", title: "Default Mid keywords (comma-separated)", rows: 2 },
   { field: "seniorKeywords", title: "Default Senior keywords (comma-separated)", rows: 2 },
@@ -48,14 +48,14 @@ const CSV_TEXTAREA_FIELDS: CsvTextareaField[] = [
   },
   {
     field: "globalBlockedRegions",
-    title: "Global mode â€” Blocked regions/timezones",
+    title: "Global mode — Blocked regions/timezones",
     rows: 2,
     helperText:
       "Comma-separated. Jobs in the Global pipeline matching these keywords are rejected.",
   },
   {
     field: "globalAllowedLocations",
-    title: "Global mode â€” Always-allowed locations",
+    title: "Global mode — Always-allowed locations",
     rows: 2,
     helperText:
       "Comma-separated. Jobs matching these always pass the global mode filter (overrides blocked list).",
@@ -92,10 +92,7 @@ export function DefaultsForm() {
         </Section2>
       ))}
 
-      <Section2
-        title={`Job age limit â€” ${fields.jobAgeDays} days`}
-        htmlFor="default-job-age-days"
-      >
+      <Section2 title={`Job age limit — ${fields.jobAgeDays} days`} htmlFor="default-job-age-days">
         <input
           id="default-job-age-days"
           type="range"
@@ -144,7 +141,7 @@ export function DefaultsForm() {
           className={`${INPUT_CLASS} w-20`}
         />
         <p className="mt-1 text-[11px] text-faint">
-          Raw skill score is divided by this. Default 18 = (15 expert Ã— 3 weight).
+          Raw skill score is divided by this. Default 18 = (15 expert × 3 weight).
         </p>
       </Section2>
 
@@ -152,7 +149,7 @@ export function DefaultsForm() {
         <div className="mb-3 text-[13px] text-danger">{status.message}</div>
       )}
       {status.kind === "saved" && (
-        <div className="mb-3 text-[13px] text-success">âœ“ Saved. All user caches invalidated.</div>
+        <div className="mb-3 text-[13px] text-success">✓ Saved. All user caches invalidated.</div>
       )}
       <button
         onClick={save}

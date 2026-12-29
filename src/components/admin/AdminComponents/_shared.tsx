@@ -17,7 +17,7 @@ const ACTION_TONES = {
   success: "border-success text-success",
 } as const;
 
-export type ActionTone = keyof typeof ACTION_TONES;
+type ActionTone = keyof typeof ACTION_TONES;
 
 export function ActionBtn({
   onClick,

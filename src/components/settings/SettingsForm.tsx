@@ -70,14 +70,14 @@ const FILTER_KEYWORD_FIELDS = [
   },
   {
     field: "globalBlockedRegions",
-    title: "Global mode â€” Blocked regions/timezones",
+    title: "Global mode — Blocked regions/timezones",
     placeholder: "us only, usa only, pst, est, remote us...",
     helperText:
       "Comma-separated. Jobs in the Global pipeline matching these keywords are rejected.",
   },
   {
     field: "globalAllowedLocations",
-    title: "Global mode â€” Always-allowed locations",
+    title: "Global mode — Always-allowed locations",
     placeholder: "remote, worldwide, anywhere, emea, europe...",
     helperText:
       "Comma-separated. Jobs matching these always pass the global mode filter (overrides blocked list).",
@@ -109,7 +109,7 @@ export default function SettingsForm() {
 
       <KeywordField
         id="expert-skills"
-        title="Expert skills (Ã—3 weight)"
+        title="Expert skills (×3 weight)"
         value={fields.expertSkills}
         onChange={(v) => update("expertSkills", v)}
         rows={3}
@@ -119,7 +119,7 @@ export default function SettingsForm() {
 
       <KeywordField
         id="secondary-skills"
-        title="Secondary skills (Ã—1 weight)"
+        title="Secondary skills (×1 weight)"
         value={fields.secondarySkills}
         onChange={(v) => update("secondarySkills", v)}
         placeholder="Jest, Vitest, GraphQL..."
@@ -133,7 +133,7 @@ export default function SettingsForm() {
         rows={8}
         placeholder="You are a job filter for..."
         monospace
-        helperText="Describe what makes a job a good fit. Response formatting is handled automatically â€” no need to specify JSON shape here."
+        helperText="Describe what makes a job a good fit. Response formatting is handled automatically — no need to specify JSON shape here."
       />
 
       <SearchProfileSection
@@ -194,7 +194,7 @@ export default function SettingsForm() {
         />
       </Section>
 
-      <Section title={`Job age limit â€” ${fields.jobAgeDays} days`} htmlFor="job-age-days">
+      <Section title={`Job age limit — ${fields.jobAgeDays} days`} htmlFor="job-age-days">
         <input
           id="job-age-days"
           type="range"

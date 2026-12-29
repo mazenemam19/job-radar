@@ -11,8 +11,8 @@ interface Props {
 }
 
 const STATUSES: { value: TrackerStatus; label: string; activeClass: string }[] = [
-  { value: "saved", label: "Saved", activeClass: "border-line-strong bg-panel-2 text-muted" },
-  { value: "applied", label: "Applied", activeClass: "border-accent bg-accent/15 text-accent" },
+  { value: "saved", label: "Saved", activeClass: "border-line-strong bg-line text-ink" },
+  { value: "applied", label: "Applied", activeClass: "border-accent bg-accent/15 text-accent-ink" },
   {
     value: "interviewing",
     label: "Interviewing",
@@ -145,7 +145,7 @@ export default function TrackerModal({ job, onClose, onSaved }: Props) {
         <button
           onClick={handleSave}
           disabled={loading}
-          className={`${BTN_CLASS} flex-1 bg-accent text-ink-strong disabled:opacity-60`}
+          className={`${BTN_CLASS} flex-1 bg-accent text-white disabled:opacity-60`}
         >
           {loading ? "Saving..." : "Save"}
         </button>

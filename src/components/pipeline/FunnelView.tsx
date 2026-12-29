@@ -113,7 +113,7 @@ export default function FunnelView({ log, loading }: Props) {
   if (!log) {
     return (
       <div className="rounded-xl border border-dashed border-line bg-panel p-12 text-center">
-        <div className="mb-3 text-3xl">ðŸ”­</div>
+        <div className="mb-3 text-3xl">🔭</div>
         <p className="m-0 text-[15px] text-dim">No pipeline data yet</p>
         <p className="mt-2 text-[13px] text-faint">Open your dashboard to trigger a cache build</p>
       </div>
@@ -141,10 +141,10 @@ export default function FunnelView({ log, loading }: Props) {
             <div key={stage.key} className="flex shrink-0 items-center">
               {i > 0 && (
                 <div className="flex flex-col items-center px-2">
-                  <div className="text-xl text-faint">â†’</div>
+                  <div className="text-xl text-faint">→</div>
                   {dropped > 0 && (
                     <div className="max-w-[60px] text-center text-[10px] leading-tight text-danger">
-                      âˆ’{dropped}
+                      −{dropped}
                     </div>
                   )}
                 </div>
@@ -198,7 +198,7 @@ export default function FunnelView({ log, loading }: Props) {
             >
               <span className="flex-1 text-muted">{stage.label}</span>
               <span className={`font-semibold ${diff > 0 ? "text-danger" : "text-dim"}`}>
-                {diff > 0 ? `âˆ’${diff}` : "none"} removed
+                {diff > 0 ? `−${diff}` : "none"} removed
               </span>
             </div>
           );

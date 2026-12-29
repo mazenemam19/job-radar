@@ -74,9 +74,7 @@ export default function SalaryPage() {
             key={p}
             onClick={() => setFilterPipeline(p)}
             className={`cursor-pointer rounded-full border px-4 py-1.5 text-[13px] ${
-              filterPipeline === p
-                ? "border-accent bg-accent text-ink-strong"
-                : "border-line text-muted"
+              filterPipeline === p ? "border-accent bg-accent text-white" : "border-line text-muted"
             }`}
           >
             {p === "" ? "All" : p.charAt(0).toUpperCase() + p.slice(1)}

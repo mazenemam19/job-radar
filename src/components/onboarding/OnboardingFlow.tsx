@@ -14,7 +14,7 @@ export default function OnboardingFlow() {
 
     if (trimmedKey && !trimmedKey.startsWith("AIza")) {
       setKeyError(
-        'This doesn\'t look like a valid Gemini API key (should start with "AIza"). Leave it blank to skip for now â€” you can add it later in Settings.',
+        'This doesn\'t look like a valid Gemini API key (should start with "AIza"). Leave it blank to skip for now — you can add it later in Settings.',
       );
       return;
     }
@@ -67,7 +67,7 @@ export default function OnboardingFlow() {
         <div className="mb-6 rounded-[10px] border border-line bg-canvas p-4">
           <p className="text-[13px] leading-relaxed text-muted">
             Add your own <strong className="text-accent-soft">Gemini API key</strong> to have jobs
-            filtered with your custom prompt. Optional â€” without one, jobs are still shown using
+            filtered with your custom prompt. Optional — without one, jobs are still shown using
             your settings filters, just clearly marked as not AI-reviewed. You can add or change
             this anytime in Settings.
           </p>
@@ -98,7 +98,7 @@ export default function OnboardingFlow() {
           >
             aistudio.google.com/apikey
           </a>
-          . The key is stored encrypted in your profile â€” it never leaves our servers unencrypted,
+          . The key is stored encrypted in your profile — it never leaves our servers unencrypted,
           and is used only for your own filter and strategy generation.
         </p>
 
@@ -112,7 +112,7 @@ export default function OnboardingFlow() {
             disabled={loading}
             className="cursor-pointer rounded-[10px] border border-line bg-canvas px-6 py-5 text-left text-ink disabled:cursor-not-allowed disabled:opacity-60"
           >
-            <div className="mb-1 text-[15px] font-semibold">âš¡ Use platform defaults</div>
+            <div className="mb-1 text-[15px] font-semibold">⚡ Use platform defaults</div>
             <div className="text-[13px] text-dim">
               Immediately see jobs matched against the default Senior React/Next.js profile. You can
               always customise later.
@@ -125,7 +125,7 @@ export default function OnboardingFlow() {
             className="cursor-pointer rounded-[10px] border border-accent bg-panel-2 px-6 py-5 text-left text-ink disabled:cursor-not-allowed disabled:opacity-60"
           >
             <div className="mb-1 text-[15px] font-semibold text-accent-soft">
-              ðŸŽ›ï¸ Customise my profile
+              🎛️ Customise my profile
             </div>
             <div className="text-[13px] text-dim">
               Open Settings to choose countries, cities, job types, seniority, and your skills.
@@ -137,13 +137,11 @@ export default function OnboardingFlow() {
             disabled={loading}
             className="cursor-pointer rounded-[10px] border border-line bg-canvas px-6 py-5 text-left text-ink disabled:cursor-not-allowed disabled:opacity-60"
           >
-            <div className="mb-1 text-[15px] font-semibold">
-              ðŸ‡©ðŸ‡ª Start with the Germany pilot
-            </div>
+            <div className="mb-1 text-[15px] font-semibold">🇩🇪 Start with the Germany pilot</div>
             <div className="text-[13px] text-dim">
-              Search near Buckenhof, Erlangen, and NÃ¼rnberg, plus Germany-wide remote roles.
-              Include working-student, part-time, full-time, and other job types, across all
-              seniority levels. You can change every preference in Settings.
+              Search near Buckenhof, Erlangen, and Nürnberg, plus Germany-wide remote roles. Include
+              working-student, part-time, full-time, and other job types, across all seniority
+              levels. You can change every preference in Settings.
             </div>
           </button>
         </div>

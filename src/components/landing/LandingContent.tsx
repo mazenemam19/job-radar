@@ -48,7 +48,7 @@ export default function LandingContent({ isLoggedIn }: LandingContentProps) {
         <div className="flex flex-wrap justify-center gap-3.5">
           <Link
             href={isLoggedIn ? "/dashboard" : "/login"}
-            className="rounded-[10px] bg-accent px-8 py-3.5 text-base font-bold text-ink-strong no-underline shadow-[0_0_40px_rgba(99,102,241,0.25)] transition-transform duration-200"
+            className="rounded-[10px] bg-accent px-8 py-3.5 text-base font-bold text-white no-underline shadow-[0_0_40px_color-mix(in_srgb,var(--accent)_25%,transparent)] transition-transform duration-200"
           >
             {isLoggedIn ? "Go to dashboard →" : "Get started free →"}
           </Link>
@@ -78,7 +78,7 @@ export default function LandingContent({ isLoggedIn }: LandingContentProps) {
         </p>
         <Link
           href={isLoggedIn ? "/dashboard" : "/login"}
-          className="inline-block rounded-xl bg-gradient-to-br from-accent to-violet px-10 py-4 text-[17px] font-bold text-white no-underline shadow-[0_0_60px_rgba(99,102,241,0.31)]"
+          className="inline-block rounded-xl bg-gradient-to-br from-accent to-violet px-10 py-4 text-[17px] font-bold text-white no-underline shadow-[0_0_60px_color-mix(in_srgb,var(--accent)_30%,transparent)]"
         >
           {isLoggedIn ? "Go to dashboard →" : "Sign in with Google — it's free →"}
         </Link>

@@ -39,7 +39,7 @@ export default function JobCardActions({
       {onTrack && (
         <button
           onClick={() => onTrack(job)}
-          className={`${BTN_CLASS} ${isTracked ? "bg-accent/10 text-accent" : "bg-panel-2 text-muted"}`}
+          className={`${BTN_CLASS} ${isTracked ? "bg-accent/10 text-accent-ink" : "bg-panel-2 text-muted"}`}
         >
           {isTracked ? "✓ Tracked" : "+ Track"}
         </button>
@@ -49,7 +49,7 @@ export default function JobCardActions({
         href={job.url}
         target="_blank"
         rel="noopener noreferrer"
-        className={`${BTN_CLASS} bg-accent text-ink-strong no-underline`}
+        className={`${BTN_CLASS} bg-accent text-white no-underline`}
       >
         Apply →
       </a>

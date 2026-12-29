@@ -171,7 +171,7 @@ export default function SearchProfileSection({
                 onChange={(event) =>
                   updateLocation(index, { cities: parseCities(event.target.value) })
                 }
-                placeholder="Berlin, Munich, NÃ¼rnberg"
+                placeholder="Berlin, Munich, Nürnberg"
                 className={`${INPUT_CLASS} mt-1`}
               />
             </label>
@@ -285,7 +285,7 @@ export default function SearchProfileSection({
           <h4 className="mb-2 text-xs font-semibold text-muted">Source countries</h4>
           <p className="mb-2 text-[11px] text-dim">
             Hide postings from companies headquartered in a country. This filters the
-            employer&apos;s source country, not where the job is located â€” a role based in your
+            employer&apos;s source country, not where the job is located — a role based in your
             target country is hidden only when its employer is headquartered in an excluded country.
             Sources without a known country always stay visible. Struck through means hidden.
           </p>
@@ -300,8 +300,8 @@ export default function SearchProfileSection({
                   aria-checked={excluded}
                   title={
                     excluded
-                      ? `Hiding ${country.name} sources â€” click to show again`
-                      : `Showing ${country.name} sources â€” click to hide`
+                      ? `Hiding ${country.name} sources — click to show again`
+                      : `Showing ${country.name} sources — click to hide`
                   }
                   onClick={() => toggleSourceCountry(country.code)}
                   className={`cursor-pointer rounded-full border px-3 py-1.5 text-xs transition-colors ${

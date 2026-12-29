@@ -160,7 +160,7 @@ function buildCandidateEmailHtml(input: JobCandidateEmailInput, dashboardUrl: st
 
         <!-- Header -->
         <tr>
-          <td style="padding:28px 28px 24px;border-bottom:1px solid #1d2c46;background:linear-gradient(135deg,#0d0d1a 0%,#111128 100%);">
+          <td style="padding:28px 28px 24px;border-bottom:1px solid #1d2c46;background:linear-gradient(135deg,#131e33 0%,#1a2942 100%);">
             <table width="100%" cellpadding="0" cellspacing="0" border="0">
               <tr>
                 <td>

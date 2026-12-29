@@ -68,7 +68,7 @@ function LoginContent() {
         )}
         <button
           onClick={signInWithGoogle}
-          className="flex w-full items-center justify-center gap-3 rounded-[10px] border-none bg-white py-3.5 text-[15px] font-semibold text-slate-900 cursor-pointer"
+          className="flex w-full items-center justify-center gap-3 rounded-[10px] border-none bg-white py-3.5 text-[15px] font-semibold text-canvas cursor-pointer"
         >
           <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">
             <path
@@ -92,7 +92,7 @@ function LoginContent() {
         </button>
         <Link
           href="/"
-          className="mt-3 flex w-full items-center justify-center gap-2 rounded-[10px] border border-line bg-panel-2 py-3.5 text-[15px] font-semibold text-ink transition-colors hover:bg-panel-2 hover:text-ink-strong no-underline"
+          className="mt-3 flex w-full items-center justify-center gap-2 rounded-[10px] border border-line bg-panel-2 py-3.5 text-[15px] font-semibold text-ink transition-colors hover:bg-line hover:text-ink-strong no-underline"
         >
           Back
         </Link>
