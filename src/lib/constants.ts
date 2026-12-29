@@ -10,6 +10,7 @@ export const VALID_ATS: ATSType[] = [
   "smartrecruiters",
   "bamboohr",
   "remotive",
+  "remoteok",
 ];
 
 /**

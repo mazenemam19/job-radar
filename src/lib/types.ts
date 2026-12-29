@@ -11,7 +11,8 @@ export type ATSType =
   | "breezy"
   | "smartrecruiters"
   | "bamboohr"
-  | "remotive";
+  | "remotive"
+  | "remoteok";
 
 export type FilterMode = "all" | "local" | "global";
 
