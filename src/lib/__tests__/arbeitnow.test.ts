@@ -139,7 +139,7 @@ describe("fetchArbeitnow", () => {
 
     expect(result.ok).toBe(true);
     expect(result.jobs[0].city ?? null).toBeNull();
-    expect(result.jobs[0].country_code ?? null).toBeNull();
+    expect(result.jobs[0].countryCode ?? null).toBeNull();
   });
 
   it("follows links.next across ?page= pages and combines results", async () => {
