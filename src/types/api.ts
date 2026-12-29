@@ -18,7 +18,8 @@ export interface ATSConfig extends BaseCompany {
     | "smartrecruiters"
     | "bamboohr"
     | "remotive"
-    | "remoteok";
+    | "remoteok"
+    | "himalayas";
   slug: string;
 }
 
@@ -101,6 +102,46 @@ export interface RemoteOkJob {
 export interface RemoteOkFeedNotice {
   last_updated: number;
   legal: string;
+}
+
+/** One listing from the Himalayas public jobs feed (himalayas.app/jobs/api). */
+export interface HimalayasJob {
+  title: string;
+  excerpt?: string;
+  companyName: string;
+  companySlug?: string;
+  companyLogo?: string;
+  /** Full Time / Part Time / Contractor / Temporary / Intern / Volunteer / Other. */
+  employmentType?: string;
+  minSalary?: number | null;
+  maxSalary?: number | null;
+  salaryPeriod?: string;
+  currency?: string | null;
+  seniority?: string[];
+  /** Country names where applicants must be based; empty means worldwide. */
+  locationRestrictions?: string[];
+  timezoneRestrictions?: number[];
+  categories?: string[];
+  parentCategories?: string[];
+  description: string;
+  /** Unix seconds when the job was last updated. */
+  pubDate?: number;
+  /** Unix seconds: the latest the job stays listed. */
+  expiryDate?: number;
+  /** Himalayas job page URL — used for Apply actions unchanged (incl. utm_source=api). */
+  applicationLink?: string;
+  /** Stable unique job identifier; dedupe on this. */
+  guid: string;
+}
+
+export interface HimalayasFeedResponse {
+  comments?: string;
+  updatedAt?: number;
+  offset?: number;
+  limit?: number;
+  totalCount?: number;
+  nextCursor?: string;
+  jobs: HimalayasJob[];
 }
 
 export interface LeverJob {

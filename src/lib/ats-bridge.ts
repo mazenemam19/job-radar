@@ -9,6 +9,7 @@ import {
   fetchBambooHR,
   fetchRemotive,
   fetchRemoteOk,
+  fetchHimalayas,
 } from "@/lib/sources/ats-utils";
 import { createHash } from "node:crypto";
 
@@ -31,6 +32,7 @@ const FETCHERS: Record<ATSConfig["ats"], Fetcher> = {
   bamboohr: fetchBambooHR,
   remotive: fetchRemotive,
   remoteok: fetchRemoteOk,
+  himalayas: fetchHimalayas,
 };
 
 function canonicalPostingId(ats: string, sourceId: string, url: string): string {

@@ -110,6 +110,27 @@ describe("upsertRawJobs", () => {
     expect((db.upsert.mock.calls[1][0] as unknown[]).length).toBe(250);
   });
 
+  it("splits lookup requests by encoded id length for long legacy provider ids", async () => {
+    const db = makeDb(() => ({ error: null }));
+    const longSuffix = "x".repeat(180);
+    const jobs = Array.from({ length: 30 }, (_, i) => {
+      const job = makeRawJob(`canon_${i}`);
+      job.source_id = `global_${longSuffix}_${i}`;
+      return job;
+    });
+
+    await upsertRawJobs(db as never, jobs);
+
+    const inMock = db.select.mock.results[0].value.in as ReturnType<typeof vi.fn>;
+    expect(inMock.mock.calls.length).toBeGreaterThan(1);
+    const queriedIds = inMock.mock.calls.flatMap((call) => call[1] as string[]);
+    expect(new Set(queriedIds).size).toBeGreaterThanOrEqual(150);
+    for (const [, ids] of inMock.mock.calls as [string, string[]][]) {
+      const encoded = ids.reduce((sum, id) => sum + encodeURIComponent(id).length + 4, 0);
+      expect(encoded).toBeLessThanOrEqual(5600);
+    }
+  });
+
   it("collects one error message per failed chunk without throwing", async () => {
     const db = makeDb(() => ({ error: { message: "boom" } }));
     const errors = await upsertRawJobs(db as never, [makeRawJob("a")]);

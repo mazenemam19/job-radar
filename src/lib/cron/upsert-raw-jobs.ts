@@ -72,6 +72,32 @@ function transitionCandidateIds(job: RawJob): string[] {
   );
 }
 
+const MAX_LOOKUP_QUERY_CHARS = 5600;
+
+/**
+ * Splits lookup ids into requests whose encoded `.in()` list stays under
+ * MAX_LOOKUP_QUERY_CHARS. Provider ids vary in length (legacy ids, hashes,
+ * slug-derived board ids), so a fixed count overflows the PostgREST GET URL
+ * for long ids while wasting round-trips for short ones.
+ */
+function chunkLookupIds(ids: string[]): string[][] {
+  const chunks: string[][] = [];
+  let current: string[] = [];
+  let chars = 0;
+  for (const id of ids) {
+    const size = encodeURIComponent(id).length + 4;
+    if (current.length > 0 && chars + size > MAX_LOOKUP_QUERY_CHARS) {
+      chunks.push(current);
+      current = [];
+      chars = 0;
+    }
+    current.push(id);
+    chars += size;
+  }
+  if (current.length > 0) chunks.push(current);
+  return chunks;
+}
+
 async function findExistingTransitionIds(
   db: AdminDb,
   jobs: RawJob[],
@@ -80,12 +106,8 @@ async function findExistingTransitionIds(
   if (candidateIds.length === 0) return { ids: new Set(), error: null };
 
   const ids = new Set<string>();
-  const LOOKUP_CHUNK_SIZE = 200;
-  for (let i = 0; i < candidateIds.length; i += LOOKUP_CHUNK_SIZE) {
-    const { data, error } = await db
-      .from("raw_jobs")
-      .select("id")
-      .in("id", candidateIds.slice(i, i + LOOKUP_CHUNK_SIZE));
+  for (const chunk of chunkLookupIds(candidateIds)) {
+    const { data, error } = await db.from("raw_jobs").select("id").in("id", chunk);
 
     if (error) return { ids, error: error.message };
     for (const row of data ?? []) ids.add(row.id);
