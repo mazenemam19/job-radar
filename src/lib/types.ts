@@ -12,7 +12,8 @@ export type ATSType =
   | "smartrecruiters"
   | "bamboohr"
   | "remotive"
-  | "remoteok";
+  | "remoteok"
+  | "himalayas";
 
 export type FilterMode = "all" | "local" | "global";
 

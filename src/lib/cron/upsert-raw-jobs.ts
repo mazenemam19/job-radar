@@ -80,7 +80,9 @@ async function findExistingTransitionIds(
   if (candidateIds.length === 0) return { ids: new Set(), error: null };
 
   const ids = new Set<string>();
-  const LOOKUP_CHUNK_SIZE = 200;
+  // Small enough that a chunk of id strings stays inside PostgREST's GET URL
+  // limits even when provider ids carry URL-derived slugs (Himalayas).
+  const LOOKUP_CHUNK_SIZE = 50;
   for (let i = 0; i < candidateIds.length; i += LOOKUP_CHUNK_SIZE) {
     const { data, error } = await db
       .from("raw_jobs")
