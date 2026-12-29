@@ -109,6 +109,56 @@ describe("fetchRemoteOk", () => {
     expect(result.jobs[0].workplaceType).toBe("remote");
   });
 
+  it("falls back to apply_url and a URL-derived id when url/id are missing", async () => {
+    mockRemoteOkFeed([
+      legalNotice,
+      makeFeedJob({ id: "", url: "   ", apply_url: "https://remoteOK.com/remote-jobs/apply-only" }),
+    ]);
+
+    const { fetchRemoteOk } = await import("../sources/ats/remoteok");
+    const result = await fetchRemoteOk(company, "global");
+
+    expect(result.ok).toBe(true);
+    expect(result.jobs[0].url).toBe("https://remoteOK.com/remote-jobs/apply-only");
+    expect(result.jobs[0].id).toContain("remoteok_https://remoteOK.com/remote-jobs/apply-only");
+    expect(result.jobs[0].id).not.toContain("undefined");
+  });
+
+  it("skips malformed entries (null, missing or whitespace-only position)", async () => {
+    mockRemoteOkFeed([
+      legalNotice,
+      null as unknown as RemoteOkJob,
+      { ...makeFeedJob(), position: "   " },
+      makeFeedJob(),
+    ]);
+
+    const { fetchRemoteOk } = await import("../sources/ats/remoteok");
+    const result = await fetchRemoteOk(company, "global");
+
+    expect(result.ok).toBe(true);
+    expect(result.rawCount).toBe(1);
+    expect(result.jobs).toHaveLength(1);
+  });
+
+  it("reports a non-array feed response as a shape error", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        headers: new Headers({ "content-type": "application/json" }),
+        text: async () => JSON.stringify({ error: "blocked" }),
+      }),
+    );
+
+    const { fetchRemoteOk } = await import("../sources/ats/remoteok");
+    const result = await fetchRemoteOk(company, "global");
+
+    expect(result.ok).toBe(false);
+    expect(result.jobs).toEqual([]);
+    expect(result.error).toContain("shape");
+  });
+
   it("reports a failed feed fetch without jobs", async () => {
     vi.stubGlobal(
       "fetch",

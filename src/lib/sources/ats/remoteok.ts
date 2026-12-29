@@ -47,15 +47,24 @@ export async function fetchRemoteOk(
       ok: false,
     };
 
+  if (!Array.isArray(result.data))
+    return {
+      jobs: [],
+      rawCount: 0,
+      error: "Unexpected RemoteOK feed shape (expected a JSON array)",
+      durationMs: Date.now() - t0,
+      ok: false,
+    };
+
   const jobs = result.data.filter(isRemoteOkJob);
   const rawCount = jobs.length;
   const processed = processJobs(
     jobs.map((r) => ({
-      id: `${mode}_remoteok_${r.id}`,
+      id: `${mode}_remoteok_${r.id?.trim() || r.url?.trim() || r.apply_url?.trim() || r.slug?.trim() || ""}`,
       title: r.position,
       company: r.company,
       location: r.location?.trim() ?? "",
-      url: r.url || r.apply_url || "",
+      url: r.url?.trim() || r.apply_url?.trim() || "",
       postedAt: r.date,
       description: withTags(r.description, r.tags),
       // The board lists remote roles only; `location` carries the geographic
@@ -68,12 +77,19 @@ export async function fetchRemoteOk(
   return { jobs: processed, rawCount, durationMs: Date.now() - t0, ok: true };
 }
 
-function isRemoteOkJob(entry: RemoteOkJob | RemoteOkFeedNotice): entry is RemoteOkJob {
-  return "position" in entry && typeof entry.position === "string" && Boolean(entry.position);
+function isRemoteOkJob(entry: unknown): entry is RemoteOkJob {
+  return (
+    entry !== null &&
+    typeof entry === "object" &&
+    "position" in entry &&
+    typeof entry.position === "string" &&
+    entry.position.trim().length > 0
+  );
 }
 
 function withTags(description: string, tags: string[] | undefined): string {
   const body = stripHtml(description);
   if (!tags?.length) return body;
-  return `${body}\n\nTags: ${tags.join(", ")}`;
+  const skillLine = `Tags: ${tags.join(", ")}`;
+  return body ? `${body}\n\n${skillLine}` : skillLine;
 }
