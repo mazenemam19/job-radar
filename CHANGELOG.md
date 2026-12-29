@@ -66,6 +66,26 @@ All notable changes to this project are documented in this file.
   verification evidence lives in issue/PR comments, `docs/solutions/` writeups,
   and this changelog. AGENTS.md rule 5 records the retirement so it is not
   recreated; the README gained the same end-of-task responsibility in #156.
+- UI revamp (#46): semantic slate/indigo token system replacing the old
+  near-black/purple palette — `tailwind.config.ts` maps colors to `globals.css`
+  CSS variables (`canvas`, `panel`/`panel-2`, `line`/`line-strong`,
+  `ink`/`ink-strong`/`muted`/`dim`/`faint`, `accent`/`accent-soft`/`accent-ink`,
+  `success`/`warning`/`danger`/`info`/`violet`), with RGB-triplet variables for
+  alpha-modified tokens so Tailwind opacity modifiers (`bg-panel/60`,
+  `bg-danger/10`, …) work through the tokens. Typography unified on Inter
+  (display + body) with DM Mono kept for numerics; noise overlay removed;
+  contrast tokens `--text-dim` → `#8b97ab` and `--text-faint` → `#7c8aa0`.
+  Static conditional inline styles converted to Tailwind class variants/maps
+  (`ActionBtn` tone prop, `FilterTabs`, tracker status pills/select, settings
+  toggles/pills, `JobCardActions`, `JobBadges`, salary filter pills, onboarding
+  and submit disabled states, landing clamp sizes/glow blobs, funnel stage
+  `color-mix` borders), leaving only data-driven inline styles (score rings,
+  per-stage/per-mode colors, bar widths, Recharts config, range accent color);
+  hardcoded hex and Tailwind slate/indigo/rose/red built-ins swept onto tokens
+  across 40+ components/pages (login Google logo brand fills, layout/manifest
+  theme color, and email templates' literal hex kept as required — email
+  templates re-paletted to the new theme). Theme-color/manifest updated to
+  `#0f172a`.
 
 ### Security
 
