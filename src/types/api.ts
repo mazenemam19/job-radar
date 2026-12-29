@@ -19,7 +19,8 @@ export interface ATSConfig extends BaseCompany {
     | "bamboohr"
     | "remotive"
     | "remoteok"
-    | "himalayas";
+    | "himalayas"
+    | "arbeitnow";
   slug: string;
 }
 
@@ -142,6 +143,21 @@ export interface HimalayasFeedResponse {
   totalCount?: number;
   nextCursor?: string;
   jobs: HimalayasJob[];
+}
+
+/** One listing from the Arbeitnow public job-board feed (arbeitnow.com/api/job-board-api). */
+export interface ArbeitnowJob {
+  slug?: string;
+  company_name?: string;
+  title: string;
+  description?: string;
+  remote?: boolean;
+  url: string;
+  tags?: string[];
+  job_types?: string[];
+  location?: string;
+  /** Unix seconds when the job was created/published. */
+  created_at?: number;
 }
 
 export interface LeverJob {

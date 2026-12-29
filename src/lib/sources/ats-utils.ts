@@ -18,6 +18,7 @@ export { fetchAshby } from "./ats/ashby";
 export { fetchRemotive } from "./ats/remotive";
 export { fetchRemoteOk } from "./ats/remoteok";
 export { fetchHimalayas } from "./ats/himalayas";
+export { fetchArbeitnow } from "./ats/arbeitnow";
 export { fetchWorkable } from "./ats/workable";
 export { fetchTeamtailor } from "./ats/teamtailor";
 export { fetchBreezy } from "./ats/breezy";

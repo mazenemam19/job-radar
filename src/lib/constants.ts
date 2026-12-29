@@ -12,6 +12,7 @@ export const VALID_ATS: ATSType[] = [
   "remotive",
   "remoteok",
   "himalayas",
+  "arbeitnow",
 ];
 
 /**
