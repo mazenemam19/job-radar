@@ -38,22 +38,22 @@ export default function SalaryPage() {
     <div className="p-8">
       <div className="mb-7 flex items-start justify-between">
         <div>
-          <h1 className="mb-2 text-[22px] font-bold text-[#e2e8f0]">Salary Reports</h1>
-          <p className="m-0 text-sm text-[#64748b]">
+          <h1 className="mb-2 text-[22px] font-bold text-ink">Salary Reports</h1>
+          <p className="m-0 text-sm text-dim">
             Anonymised community salary data, normalized to USD. Only shown when 2+ reports exist
             for a band.
           </p>
         </div>
         <button
           onClick={() => setShowForm((p) => !p)}
-          className="cursor-pointer rounded-lg border-0 bg-[#6366f1] px-[18px] py-2.5 text-sm font-semibold text-white"
+          className="cursor-pointer rounded-lg border-0 bg-accent px-[18px] py-2.5 text-sm font-semibold text-white"
         >
           {showForm ? "Cancel" : "+ Submit yours"}
         </button>
       </div>
 
       {successMsg && (
-        <div className="mb-5 rounded-lg border border-[#166534] bg-[#0d2a18] px-4 py-3 text-[13px] text-[#4ade80]">
+        <div className="mb-5 rounded-lg border border-success/40 bg-success/10 px-4 py-3 text-[13px] text-success">
           {successMsg}
         </div>
       )}
@@ -73,12 +73,11 @@ export default function SalaryPage() {
           <button
             key={p}
             onClick={() => setFilterPipeline(p)}
-            className="cursor-pointer rounded-full border px-4 py-1.5 text-[13px]"
-            style={{
-              borderColor: filterPipeline === p ? "#6366f1" : "#1e1e30",
-              background: filterPipeline === p ? "#6366f1" : "transparent",
-              color: filterPipeline === p ? "#fff" : "#94a3b8",
-            }}
+            className={`cursor-pointer rounded-full border px-4 py-1.5 text-[13px] ${
+              filterPipeline === p
+                ? "border-accent bg-accent text-ink-strong"
+                : "border-line text-muted"
+            }`}
           >
             {p === "" ? "All" : p.charAt(0).toUpperCase() + p.slice(1)}
           </button>
@@ -86,7 +85,7 @@ export default function SalaryPage() {
       </div>
 
       {loading ? (
-        <div className="p-8 text-center text-[#64748b]">Loading salary data...</div>
+        <div className="p-8 text-center text-dim">Loading salary data...</div>
       ) : aggregates.length === 0 ? (
         <EmptyState />
       ) : (
@@ -94,7 +93,7 @@ export default function SalaryPage() {
       )}
 
       {skippedUnconvertedCount > 0 && (
-        <p className="mt-4 text-xs text-[#64748b]">
+        <p className="mt-4 text-xs text-dim">
           {skippedUnconvertedCount} legacy report{skippedUnconvertedCount === 1 ? "" : "s"} without
           a verifiable USD conversion {skippedUnconvertedCount === 1 ? "is" : "are"} excluded from
           the combined chart.
@@ -114,42 +113,42 @@ function SalaryChart({ data }: { data: SalaryAggregate[] }) {
   }));
 
   return (
-    <div className="rounded-xl border border-[#1e1e30] bg-[#0d0d1a] p-6">
-      <h2 className="mb-5 text-[15px] text-[#94a3b8]">Monthly USD ranges by role & experience</h2>
+    <div className="rounded-xl border border-line bg-panel p-6">
+      <h2 className="mb-5 text-[15px] text-muted">Monthly USD ranges by role & experience</h2>
       <ResponsiveContainer width="100%" height={340}>
         <BarChart data={chartData} margin={{ top: 5, right: 20, left: 20, bottom: 80 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#1e1e30" />
+          <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
           <XAxis
             dataKey="name"
-            tick={{ fill: "#64748b", fontSize: 11 }}
+            tick={{ fill: "var(--text-dim)", fontSize: 11 }}
             angle={-35}
             textAnchor="end"
             interval={0}
           />
           <YAxis
-            tick={{ fill: "#64748b", fontSize: 11 }}
+            tick={{ fill: "var(--text-dim)", fontSize: 11 }}
             tickFormatter={(value) => `$${value.toLocaleString()}`}
           />
           <Tooltip
             contentStyle={{
-              background: "#0d0d1a",
-              border: "1px solid #1e1e30",
+              background: "var(--surface)",
+              border: "1px solid var(--border)",
               borderRadius: 8,
               fontSize: 12,
             }}
             formatter={(value, name) => [`$${(value as number).toLocaleString()}`, name]}
           />
-          <Bar dataKey="min" name="Min" fill="#475569" radius={[2, 2, 0, 0]} />
-          <Bar dataKey="median" name="Median" fill="#6366f1" radius={[2, 2, 0, 0]} />
-          <Bar dataKey="max" name="Max" fill="#818cf8" radius={[2, 2, 0, 0]} />
+          <Bar dataKey="min" name="Min" fill="var(--text-faint)" radius={[2, 2, 0, 0]} />
+          <Bar dataKey="median" name="Median" fill="var(--accent)" radius={[2, 2, 0, 0]} />
+          <Bar dataKey="max" name="Max" fill="var(--accent-h)" radius={[2, 2, 0, 0]} />
         </BarChart>
       </ResponsiveContainer>
 
       <div className="mt-4 flex flex-wrap gap-2.5">
         {data.slice(0, 20).map((d, i) => (
-          <div key={i} className="text-[11px] text-[#64748b]">
-            <strong className="text-[#94a3b8]">{d.role_title}</strong> ({d.years_experience}yr+):{" "}
-            USD ${d.min.toLocaleString()}–${d.max.toLocaleString()}/mo · {d.count} report
+          <div key={i} className="text-[11px] text-dim">
+            <strong className="text-muted">{d.role_title}</strong> ({d.years_experience}yr+): USD $
+            {d.min.toLocaleString()}–${d.max.toLocaleString()}/mo · {d.count} report
             {d.count !== 1 ? "s" : ""}
             {" · "}
             {formatReportRange(d.earliest_reported_at, d.latest_reported_at)}
@@ -172,10 +171,10 @@ function formatReportRange(earliest: string, latest: string): string {
 
 function EmptyState() {
   return (
-    <div className="rounded-xl border border-dashed border-[#1e1e30] bg-[#0d0d1a] p-12 text-center">
+    <div className="rounded-xl border border-dashed border-line bg-panel p-12 text-center">
       <div className="mb-3 text-[32px]">💼</div>
-      <p className="m-0 text-[15px] text-[#64748b]">No salary data yet</p>
-      <p className="mt-2 text-[13px] text-[#475569]">
+      <p className="m-0 text-[15px] text-dim">No salary data yet</p>
+      <p className="mt-2 text-[13px] text-faint">
         Be the first to contribute — it helps everyone get compensated fairly
       </p>
     </div>

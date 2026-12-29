@@ -14,20 +14,20 @@ function formatDuration(durationMs: number | null): string {
 function MessageList({
   title,
   messages,
-  color,
+  tone,
 }: {
   title: string;
   messages: string[];
-  color: string;
+  tone: string;
 }) {
   if (messages.length === 0) return null;
 
   return (
     <div className="mt-4">
-      <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide" style={{ color }}>
+      <h3 className={`mb-1.5 text-xs font-semibold uppercase tracking-wide ${tone}`}>
         {title} ({messages.length})
       </h3>
-      <ul className="m-0 list-disc space-y-1 pl-5 text-xs leading-relaxed text-slate-400">
+      <ul className="m-0 list-disc space-y-1 pl-5 text-xs leading-relaxed text-muted">
         {messages.map((message, index) => (
           <li key={`${index}-${message}`}>{message}</li>
         ))}
@@ -108,11 +108,11 @@ export function CronRunPanel({ lastRun }: { lastRun: CronLog | null }) {
   const { errors, warnings, sourceHealth } = logDetails(lastRun);
 
   return (
-    <section className="mb-7 rounded-xl border border-[#1e1e30] bg-[#0d0d1a] p-5">
+    <section className="mb-7 rounded-xl border border-line bg-panel p-5">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h2 className="m-0 text-sm text-slate-400">Most recent cron run</h2>
-          <p className="mb-0 mt-1 text-xs leading-relaxed text-slate-500">
+          <h2 className="m-0 text-sm text-muted">Most recent cron run</h2>
+          <p className="mb-0 mt-1 text-xs leading-relaxed text-dim">
             Manual runs use the same protected endpoint as the scheduled job and can send job-alert
             emails.
           </p>
@@ -121,7 +121,7 @@ export function CronRunPanel({ lastRun }: { lastRun: CronLog | null }) {
           type="button"
           onClick={rerunCron}
           disabled={isRunning}
-          className="cursor-pointer rounded-md border border-indigo-400 bg-indigo-500/10 px-3 py-1.5 text-xs font-medium text-indigo-300 disabled:cursor-wait disabled:opacity-60"
+          className="cursor-pointer rounded-md border border-accent bg-accent/10 px-3 py-1.5 text-xs font-medium text-accent-soft disabled:cursor-wait disabled:opacity-60"
         >
           {isRunning ? "Running cron…" : "Run cron now"}
         </button>
@@ -131,7 +131,7 @@ export function CronRunPanel({ lastRun }: { lastRun: CronLog | null }) {
         <p
           role={isError ? "alert" : "status"}
           className={`mb-0 mt-4 rounded-md px-3 py-2 text-xs leading-relaxed ${
-            isError ? "bg-rose-500/10 text-rose-300" : "bg-indigo-500/10 text-indigo-200"
+            isError ? "bg-danger/10 text-danger" : "bg-accent/10 text-accent-ink"
           }`}
         >
           {status}
@@ -139,9 +139,7 @@ export function CronRunPanel({ lastRun }: { lastRun: CronLog | null }) {
       )}
 
       {!lastRun ? (
-        <p className="mb-0 mt-4 text-[13px] text-slate-500">
-          No completed cron run has been logged yet.
-        </p>
+        <p className="mb-0 mt-4 text-[13px] text-dim">No completed cron run has been logged yet.</p>
       ) : (
         <>
           <div className="mt-4 flex flex-wrap gap-6">
@@ -152,14 +150,14 @@ export function CronRunPanel({ lastRun }: { lastRun: CronLog | null }) {
             <Stat label="Errors" value={String(errors.length)} />
             <Stat label="Warnings" value={String(warnings.length)} />
           </div>
-          <MessageList title="Errors" messages={errors} color="#fda4af" />
-          <MessageList title="Warnings" messages={warnings} color="#fcd34d" />
+          <MessageList title="Errors" messages={errors} tone="text-danger" />
+          <MessageList title="Warnings" messages={warnings} tone="text-warning" />
           {sourceHealth && (
-            <details className="mt-4 rounded-md border border-[#1e1e30] bg-[#08080f] p-3">
-              <summary className="cursor-pointer text-xs font-medium text-slate-300">
+            <details className="mt-4 rounded-md border border-line bg-canvas p-3">
+              <summary className="cursor-pointer text-xs font-medium text-ink">
                 Source health details
               </summary>
-              <pre className="mb-0 mt-3 overflow-x-auto whitespace-pre-wrap text-[11px] leading-relaxed text-slate-400">
+              <pre className="mb-0 mt-3 overflow-x-auto whitespace-pre-wrap text-[11px] leading-relaxed text-muted">
                 {sourceHealth}
               </pre>
             </details>
@@ -173,8 +171,8 @@ export function CronRunPanel({ lastRun }: { lastRun: CronLog | null }) {
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <div className="text-[11px] text-slate-500">{label}</div>
-      <div className="mt-0.5 text-sm font-medium text-slate-200">{value}</div>
+      <div className="text-[11px] text-dim">{label}</div>
+      <div className="mt-0.5 text-sm font-medium text-ink">{value}</div>
     </div>
   );
 }

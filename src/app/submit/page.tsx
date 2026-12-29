@@ -4,9 +4,9 @@ import { useState } from "react";
 import Link from "next/link";
 import { ATS_TYPES } from "@/lib/constants";
 
-const LABEL_CLASS = "mb-1.5 block text-[13px] font-medium text-[#94a3b8]";
+const LABEL_CLASS = "mb-1.5 block text-[13px] font-medium text-muted";
 const INPUT_CLASS =
-  "w-full rounded-lg border border-[#1e1e30] bg-[#0a0a18] px-3 py-2.5 text-sm text-[#e2e8f0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366f1]";
+  "w-full rounded-lg border border-line bg-canvas px-3 py-2.5 text-sm text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 
 export default function SubmitPage() {
   const [atsType, setAtsType] = useState("greenhouse");
@@ -53,31 +53,28 @@ export default function SubmitPage() {
   }
 
   return (
-    <div
-      className="flex min-h-screen items-start justify-center px-4 py-12 font-sans"
-      style={{ background: "#08080f" }}
-    >
+    <div className="flex min-h-screen items-start justify-center bg-canvas px-4 py-12 font-sans">
       <div className="w-full max-w-[540px]">
         <Link
           href="/"
-          className="mb-5 inline-flex items-center gap-1.5 text-[13px] text-[#64748b] no-underline"
+          className="mb-5 inline-flex items-center gap-1.5 text-[13px] text-dim no-underline"
         >
           ← Back
         </Link>
         <div className="mb-9 text-center">
           <div className="mb-2.5 text-4xl">🏢</div>
-          <h1 className="mb-2 text-2xl font-bold text-[#e2e8f0]">Submit your company</h1>
-          <p className="text-sm leading-relaxed text-[#64748b]">
+          <h1 className="mb-2 text-2xl font-bold text-ink">Submit your company</h1>
+          <p className="text-sm leading-relaxed text-dim">
             Help developers find open roles at your company by adding it to Job Radar&apos;s
             scraping list. Our team will review and test your submission within 48 hours.
           </p>
         </div>
 
         {submitted ? (
-          <div className="rounded-2xl border border-[#166534] bg-[#0d2a18] p-9 text-center">
+          <div className="rounded-2xl border border-success/40 bg-success/10 p-9 text-center">
             <div className="mb-3 text-4xl">✅</div>
-            <h2 className="mb-2 text-lg text-[#4ade80]">Submitted!</h2>
-            <p className="text-sm text-[#86efac]">
+            <h2 className="mb-2 text-lg text-success">Submitted!</h2>
+            <p className="text-sm text-success">
               Our team will review your submission and test the integration. If you included your
               email, we&apos;ll notify you when it&apos;s live.
             </p>
@@ -85,7 +82,7 @@ export default function SubmitPage() {
         ) : (
           <form
             onSubmit={handleSubmit}
-            className="rounded-2xl border border-[#1e1e30] bg-[#0d0d1a] px-7 py-8"
+            className="rounded-2xl border border-line bg-panel px-7 py-8"
           >
             <Field label="Company name *" name="company_name" required />
 
@@ -120,7 +117,7 @@ export default function SubmitPage() {
                 className={INPUT_CLASS}
                 placeholder={slugHint}
               />
-              <p className="mt-1 text-[11px] text-[#475569]">{slugHint}</p>
+              <p className="mt-1 text-[11px] text-faint">{slugHint}</p>
             </div>
 
             <div className="grid grid-cols-2 gap-3.5">
@@ -136,10 +133,10 @@ export default function SubmitPage() {
                   ["pipeline_global", "🌐 Remote pipeline", "We hire fully remote worldwide"],
                 ].map(([name, label, desc]) => (
                   <label key={name} className="flex cursor-pointer items-start gap-2.5">
-                    <input type="checkbox" name={name} className="mt-0.5 accent-[#6366f1]" />
+                    <input type="checkbox" name={name} className="mt-0.5 accent-[var(--accent)]" />
                     <div>
-                      <div className="text-sm text-[#e2e8f0]">{label}</div>
-                      <div className="text-xs text-[#64748b]">{desc}</div>
+                      <div className="text-sm text-ink">{label}</div>
+                      <div className="text-xs text-dim">{desc}</div>
                     </div>
                   </label>
                 ))}
@@ -153,13 +150,12 @@ export default function SubmitPage() {
               placeholder="hr@yourcompany.com"
             />
 
-            {error && <div className="mb-3.5 text-[13px] text-[#f87171]">{error}</div>}
+            {error && <div className="mb-3.5 text-[13px] text-danger">{error}</div>}
 
             <button
               type="submit"
               disabled={loading}
-              className="w-full cursor-pointer rounded-[10px] border-0 bg-[#6366f1] py-[13px] text-[15px] font-semibold text-white disabled:cursor-not-allowed"
-              style={{ opacity: loading ? 0.6 : 1 }}
+              className="w-full cursor-pointer rounded-[10px] border-0 bg-accent py-[13px] text-[15px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
             >
               {loading ? "Submitting..." : "Submit for review →"}
             </button>

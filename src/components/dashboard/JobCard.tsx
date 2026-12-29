@@ -26,31 +26,31 @@ export default function JobCard({ job, onTrack, onStrategy, isTracked, settings 
   const { recencyScore: liveRecencyScore, totalScore: displayTotalScore } =
     computeLiveDisplayScore(job);
 
-  const modeColor = MODE_COLORS[job.mode] ?? "#6366f1";
+  const modeColor = MODE_COLORS[job.mode] ?? "var(--accent)";
   const postedLabel = formatPostedLabel(job);
   const locationUncertain = job.location_match_status === "uncertain";
 
   return (
     <article
       data-testid="job-card"
-      className="mb-3 rounded-[10px] border border-[#1e1e30] bg-[#0d0d1a] px-5 py-4 transition-[border-color] duration-150 ease-in-out"
+      className="mb-3 rounded-[10px] border border-line bg-panel px-5 py-4 transition-[border-color] duration-150 ease-in-out"
       style={{ borderLeft: `3px solid ${modeColor}` }}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <Link
             href={`/job/${job.id}`}
-            className="block text-[15px] font-semibold text-[#e2e8f0] no-underline"
+            className="block text-[15px] font-semibold text-ink no-underline"
           >
             {job.title}
           </Link>
-          <div className="mt-1 text-[13px] text-[#94a3b8]">
+          <div className="mt-1 text-[13px] text-muted">
             {job.company} · {formatJobLocation(job)} · {postedLabel}
           </div>
         </div>
 
         {locationUncertain ? (
-          <div className="max-w-28 rounded-md border border-amber-500/40 bg-amber-500/10 px-2 py-1 text-center text-[11px] font-medium text-amber-300">
+          <div className="max-w-28 rounded-md border border-warning/40 bg-warning/10 px-2 py-1 text-center text-[11px] font-medium text-warning">
             Location unverified
             <br />
             not ranked
@@ -59,10 +59,10 @@ export default function JobCard({ job, onTrack, onStrategy, isTracked, settings 
           <div
             className="relative flex h-[52px] w-[52px] flex-shrink-0 items-center justify-center rounded-full"
             style={{
-              background: `conic-gradient(${modeColor} ${displayTotalScore * 3.6}deg, #1e1e30 0deg)`,
+              background: `conic-gradient(${modeColor} ${displayTotalScore * 3.6}deg, var(--surface-2) 0deg)`,
             }}
           >
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#0d0d1a] text-[13px] font-bold text-[#e2e8f0]">
+            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-panel text-[13px] font-bold text-ink">
               {displayTotalScore}
             </div>
           </div>

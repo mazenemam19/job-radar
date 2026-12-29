@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
       "A personal job aggregator scraping career pages of companies known to sponsor visas.",
     start_url: "/",
     display: "standalone",
-    background_color: "#08080f",
-    theme_color: "#08080f",
+    background_color: "#0f172a",
+    theme_color: "#0f172a",
     icons: [
       {
         src: "/icon-192.png",

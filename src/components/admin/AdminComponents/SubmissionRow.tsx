@@ -6,12 +6,11 @@ import { ActionBtn } from "./_shared";
 function TestResultBadge({ result }: { result: NonNullable<ATSSubmission["test_result"]> }) {
   return (
     <div
-      className="mt-2 inline-block rounded-md border px-2.5 py-1.5 text-xs"
-      style={{
-        background: result.ok ? "#0d2a18" : "#2a0d0d",
-        color: result.ok ? "#4ade80" : "#f87171",
-        borderColor: result.ok ? "#166534" : "#991b1b",
-      }}
+      className={`mt-2 inline-block rounded-md border px-2.5 py-1.5 text-xs ${
+        result.ok
+          ? "border-success/40 bg-success/10 text-success"
+          : "border-danger/40 bg-danger/10 text-danger"
+      }`}
     >
       {result.ok ? `✅ Working — ${result.jobs_found} jobs found` : `❌ Failed — ${result.error}`}
     </div>
@@ -21,11 +20,9 @@ function TestResultBadge({ result }: { result: NonNullable<ATSSubmission["test_r
 function StatusBadge({ status }: { status: ATSSubmission["status"] }) {
   return (
     <span
-      className="rounded-full px-3 py-1 text-xs"
-      style={{
-        background: status === "approved" ? "#0d2a18" : "#2a0d0d",
-        color: status === "approved" ? "#4ade80" : "#f87171",
-      }}
+      className={`rounded-full px-3 py-1 text-xs ${
+        status === "approved" ? "bg-success/10 text-success" : "bg-danger/10 text-danger"
+      }`}
     >
       {status}
     </span>
@@ -41,16 +38,16 @@ interface Props {
 
 export default function SubmissionRow({ sub, testing, onTest, onReview }: Props) {
   return (
-    <div className="border-b border-[#0d0d1a] px-5 py-4">
+    <div className="border-b border-line px-5 py-4">
       <div className="flex items-start justify-between">
         <div>
-          <div className="text-[15px] font-semibold text-[#e2e8f0]">{sub.company_name}</div>
-          <div className="mt-[3px] text-xs text-[#64748b]">
-            {sub.ats_type} · slug: <code className="text-[#818cf8]">{sub.slug}</code> ·{" "}
+          <div className="text-[15px] font-semibold text-ink">{sub.company_name}</div>
+          <div className="mt-[3px] text-xs text-dim">
+            {sub.ats_type} · slug: <code className="text-accent-soft">{sub.slug}</code> ·{" "}
             {sub.country_flag} {sub.country}
             {sub.submitter_email && ` · ${sub.submitter_email}`}
           </div>
-          <div className="mt-0.5 text-[11px] text-[#475569]">
+          <div className="mt-0.5 text-[11px] text-faint">
             {new Date(sub.submitted_at).toLocaleString()}
             {sub.pipeline_local && " · 🇪🇬 Local"}
             {sub.pipeline_global && " · 🌐 Global"}
@@ -63,17 +60,17 @@ export default function SubmissionRow({ sub, testing, onTest, onReview }: Props)
             <ActionBtn
               onClick={() => onTest(sub.id)}
               label={testing === sub.id ? "Testing..." : "🧪 Test"}
-              color="#f59e0b"
+              tone="warning"
             />
             <ActionBtn
               onClick={() => onReview(sub.id, "approved")}
               label="✓ Approve"
-              color="#22c55e"
+              tone="success"
             />
             <ActionBtn
               onClick={() => onReview(sub.id, "rejected")}
               label="✗ Reject"
-              color="#ef4444"
+              tone="danger"
             />
           </div>
         ) : (

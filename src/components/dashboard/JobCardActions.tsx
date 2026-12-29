@@ -23,19 +23,14 @@ export default function JobCardActions({
 }: Props) {
   return (
     <div className="mt-3 flex flex-wrap gap-2">
-      <button
-        onClick={onToggleExpanded}
-        className={BTN_CLASS}
-        style={{ background: "#1e1e30", color: "#94a3b8" }}
-      >
+      <button onClick={onToggleExpanded} className={`${BTN_CLASS} bg-panel-2 text-muted`}>
         {expanded ? "Less" : "Details"}
       </button>
 
       {onStrategy && (
         <button
           onClick={() => onStrategy(job)}
-          className={BTN_CLASS}
-          style={{ background: "#1e1e30", color: "#818cf8" }}
+          className={`${BTN_CLASS} bg-panel-2 text-accent-soft`}
         >
           ✨ Strategy
         </button>
@@ -44,11 +39,7 @@ export default function JobCardActions({
       {onTrack && (
         <button
           onClick={() => onTrack(job)}
-          className={BTN_CLASS}
-          style={{
-            background: isTracked ? "#16213e" : "#1e1e30",
-            color: isTracked ? "#6366f1" : "#94a3b8",
-          }}
+          className={`${BTN_CLASS} ${isTracked ? "bg-accent/10 text-accent" : "bg-panel-2 text-muted"}`}
         >
           {isTracked ? "✓ Tracked" : "+ Track"}
         </button>
@@ -58,8 +49,7 @@ export default function JobCardActions({
         href={job.url}
         target="_blank"
         rel="noopener noreferrer"
-        className={`${BTN_CLASS} no-underline`}
-        style={{ background: "#6366f1", color: "#fff" }}
+        className={`${BTN_CLASS} bg-accent text-ink-strong no-underline`}
       >
         Apply →
       </a>

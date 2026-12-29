@@ -10,21 +10,21 @@ interface Props {
 
 export default function JobScoreBreakdown({ job, liveRecencyScore }: Props) {
   return (
-    <div className="mt-3 rounded-lg bg-[#0a0a18] p-3">
+    <div className="mt-3 rounded-lg bg-canvas p-3">
       <div className="mb-1.5">
-        <div className="mb-[3px] text-[11px] text-[#64748b]">Skill match</div>
-        <ScoreBar value={job.skill_match_score} color="#6366f1" />
+        <div className="mb-[3px] text-[11px] text-dim">Skill match</div>
+        <ScoreBar value={job.skill_match_score} color="var(--accent)" />
       </div>
       <div className="mb-1.5">
-        <div className="mb-[3px] text-[11px] text-[#64748b]">Recency (live)</div>
-        <ScoreBar value={liveRecencyScore} color="#22c55e" />
+        <div className="mb-[3px] text-[11px] text-dim">Recency (live)</div>
+        <ScoreBar value={liveRecencyScore} color="var(--green)" />
       </div>
       <div>
-        <div className="mb-[3px] text-[11px] text-[#64748b]">Relocation</div>
-        <ScoreBar value={job.relocation_bonus} color="#f59e0b" />
+        <div className="mb-[3px] text-[11px] text-dim">Relocation</div>
+        <ScoreBar value={job.relocation_bonus} color="var(--amber)" />
       </div>
       {job.gemini_reason && (
-        <div className="mt-2.5 text-xs italic text-[#475569]">Gemini: {job.gemini_reason}</div>
+        <div className="mt-2.5 text-xs italic text-faint">Gemini: {job.gemini_reason}</div>
       )}
     </div>
   );

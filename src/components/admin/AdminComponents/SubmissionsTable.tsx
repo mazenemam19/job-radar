@@ -44,14 +44,14 @@ export function SubmissionsTable() {
     if (d.ok) setSubmissions((p) => p.map((s) => (s.id === id ? { ...s, status } : s)));
   }
 
-  if (loading) return <div className="p-8 text-[#64748b]">Loading...</div>;
+  if (loading) return <div className="p-8 text-dim">Loading...</div>;
 
   const pending = submissions.filter((s) => s.status === "pending");
   const reviewed = submissions.filter((s) => s.status !== "pending");
 
   return (
     <div className="p-8">
-      <h1 className="mb-6 text-[22px] font-bold text-[#e2e8f0]">
+      <h1 className="mb-6 text-[22px] font-bold text-ink">
         ATS Submissions ({pending.length} pending)
       </h1>
 
@@ -62,8 +62,8 @@ export function SubmissionsTable() {
         ({ label, rows }) =>
           rows.length > 0 && (
             <div key={label} className="mb-8">
-              <h2 className="mb-3 text-sm text-[#94a3b8]">{label}</h2>
-              <div className="overflow-hidden rounded-xl border border-[#1e1e30] bg-[#0d0d1a]">
+              <h2 className="mb-3 text-sm text-muted">{label}</h2>
+              <div className="overflow-hidden rounded-xl border border-line bg-panel">
                 {rows.map((sub) => (
                   <SubmissionRow
                     key={sub.id}
@@ -79,7 +79,7 @@ export function SubmissionsTable() {
       )}
 
       {submissions.length === 0 && (
-        <div className="p-12 text-center text-[#64748b]">No submissions yet</div>
+        <div className="p-12 text-center text-dim">No submissions yet</div>
       )}
     </div>
   );

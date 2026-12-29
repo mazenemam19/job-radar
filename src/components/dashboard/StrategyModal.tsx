@@ -54,21 +54,21 @@ export default function StrategyModal({ job, onClose }: Props) {
       {strategies.length === 0 && !loading && !error && (
         <button
           onClick={generate}
-          className="w-full cursor-pointer rounded-lg border-0 bg-[#6366f1] py-3 text-sm font-semibold text-white"
+          className="w-full cursor-pointer rounded-lg border-0 bg-accent py-3 text-sm font-semibold text-white"
         >
           Generate strategy with Gemini
         </button>
       )}
 
       {loading && (
-        <div className="py-8 text-center text-sm text-[#818cf8]">
+        <div className="py-8 text-center text-sm text-accent-soft">
           <div className="mb-2 text-2xl">✨</div>
           Thinking...
         </div>
       )}
 
       {error && (
-        <div className="rounded-lg border border-[#5b1717] bg-[#1a0a0a] p-3.5 text-[13px] text-[#f87171]">
+        <div className="rounded-lg border border-danger/40 bg-danger/10 p-3.5 text-[13px] text-danger">
           {error}
         </div>
       )}
@@ -79,13 +79,13 @@ export default function StrategyModal({ job, onClose }: Props) {
             <li
               key={i}
               className={`flex gap-3 py-3 ${
-                i < strategies.length - 1 ? "border-b border-[#1e1e30]" : ""
+                i < strategies.length - 1 ? "border-b border-line" : ""
               }`}
             >
-              <span className="flex h-[22px] w-[22px] flex-shrink-0 items-center justify-center rounded-full bg-[#1e1e30] text-[11px] font-bold text-[#818cf8]">
+              <span className="flex h-[22px] w-[22px] flex-shrink-0 items-center justify-center rounded-full bg-panel-2 text-[11px] font-bold text-accent-soft">
                 {i + 1}
               </span>
-              <span className="text-sm leading-relaxed text-[#cbd5e1]">{s}</span>
+              <span className="text-sm leading-relaxed text-ink">{s}</span>
             </li>
           ))}
         </ul>
@@ -94,7 +94,7 @@ export default function StrategyModal({ job, onClose }: Props) {
       {strategies.length > 0 && (
         <button
           onClick={generate}
-          className="mt-4 cursor-pointer rounded-md border-0 bg-[#1e1e30] px-4 py-2 text-[13px] text-[#818cf8]"
+          className="mt-4 cursor-pointer rounded-md border-0 bg-panel-2 px-4 py-2 text-[13px] text-accent-soft"
         >
           Regenerate
         </button>

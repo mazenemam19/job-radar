@@ -42,7 +42,7 @@ function escapeHtml(value: string): string {
 }
 
 function scoreColor(score: number): string {
-  return score >= 80 ? "#4ade80" : score >= 60 ? "#fbbf24" : "#94a3b8";
+  return score >= 80 ? "#34d399" : score >= 60 ? "#fbbf24" : "#94a3b8";
 }
 
 export interface EmailCandidateJob {
@@ -97,30 +97,30 @@ function buildCandidateEmailHtml(input: JobCandidateEmailInput, dashboardUrl: st
 
       return `
       <tr>
-        <td style="padding:20px 28px;border-bottom:1px solid #1a1a2e;">
+        <td style="padding:20px 28px;border-bottom:1px solid #1d2c46;">
           <table width="100%" cellpadding="0" cellspacing="0" border="0">
             <tr>
               <td>
-                <div style="font-size:11px;color:#4a4a6a;font-family:monospace;letter-spacing:0.06em;text-transform:uppercase;margin-bottom:5px;">
+                <div style="font-size:11px;color:#64748b;font-family:monospace;letter-spacing:0.06em;text-transform:uppercase;margin-bottom:5px;">
                   ${escapeHtml(job.country_flag)}&nbsp; ${escapeHtml(job.company)}${
                     job.country && !/^(unknown|n\/?a)$/i.test(job.country)
                       ? ` &middot; ${escapeHtml(job.country)}`
                       : ""
                   }
                 </div>
-                <div style="font-size:18px;font-weight:700;color:#ffffff;margin-bottom:8px;line-height:1.3;">
+                <div style="font-size:18px;font-weight:700;color:#f8fafc;margin-bottom:8px;line-height:1.3;">
                   ${escapeHtml(job.title)}
                 </div>
-                <div style="font-size:12px;color:#5a5a7a;margin-bottom:12px;">
+                <div style="font-size:12px;color:#94a3b8;margin-bottom:12px;">
                   ${escapeHtml(formatJobLocation(job))}
                 </div>
                 <div style="margin-bottom:14px;">${skills}</div>
                 <a href="${escapeHtml(job.url)}"
-                   style="display:inline-block;padding:9px 20px;background:#6366f1;color:#ffffff;text-decoration:none;border-radius:8px;font-size:13px;font-weight:600;letter-spacing:0.02em;">
+                   style="display:inline-block;padding:9px 20px;background:#6366f1;color:#f8fafc;text-decoration:none;border-radius:8px;font-size:13px;font-weight:600;letter-spacing:0.02em;">
                   Apply Now &#x2197;
                 </a>
                 <a href="${dashboardUrl}/dashboard"
-                   style="display:inline-block;margin-left:8px;padding:9px 16px;color:#94a3b8;text-decoration:none;border:1px solid #2a2a4a;border-radius:8px;font-size:13px;">
+                   style="display:inline-block;margin-left:8px;padding:9px 16px;color:#94a3b8;text-decoration:none;border:1px solid #334155;border-radius:8px;font-size:13px;">
                   View in feed
                 </a>
               </td>
@@ -128,7 +128,7 @@ function buildCandidateEmailHtml(input: JobCandidateEmailInput, dashboardUrl: st
                 <div style="width:56px;height:56px;border-radius:50%;background:${color}18;border:2px solid ${color};text-align:center;line-height:52px;font-family:monospace;font-size:17px;font-weight:700;color:${color};">
                   ${score}
                 </div>
-                <div style="font-size:9px;color:#4a4a6a;font-family:monospace;margin-top:4px;letter-spacing:0.06em;text-transform:uppercase;">score</div>
+                <div style="font-size:9px;color:#64748b;font-family:monospace;margin-top:4px;letter-spacing:0.06em;text-transform:uppercase;">score</div>
               </td>
             </tr>
           </table>
@@ -141,8 +141,8 @@ function buildCandidateEmailHtml(input: JobCandidateEmailInput, dashboardUrl: st
     remainingCount > 0
       ? `
       <tr>
-        <td style="padding:14px 28px;border-bottom:1px solid #1a1a2e;text-align:center;">
-          <span style="font-size:12px;color:#5a5a7a;">+${remainingCount} more in your feed</span>
+        <td style="padding:14px 28px;border-bottom:1px solid #1d2c46;text-align:center;">
+          <span style="font-size:12px;color:#94a3b8;">+${remainingCount} more in your feed</span>
         </td>
       </tr>`
       : "";
@@ -150,25 +150,25 @@ function buildCandidateEmailHtml(input: JobCandidateEmailInput, dashboardUrl: st
   return `<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
-<body style="margin:0;padding:0;background:#08080f;font-family:'DM Sans',system-ui,sans-serif;">
+<body style="margin:0;padding:0;background:#0f172a;font-family:Inter,system-ui,sans-serif;">
   <div style="display:none;max-height:0;overflow:hidden;">
     ${jobs.length} new job${jobs.length === 1 ? "" : "s"} matched your profile — before your AI filter.
   </div>
   <table width="100%" cellpadding="0" cellspacing="0" border="0" style="padding:40px 16px;">
     <tr><td align="center">
-      <table width="620" cellpadding="0" cellspacing="0" border="0" style="background:#0d0d1a;border:1px solid #1a1a2e;border-radius:14px;overflow:hidden;">
+      <table width="620" cellpadding="0" cellspacing="0" border="0" style="background:#131e33;border:1px solid #1d2c46;border-radius:14px;overflow:hidden;">
 
         <!-- Header -->
         <tr>
-          <td style="padding:28px 28px 24px;border-bottom:1px solid #1a1a2e;background:linear-gradient(135deg,#0d0d1a 0%,#111128 100%);">
+          <td style="padding:28px 28px 24px;border-bottom:1px solid #1d2c46;background:linear-gradient(135deg,#0d0d1a 0%,#111128 100%);">
             <table width="100%" cellpadding="0" cellspacing="0" border="0">
               <tr>
                 <td>
-                  <div style="font-size:10px;color:#4a4a6a;font-family:monospace;letter-spacing:0.14em;text-transform:uppercase;margin-bottom:8px;">&#x25CF; Job Radar</div>
-                  <div style="font-size:26px;font-weight:800;color:#ffffff;line-height:1.2;margin-bottom:6px;">
+                  <div style="font-size:10px;color:#64748b;font-family:monospace;letter-spacing:0.14em;text-transform:uppercase;margin-bottom:8px;">&#x25CF; Job Radar</div>
+                  <div style="font-size:26px;font-weight:800;color:#f8fafc;line-height:1.2;margin-bottom:6px;">
                     ${jobs.length} new candidate${jobs.length === 1 ? "" : "s"}
                   </div>
-                  <div style="font-size:13px;color:#5a5a7a;">
+                  <div style="font-size:13px;color:#94a3b8;">
                     Matched your profile &mdash; before your AI filter &middot; ${dateStr}
                   </div>
                 </td>
@@ -183,12 +183,12 @@ function buildCandidateEmailHtml(input: JobCandidateEmailInput, dashboardUrl: st
 
         <!-- Pre-Gemini label -->
         <tr>
-          <td style="padding:16px 28px;background:#0f0f20;border-bottom:1px solid #1a1a2e;">
+          <td style="padding:16px 28px;background:#1a2942;border-bottom:1px solid #1d2c46;">
             <div style="font-size:12px;color:#94a3b8;line-height:1.6;">
-              These are the jobs you have <strong style="color:#c7d2fe;">before the AI filter</strong>.
+              These are the jobs you have <strong style="color:#a5b4fc;">before the AI filter</strong>.
               Your dashboard is the same candidate set with your AI filter applied on top.
             </div>
-            <div style="font-size:12px;color:#5a5a7a;line-height:1.6;margin-top:6px;">
+            <div style="font-size:12px;color:#94a3b8;line-height:1.6;margin-top:6px;">
               ${escapeHtml(filterNote)}
             </div>
           </td>
@@ -200,8 +200,8 @@ function buildCandidateEmailHtml(input: JobCandidateEmailInput, dashboardUrl: st
 
         <!-- Footer -->
         <tr>
-          <td style="padding:18px 28px;border-top:1px solid #1a1a2e;text-align:center;">
-            <div style="font-size:11px;color:#2a2a4a;font-family:monospace;letter-spacing:0.04em;">
+          <td style="padding:18px 28px;border-top:1px solid #1d2c46;text-align:center;">
+            <div style="font-size:11px;color:#64748b;font-family:monospace;letter-spacing:0.04em;">
               Job Radar &middot; Sent to ${escapeHtml(input.recipient)} &middot;
               <a href="${dashboardUrl}/settings" style="color:#64748b;">Manage email preferences</a>
             </div>
@@ -274,12 +274,12 @@ function buildSalaryReminderHtml(
 <!DOCTYPE html>
 <html>
 <head><meta charset="utf-8"></head>
-<body style="margin:0;padding:0;background:#08080f;font-family:Inter,system-ui,sans-serif">
+<body style="margin:0;padding:0;background:#0f172a;font-family:Inter,system-ui,sans-serif">
   <table width="100%" cellpadding="0" cellspacing="0">
     <tr>
       <td align="center" style="padding:32px 16px">
         <table width="500" cellpadding="0" cellspacing="0"
-               style="background:#0d0d1a;border-radius:12px;overflow:hidden;border:1px solid #1e1e30">
+               style="background:#131e33;border-radius:12px;overflow:hidden;border:1px solid #1d2c46">
           <tr>
             <td style="padding:32px;text-align:center">
               ${logoRow}
@@ -319,12 +319,12 @@ function buildSalaryReminderHtml(
 <!DOCTYPE html>
 <html>
 <head><meta charset="utf-8"></head>
-<body style="margin:0;padding:0;background:#08080f;font-family:Inter,system-ui,sans-serif">
+<body style="margin:0;padding:0;background:#0f172a;font-family:Inter,system-ui,sans-serif">
   <table width="100%" cellpadding="0" cellspacing="0">
     <tr>
       <td align="center" style="padding:32px 16px">
         <table width="500" cellpadding="0" cellspacing="0"
-               style="background:#0d0d1a;border-radius:12px;overflow:hidden;border:1px solid #1e1e30">
+               style="background:#131e33;border-radius:12px;overflow:hidden;border:1px solid #1d2c46">
           <tr>
             <td style="padding:32px;text-align:center">
               ${logoRow}
@@ -333,7 +333,7 @@ function buildSalaryReminderHtml(
                 Time to update your salary data
               </h2>
               <p style="margin:0 0 24px;color:#94a3b8;font-size:14px;line-height:1.6">
-                Your last salary report for <strong style="color:#c7d2fe">${report.role_title}</strong>
+                Your last salary report for <strong style="color:#a5b4fc">${report.role_title}</strong>
                 was submitted ${monthsAgo} month${monthsAgo !== 1 ? "s" : ""} ago.
                 Keeping it current helps every developer in the community get compensated fairly.
               </p>

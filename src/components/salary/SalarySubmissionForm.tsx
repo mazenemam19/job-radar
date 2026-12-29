@@ -5,9 +5,9 @@ import type { Pipeline, SalaryCurrency } from "@/lib/types";
 
 const CURRENCIES: SalaryCurrency[] = ["EGP", "USD", "EUR", "GBP"];
 const PIPELINES: Pipeline[] = ["local", "global"];
-const FIELD_LABEL_CLASS = "mb-1.5 block text-xs text-[#64748b]";
+const FIELD_LABEL_CLASS = "mb-1.5 block text-xs text-dim";
 const FIELD_INPUT_CLASS =
-  "w-full rounded-lg border border-[#1e1e30] bg-[#0a0a18] px-3 py-2.5 text-[13px] text-[#e2e8f0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366f1]";
+  "w-full rounded-lg border border-line bg-canvas px-3 py-2.5 text-[13px] text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 
 export function SalarySubmissionForm({ onSubmitted }: { onSubmitted: () => void }) {
   const [submitting, setSubmitting] = useState(false);
@@ -49,11 +49,8 @@ export function SalarySubmissionForm({ onSubmitted }: { onSubmitted: () => void 
   }
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="mb-7 rounded-xl border border-[#1e1e30] bg-[#0d0d1a] p-6"
-    >
-      <h3 className="mb-5 text-[15px] text-[#e2e8f0]">Submit a salary report</h3>
+    <form onSubmit={handleSubmit} className="mb-7 rounded-xl border border-line bg-panel p-6">
+      <h3 className="mb-5 text-[15px] text-ink">Submit a salary report</h3>
 
       <div className="grid grid-cols-2 gap-3.5">
         <Field
@@ -113,9 +110,9 @@ export function SalarySubmissionForm({ onSubmitted }: { onSubmitted: () => void 
         />
       </div>
 
-      {error && <div className="mt-2.5 text-[13px] text-[#f87171]">{error}</div>}
+      {error && <div className="mt-2.5 text-[13px] text-danger">{error}</div>}
 
-      <p className="mb-0 mt-3 text-xs text-[#64748b]">
+      <p className="mb-0 mt-3 text-xs text-dim">
         Your original amount and the server-recorded USD conversion are kept together. Your report
         date is set by the server.
       </p>
@@ -123,8 +120,7 @@ export function SalarySubmissionForm({ onSubmitted }: { onSubmitted: () => void 
       <button
         type="submit"
         disabled={submitting}
-        className="mt-5 cursor-pointer rounded-lg border-0 bg-[#6366f1] px-6 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed"
-        style={{ opacity: submitting ? 0.6 : 1 }}
+        className="mt-5 cursor-pointer rounded-lg border-0 bg-accent px-6 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
       >
         {submitting ? "Submitting..." : "Submit anonymously"}
       </button>

@@ -34,10 +34,10 @@ export function CompaniesTable() {
   return (
     <div className="p-8">
       <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-[22px] font-bold text-[#e2e8f0]">ATS Companies ({companies.length})</h1>
+        <h1 className="text-[22px] font-bold text-ink">ATS Companies ({companies.length})</h1>
         <button
           onClick={startNew}
-          className="cursor-pointer rounded-lg border-0 bg-[#6366f1] px-[18px] py-2.5 text-[13px] font-semibold text-white"
+          className="cursor-pointer rounded-lg border-0 bg-accent px-[18px] py-2.5 text-[13px] font-semibold text-white"
         >
           + Add company
         </button>
@@ -53,7 +53,7 @@ export function CompaniesTable() {
       {error && (
         <div
           role="alert"
-          className="mb-4 rounded-md border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-red-300"
+          className="mb-4 rounded-md border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger"
         >
           {error}
         </div>
@@ -70,9 +70,9 @@ export function CompaniesTable() {
       )}
 
       {loading ? (
-        <div className="p-4 text-[#64748b]">Loading...</div>
+        <div className="p-4 text-dim">Loading...</div>
       ) : (
-        <div className="overflow-auto rounded-xl border border-[#1e1e30] bg-[#0d0d1a]">
+        <div className="overflow-auto rounded-xl border border-line bg-panel">
           <table className="w-full min-w-[800px] border-collapse">
             <thead>
               <tr>
@@ -90,36 +90,36 @@ export function CompaniesTable() {
                 <tr key={c.id}>
                   <td className={TD_CLASS}>
                     <strong>{c.name}</strong>
-                    <div className="text-[11px] text-[#64748b]">{c.slug}</div>
+                    <div className="text-[11px] text-dim">{c.slug}</div>
                   </td>
-                  <td className={`${TD_CLASS} font-mono text-xs text-[#818cf8]`}>{c.ats}</td>
+                  <td className={`${TD_CLASS} font-mono text-xs text-accent-soft`}>{c.ats}</td>
                   <td className={TD_CLASS}>{formatCompanyCountry(c)}</td>
                   <td className={TD_CLASS}>
                     {c.pipeline_local && (
-                      <span className="mr-1 text-[10px] text-[#22c55e]">🇪🇬Local</span>
+                      <span className="mr-1 text-[10px] text-success">🇪🇬Local</span>
                     )}
                     {c.pipeline_global && (
-                      <span className="text-[10px] text-[#f59e0b]">🌐Global</span>
+                      <span className="text-[10px] text-warning">🌐Global</span>
                     )}
                     {missingPipeline(c.is_active, c.pipeline_local, c.pipeline_global) && (
-                      <span className="text-[10px] font-semibold text-[#f87171]">
+                      <span className="text-[10px] font-semibold text-danger">
                         ⚠ No pipeline — not fetched
                       </span>
                     )}
                   </td>
                   <td className={TD_CLASS}>
-                    <span style={{ color: c.is_active ? "#4ade80" : "#ef4444" }}>
+                    <span className={c.is_active ? "text-success" : "text-danger"}>
                       {c.is_active ? "✓" : "✗"}
                     </span>
                   </td>
                   <td className={TD_CLASS}>
-                    <span style={{ color: c.is_featured ? "#a5b4fc" : "#64748b" }}>
+                    <span className={c.is_featured ? "text-accent-ink" : "text-dim"}>
                       {c.is_featured ? "✓" : "—"}
                     </span>
                   </td>
                   <td className={TD_CLASS}>
                     <ActionBtn onClick={() => startEdit(c)} label="Edit" />
-                    <ActionBtn onClick={() => deleteCompany(c.id)} label="Delete" color="#ef4444" />
+                    <ActionBtn onClick={() => deleteCompany(c.id)} label="Delete" tone="danger" />
                   </td>
                 </tr>
               ))}
@@ -146,8 +146,8 @@ function CompanyFormPanel({
 }) {
   const set = (key: keyof CompanyForm, val: unknown) => setForm({ ...form, [key]: val });
   return (
-    <div className="mb-5 rounded-xl border border-[#1e1e30] bg-[#0a0a18] p-5">
-      <h3 className="mb-4 text-sm text-[#e2e8f0]">{isEdit ? "Edit" : "New"} company</h3>
+    <div className="mb-5 rounded-xl border border-line bg-canvas p-5">
+      <h3 className="mb-4 text-sm text-ink">{isEdit ? "Edit" : "New"} company</h3>
       <div className="grid grid-cols-2 gap-3">
         <FormField
           id="company-name"
@@ -201,7 +201,7 @@ function CompanyFormPanel({
             ).map(([k, l]) => (
               <label
                 key={k}
-                className="flex cursor-pointer items-center gap-1.5 text-[13px] text-[#94a3b8]"
+                className="flex cursor-pointer items-center gap-1.5 text-[13px] text-muted"
               >
                 <input
                   type="checkbox"
@@ -215,7 +215,7 @@ function CompanyFormPanel({
         </fieldset>
         <fieldset className="border-0 p-0">
           <legend className={LABEL_CLASS}>Public directory</legend>
-          <label className="mt-1 flex cursor-pointer items-center gap-1.5 text-[13px] text-[#94a3b8]">
+          <label className="mt-1 flex cursor-pointer items-center gap-1.5 text-[13px] text-muted">
             <input
               type="checkbox"
               checked={form.is_featured}
@@ -228,13 +228,13 @@ function CompanyFormPanel({
       <div className="mt-4 flex gap-2.5">
         <button
           onClick={onCancel}
-          className="cursor-pointer rounded-lg border-0 bg-[#1e1e30] px-4 py-2 text-[13px] text-[#94a3b8]"
+          className="cursor-pointer rounded-lg border-0 bg-panel-2 px-4 py-2 text-[13px] text-muted"
         >
           Cancel
         </button>
         <button
           onClick={onSave}
-          className="cursor-pointer rounded-lg border-0 bg-[#6366f1] px-5 py-2 text-[13px] font-semibold text-white"
+          className="cursor-pointer rounded-lg border-0 bg-accent px-5 py-2 text-[13px] font-semibold text-white"
         >
           {isEdit ? "Save changes" : "Add company"}
         </button>

@@ -47,14 +47,14 @@ export default function DashboardClient() {
     <div className="px-8 py-7">
       <div className="mb-6 flex items-start justify-between">
         <div>
-          <h1 className="m-0 mb-1 text-[22px] font-bold text-slate-200">Your Job Feed</h1>
-          <div className="text-[13px] text-slate-500">
+          <h1 className="m-0 mb-1 text-[22px] font-bold text-ink">Your Job Feed</h1>
+          <div className="text-[13px] text-dim">
             {confirmedJobs.length} confirmed match{confirmedJobs.length !== 1 ? "es" : ""} ·{" "}
-            <span className={fromCache ? "text-green-500" : "text-indigo-400"}>
+            <span className={fromCache ? "text-success" : "text-accent-soft"}>
               {fromCache ? "⚡ from cache" : "✨ freshly filtered"}
             </span>
             {pipelineLog && (
-              <span className="ml-2 text-slate-600">
+              <span className="ml-2 text-faint">
                 · {pipelineLog.total_fetched} fetched → {pipelineLog.after_gemini_filter} after your
                 Gemini filter
               </span>
@@ -64,7 +64,7 @@ export default function DashboardClient() {
 
         <button
           onClick={rebuild}
-          className="rounded-lg border border-[#1e1e30] bg-[#1e1e30] px-4 py-2 text-[13px] text-indigo-400 cursor-pointer"
+          className="rounded-lg border border-line bg-panel-2 px-4 py-2 text-[13px] text-accent-soft cursor-pointer"
         >
           ↺ Rebuild cache
         </button>
@@ -79,9 +79,9 @@ export default function DashboardClient() {
       />
 
       {filtered.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-[#1e1e30] bg-[#0d0d1a] p-12 text-center">
+        <div className="rounded-xl border border-dashed border-line bg-panel p-12 text-center">
           <div className="mb-3 text-3xl">🔍</div>
-          <p className="m-0 text-[15px] text-slate-500">
+          <p className="m-0 text-[15px] text-dim">
             {confirmedJobs.length === 0
               ? "No jobs matched your filter settings. Try widening your Gemini prompt or enabling more pipelines."
               : 'No jobs in this pipeline. Switch to "All" or enable this pipeline in Settings.'}
@@ -103,14 +103,14 @@ export default function DashboardClient() {
       )}
 
       {locationReviewJobs.length > 0 && (
-        <section className="mt-8 border-t border-[#1e1e30] pt-6">
+        <section className="mt-8 border-t border-line pt-6">
           <button
             onClick={() => setShowLocationReview((visible) => !visible)}
-            className="cursor-pointer bg-transparent p-0 text-left text-[14px] font-semibold text-amber-300"
+            className="cursor-pointer bg-transparent p-0 text-left text-[14px] font-semibold text-warning"
           >
             {showLocationReview ? "▾" : "▸"} Location needs review ({locationReviewJobs.length})
           </button>
-          <p className="mt-1 text-[12px] text-slate-500">
+          <p className="mt-1 text-[12px] text-dim">
             These passed your role criteria, but the source did not confirm an eligible country.
             They are not included in your match count or ranking.
           </p>

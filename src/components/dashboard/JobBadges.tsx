@@ -14,8 +14,7 @@ function AiReviewBadge({ job }: { job: ScoredJob }) {
     return (
       <span
         title="Gemini's quota was exhausted, so this job is shown by default rather than filtered out."
-        className="rounded-full px-2 py-0.5 text-[11px] text-[#f59e0b]"
-        style={{ background: "rgba(245,158,11,0.12)" }}
+        className="rounded-full bg-warning/10 px-2 py-0.5 text-[11px] text-warning"
       >
         ⚠ Gemini quota exhausted
       </span>
@@ -25,8 +24,7 @@ function AiReviewBadge({ job }: { job: ScoredJob }) {
   return (
     <span
       title="Gemini didn't return a decision for this job, so it's shown by default rather than filtered out."
-      className="rounded-full px-2 py-0.5 text-[11px] text-[#f59e0b]"
-      style={{ background: "rgba(245,158,11,0.12)" }}
+      className="rounded-full bg-warning/10 px-2 py-0.5 text-[11px] text-warning"
     >
       ⚠ Not AI-reviewed
     </span>
@@ -41,20 +39,20 @@ export default function JobBadges({ job, settings }: Props) {
       {job.source_country_code && (
         <span
           title="Employer's source country — the catalog country of the company this posting came from"
-          className="rounded-full bg-[#0f172a] px-2 py-0.5 text-[11px] text-[#818cf8]"
+          className="rounded-full bg-canvas px-2 py-0.5 text-[11px] text-accent-soft"
         >
           HQ {countryFlagFromCode(job.source_country_code) ?? job.source_country_code}
         </span>
       )}
 
       {job.visa_sponsorship && (
-        <span className="rounded-full bg-[#0f172a] px-2 py-0.5 text-[11px] text-[#818cf8]">
+        <span className="rounded-full bg-canvas px-2 py-0.5 text-[11px] text-accent-soft">
           Visa sponsorship
         </span>
       )}
 
       {seniorityBadge && (
-        <span className="rounded-full bg-[#0f172a] px-2 py-0.5 text-[11px] text-[#22d3ee]">
+        <span className="rounded-full bg-canvas px-2 py-0.5 text-[11px] text-info">
           {seniorityBadge}
         </span>
       )}
@@ -62,22 +60,19 @@ export default function JobBadges({ job, settings }: Props) {
       <AiReviewBadge job={job} />
 
       {job.matched_skills.slice(0, 5).map((s) => (
-        <span key={s} className="rounded-full bg-[#0f172a] px-2 py-0.5 text-[11px] text-[#64748b]">
+        <span key={s} className="rounded-full bg-canvas px-2 py-0.5 text-[11px] text-dim">
           {s}
         </span>
       ))}
       {job.matched_skills.length > 5 && (
-        <span className="px-2 py-0.5 text-[11px] text-[#475569]">
-          +{job.matched_skills.length - 5}
-        </span>
+        <span className="px-2 py-0.5 text-[11px] text-faint">+{job.matched_skills.length - 5}</span>
       )}
 
       {job.bonus_skills.slice(0, 4).map((s) => (
         <span
           key={s}
           title="Bonus skill — not part of your scoring, just nice to know it's there"
-          className="rounded-full px-2 py-0.5 text-[11px] text-[#f59e0b]"
-          style={{ background: "rgba(245,158,11,0.12)" }}
+          className="rounded-full bg-warning/10 px-2 py-0.5 text-[11px] text-warning"
         >
           +{s}
         </span>

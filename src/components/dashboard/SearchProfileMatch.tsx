@@ -6,20 +6,17 @@ export default function SearchProfileMatch({ job }: { job: ScoredJob }) {
   if (!match || (match.reasons.length === 0 && match.uncertainties.length === 0)) return null;
 
   return (
-    <div
-      aria-label="Search profile match"
-      className="mt-2 text-[11px] leading-relaxed text-slate-400"
-    >
+    <div aria-label="Search profile match" className="mt-2 text-[11px] leading-relaxed text-muted">
       {match.reasons.length > 0 && (
         <p>
-          <span className="font-semibold text-slate-300">
+          <span className="font-semibold text-ink">
             {locationUncertain ? "Role traits:" : "Matched your profile:"}
           </span>{" "}
           {match.reasons.join(" · ")}
         </p>
       )}
       {match.uncertainties.map((uncertainty) => (
-        <p key={uncertainty} className="text-amber-400">
+        <p key={uncertainty} className="text-warning">
           Review: {uncertainty}
         </p>
       ))}

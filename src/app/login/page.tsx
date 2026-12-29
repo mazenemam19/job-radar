@@ -43,8 +43,8 @@ function LoginContent() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#08080f] p-4 font-sans">
-      <div className="w-full max-w-[400px] rounded-2xl border border-[#1e1e30] bg-[#0d0d1a] px-9 py-10 text-center">
+    <div className="flex min-h-screen items-center justify-center bg-canvas p-4 font-sans">
+      <div className="w-full max-w-[400px] rounded-2xl border border-line bg-panel px-9 py-10 text-center">
         <Image
           src="/icon-192.png"
           alt=""
@@ -53,22 +53,22 @@ function LoginContent() {
           className="mb-3 inline-block h-10 w-10"
           priority
         />
-        <h1 className="m-0 mb-1.5 text-[22px] font-bold text-slate-200">Job Radar</h1>
-        <p className="m-0 mb-8 text-sm leading-relaxed text-slate-500">
+        <h1 className="m-0 mb-1.5 text-[22px] font-bold text-ink">Job Radar</h1>
+        <p className="m-0 mb-8 text-sm leading-relaxed text-dim">
           AI-powered job feed personalised to your skills and preferences
         </p>
 
         {errorMessage && (
           <div
             role="alert"
-            className="mb-5 rounded-lg border border-red-800 bg-[#2a0d0d] px-3.5 py-2.5 text-[13px] text-red-400"
+            className="mb-5 rounded-lg border border-danger/40 bg-danger/10 px-3.5 py-2.5 text-[13px] text-danger"
           >
             {errorMessage}
           </div>
         )}
         <button
           onClick={signInWithGoogle}
-          className="flex w-full items-center justify-center gap-3 rounded-[10px] border-none bg-white py-3.5 text-[15px] font-semibold text-[#1a1a2e] cursor-pointer"
+          className="flex w-full items-center justify-center gap-3 rounded-[10px] border-none bg-white py-3.5 text-[15px] font-semibold text-slate-900 cursor-pointer"
         >
           <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">
             <path
@@ -92,11 +92,11 @@ function LoginContent() {
         </button>
         <Link
           href="/"
-          className="mt-3 flex w-full items-center justify-center gap-2 rounded-[10px] border border-[#1e1e30] bg-[#1e1e30] py-3.5 text-[15px] font-semibold text-slate-200 transition-colors hover:bg-[#2a2a40] hover:text-white no-underline"
+          className="mt-3 flex w-full items-center justify-center gap-2 rounded-[10px] border border-line bg-panel-2 py-3.5 text-[15px] font-semibold text-ink transition-colors hover:bg-panel-2 hover:text-ink-strong no-underline"
         >
           Back
         </Link>
-        <p className="m-0 mt-6 text-[11px] leading-relaxed text-slate-600">
+        <p className="m-0 mt-6 text-[11px] leading-relaxed text-faint">
           By signing in you agree that this is a personal tool. No data is sold. Your Gemini API key
           is stored securely and used only for your own filtering.
         </p>
@@ -109,7 +109,7 @@ export default function LoginPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-screen items-center justify-center bg-[#08080f] font-sans text-slate-500">
+        <div className="flex min-h-screen items-center justify-center bg-canvas font-sans text-dim">
           Loading...
         </div>
       }

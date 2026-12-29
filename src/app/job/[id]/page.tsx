@@ -12,9 +12,9 @@ import SearchProfileMatch from "@/components/dashboard/SearchProfileMatch";
 import JobEligibilityEvidence from "@/components/dashboard/JobEligibilityEvidence";
 import type { ScoredJob } from "@/lib/types";
 
-const PAGE_SHELL_CLASS = "mx-auto min-h-screen max-w-[760px] bg-[#08080f] px-6 py-8 font-sans";
+const PAGE_SHELL_CLASS = "mx-auto min-h-screen max-w-[760px] bg-canvas px-6 py-8 font-sans";
 const BACK_BTN_CLASS =
-  "mb-5 rounded-md border border-[#1e1e30] bg-transparent px-3.5 py-1.5 text-[13px] text-slate-400 cursor-pointer";
+  "mb-5 rounded-md border border-line bg-transparent px-3.5 py-1.5 text-[13px] text-muted cursor-pointer";
 
 export default function JobDetailPage() {
   const params = useParams<{ id: string }>();
@@ -50,7 +50,7 @@ export default function JobDetailPage() {
   if (loading) {
     return (
       <div className={PAGE_SHELL_CLASS}>
-        <div className="p-10 text-slate-500">Loading…</div>
+        <div className="p-10 text-dim">Loading…</div>
       </div>
     );
   }
@@ -61,7 +61,7 @@ export default function JobDetailPage() {
         <button onClick={() => router.back()} className={BACK_BTN_CLASS}>
           ← Back
         </button>
-        <div className="py-10 text-slate-500">
+        <div className="py-10 text-dim">
           Job not found — it may have aged out of your dashboard, or your settings changed since you
           last saw it.
         </div>
@@ -72,7 +72,7 @@ export default function JobDetailPage() {
   const { recencyScore: liveRecencyScore, totalScore: displayTotalScore } =
     computeLiveDisplayScore(job);
 
-  const modeColor = MODE_COLORS[job.mode] ?? "#6366f1";
+  const modeColor = MODE_COLORS[job.mode] ?? "var(--accent)";
   const postedLabel = formatPostedLabel(job);
 
   const cleanDescription = job.description
@@ -108,13 +108,13 @@ export default function JobDetailPage() {
       </button>
 
       <div
-        className="mb-4 rounded-[10px] border border-[#1e1e30] bg-[#0d0d1a] px-7 py-6"
+        className="mb-4 rounded-[10px] border border-line bg-panel px-7 py-6"
         style={{ borderLeft: `3px solid ${modeColor}` }}
       >
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0 flex-1">
-            <h1 className="m-0 mb-1.5 text-[22px] font-bold text-slate-200">{job.title}</h1>
-            <div className="text-sm text-slate-400">
+            <h1 className="m-0 mb-1.5 text-[22px] font-bold text-ink">{job.title}</h1>
+            <div className="text-sm text-muted">
               {job.company} · {formatJobLocation(job)} · {postedLabel}
             </div>
           </div>
@@ -122,10 +122,10 @@ export default function JobDetailPage() {
           <div
             className="flex h-[60px] w-[60px] shrink-0 items-center justify-center rounded-full"
             style={{
-              background: `conic-gradient(${modeColor} ${displayTotalScore * 3.6}deg, #1e1e30 0deg)`,
+              background: `conic-gradient(${modeColor} ${displayTotalScore * 3.6}deg, var(--surface-2) 0deg)`,
             }}
           >
-            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#0d0d1a] text-[15px] font-bold text-slate-200">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-panel text-[15px] font-bold text-ink">
               {displayTotalScore}
             </div>
           </div>
@@ -141,7 +141,7 @@ export default function JobDetailPage() {
           href={job.url}
           target="_blank"
           rel="noopener noreferrer"
-          className="mt-4.5 inline-block rounded-lg bg-indigo-500 px-5 py-2.5 text-sm font-semibold text-white no-underline"
+          className="mt-4.5 inline-block rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-ink-strong no-underline"
         >
           Apply →
         </a>
@@ -149,7 +149,7 @@ export default function JobDetailPage() {
 
       {cleanDescription && (
         <div
-          className="rounded-[10px] border border-[#1e1e30] bg-[#0d0d1a] px-7 py-6 text-sm leading-relaxed text-slate-300"
+          className="rounded-[10px] border border-line bg-panel px-7 py-6 text-sm leading-relaxed text-ink"
           dangerouslySetInnerHTML={{ __html: cleanDescription }}
         />
       )}

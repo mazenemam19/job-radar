@@ -1,29 +1,37 @@
 "use client";
 
 export const INPUT_CLASS =
-  "w-full rounded-lg border border-[#1e1e30] bg-[#0a0a18] px-3 py-2 text-[13px] text-[#e2e8f0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366f1]";
+  "w-full rounded-lg border border-line bg-canvas px-3 py-2 text-[13px] text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 
 export const TH_CLASS =
-  "border-b border-[#1e1e30] px-3.5 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wide text-[#64748b]";
+  "border-b border-line px-3.5 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wide text-dim";
 
-export const TD_CLASS = "border-b border-[#0d0d1a] px-3.5 py-3 text-[13px] text-[#e2e8f0]";
+export const TD_CLASS = "border-b border-line px-3.5 py-3 text-[13px] text-ink";
 
-export const LABEL_CLASS = "mb-1.5 block text-[11px] font-medium text-[#64748b]";
+export const LABEL_CLASS = "mb-1.5 block text-[11px] font-medium text-dim";
+
+const ACTION_TONES = {
+  accent: "border-accent text-accent-soft",
+  danger: "border-danger text-danger",
+  warning: "border-warning text-warning",
+  success: "border-success text-success",
+} as const;
+
+export type ActionTone = keyof typeof ACTION_TONES;
 
 export function ActionBtn({
   onClick,
   label,
-  color = "#6366f1",
+  tone = "accent",
 }: {
   onClick: () => void;
   label: string;
-  color?: string;
+  tone?: ActionTone;
 }) {
   return (
     <button
       onClick={onClick}
-      className="mr-1.5 cursor-pointer rounded-md border bg-transparent px-3 py-1 text-xs"
-      style={{ borderColor: color, color }}
+      className={`mr-1.5 cursor-pointer rounded-md border bg-transparent px-3 py-1 text-xs ${ACTION_TONES[tone]}`}
     >
       {label}
     </button>
@@ -67,7 +75,7 @@ export function Section2({
    *  an associated <label> instead of a plain heading. */
   htmlFor?: string;
 }) {
-  const headingClass = "mb-2.5 block text-xs font-semibold uppercase tracking-wide text-[#94a3b8]";
+  const headingClass = "mb-2.5 block text-xs font-semibold uppercase tracking-wide text-muted";
   return (
     <div className="mb-6">
       {htmlFor ? (
