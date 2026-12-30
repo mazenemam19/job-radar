@@ -53,6 +53,7 @@ describe("fetchSmartRecruiters stale fallback", () => {
     const originalDescription = first.jobs[0].description;
     expect(originalDescription).toContain("Job Description\n");
 
+    vi.setSystemTime(Date.now() + 7 * 24 * 60 * 60 * 1000);
     phase = 2;
     const secondPending = fetchSmartRecruiters({ ...baseCompany }, "global");
     await vi.advanceTimersByTimeAsync(ADVANCE_MS);
