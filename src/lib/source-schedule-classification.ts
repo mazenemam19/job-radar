@@ -226,8 +226,11 @@ export function classifyShadowScheduleTask(
   const latestAttempt = latestShadowStartedAttempt(taskAttempts);
   const neverAttempted = !isShadowStateAttempted(state.lastStartedAt, taskAttempts);
   const yieldSummary = computeShadowRollingYield(taskAttempts, policy.rollingWindowSamples);
-  const trailingZero = trailingShadowZeroNewValidSamples(taskAttempts);
-  const lowRelevanceCount = Math.max(state.lowRelevanceCount, trailingZero);
+  const trailingZero = trailingShadowZeroNewValidSamples(taskAttempts, policy.rollingWindowSamples);
+  const lowRelevanceCount = Math.min(
+    policy.rollingWindowSamples,
+    Math.max(state.lowRelevanceCount, trailingZero),
+  );
   const cadence = resolveShadowCadenceClass(
     state,
     neverAttempted,

@@ -151,5 +151,6 @@ describe("shadow schedule low-relevance demotion", () => {
     );
     expect(recovered.demoted).toBe(false);
     expect(recovered.state.lowRelevanceCount).toBe(0);
+    expect(recovered.state.cadenceClass).toBe("focus");
   });
 });

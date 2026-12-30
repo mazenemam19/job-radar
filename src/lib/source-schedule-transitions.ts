@@ -74,8 +74,13 @@ function applyValidCompletedOutcome(
   const demoted = state.lowRelevanceCount >= policy.lowRelevanceSampleThreshold;
   if (demoted) {
     state.cadenceClass = "background";
-  } else if (state.cadenceClass === null) {
-    state.cadenceClass = attempt.newCount > 0 ? "focus" : "watch";
+  } else if (attempt.newCount > 0) {
+    state.cadenceClass =
+      state.cadenceClass === "focus" || state.cadenceClass === "watch"
+        ? state.cadenceClass
+        : "focus";
+  } else if (state.cadenceClass === null || state.cadenceClass === "background") {
+    state.cadenceClass = "watch";
   }
   const cadence = cadenceForState(state, policy);
   state.nextEligibleAt = computeStaggeredNextEligibleAt(

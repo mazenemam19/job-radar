@@ -95,11 +95,13 @@ export function computeShadowRollingYield(
 
 export function trailingShadowZeroNewValidSamples(
   taskAttempts: readonly SourceFetchAttemptRecord[],
+  windowSamples = SHADOW_SCHEDULE_ROLLING_WINDOW_SAMPLES,
 ): number {
+  const recent = taskAttempts.slice(-Math.max(1, windowSamples));
   let trailing = 0;
-  for (let index = taskAttempts.length - 1; index >= 0; index -= 1) {
-    const attempt = taskAttempts[index];
-    if (!isShadowValidCompletedAttempt(attempt)) continue;
+  for (let index = recent.length - 1; index >= 0; index -= 1) {
+    const attempt = recent[index];
+    if (!isShadowValidCompletedAttempt(attempt)) break;
     if (attempt.newCount > 0) break;
     trailing += 1;
   }

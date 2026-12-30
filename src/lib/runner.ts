@@ -30,6 +30,42 @@ const HARD_FETCH_CUTOFF_MS = 250_000;
  *  maxDuration (300s) — later users are skipped (the alert only ever carries
  *  confirmed candidate jobs, so there is no lightweight fallback to send). */
 const EMAIL_PHASE_DEADLINE_MS = 290_000;
+const SHADOW_RECORDING_DEADLINE_MS = 295_000;
+const SHADOW_RECORDING_TIMEOUT_MS = 4_000;
+
+async function recordShadowObservationBounded(input: {
+  db: ReturnType<typeof createAdminClient>;
+  runId: string;
+  observedAt: string;
+  companies: ATSCompanyRow[];
+  actualSelectedTaskKeys: string[];
+  startMs: number;
+}): Promise<void> {
+  if (Date.now() >= input.startMs + SHADOW_RECORDING_DEADLINE_MS) {
+    console.warn("[cron] shadow schedule observation skipped: time budget exceeded");
+    return;
+  }
+  let timeoutHandle: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await Promise.race([
+      recordSourceScheduleShadowObservation({
+        db: input.db,
+        runId: input.runId,
+        observedAt: input.observedAt,
+        companies: input.companies,
+        actualSelectedTaskKeys: input.actualSelectedTaskKeys,
+      }),
+      new Promise<void>((resolve) => {
+        timeoutHandle = setTimeout(() => {
+          console.warn("[cron] shadow schedule observation skipped: timeout");
+          resolve();
+        }, SHADOW_RECORDING_TIMEOUT_MS);
+      }),
+    ]);
+  } finally {
+    if (timeoutHandle) clearTimeout(timeoutHandle);
+  }
+}
 
 /** Pushes message onto errors if non-null. Keeps null-check branches out of runCronJob itself. */
 function pushError(errors: string[], message: string | null): void {
@@ -194,20 +230,21 @@ export async function runCronJob(
     console.log(`[cron] cron_logs_v2 insert done (+${Date.now() - startMs}ms)`);
   }
 
+  await recordShadowObservationBounded({
+    db,
+    runId,
+    observedAt: new Date(startMs).toISOString(),
+    companies: companies as ATSCompanyRow[],
+    actualSelectedTaskKeys: fetchResult.selectedTaskKeys,
+    startMs,
+  });
+
   console.log(`[cron] email phase starting (+${Date.now() - startMs}ms)`);
   const { emailResults, errors: emailErrors } = await sendScanNotifications(
     db,
     startMs + EMAIL_PHASE_DEADLINE_MS,
   );
   errors.push(...emailErrors);
-  await recordSourceScheduleShadowObservation({
-    db,
-    runId,
-    companies: companies as ATSCompanyRow[],
-    actualSelectedTaskKeys: fetchResult.selectedTaskKeys,
-    currentAttempts: fetchResult.attempts,
-    upsertReport,
-  });
   console.log(`[cron] run complete (+${Date.now() - startMs}ms)`);
 
   return {

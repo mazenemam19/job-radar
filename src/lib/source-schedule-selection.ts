@@ -193,12 +193,16 @@ export function selectShadowSchedule(input: ShadowScheduleSelectionInput): Shado
     policy,
   );
   const coreCandidates = candidates.filter(
-    ({ classification }) => classification.lane === "core" && classification.due,
+    ({ classification }) =>
+      classification.lane === "core" &&
+      classification.due &&
+      !classification.paused &&
+      !classification.review_hold,
   );
-  const coreDueKeys = new Set(coreCandidates.map(({ classification }) => classification.task_key));
   const backgroundCandidates = candidates.filter(
     ({ classification }) =>
-      !coreDueKeys.has(classification.task_key) &&
+      classification.lane === "background" &&
+      classification.due &&
       !classification.paused &&
       !classification.review_hold,
   );

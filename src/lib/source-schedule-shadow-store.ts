@@ -20,8 +20,8 @@ type ScheduleStateRow = Database["public"]["Tables"]["source_schedule_state"]["R
 type AttemptRow = Database["public"]["Tables"]["source_fetch_attempts"]["Row"];
 type ObservationRow = Database["public"]["Tables"]["source_schedule_shadow_observations"]["Row"];
 
-const SHADOW_SCHEDULE_ATTEMPT_LOOKBACK_LIMIT = 5000;
-const SHADOW_SCHEDULE_STATE_LIMIT = 5000;
+const SHADOW_SCHEDULE_STATE_PAGE_SIZE = 1000;
+const SHADOW_SCHEDULE_ATTEMPT_PAGE_SIZE = 1000;
 const SHADOW_SCHEDULE_OBSERVATION_PAGE_SIZE = 1000;
 const SHADOW_SCHEDULE_CATALOG_PAGE_SIZE = 1000;
 
@@ -186,25 +186,38 @@ function toShadowObservationRecord(row: ObservationRow): SourceScheduleShadowObs
 }
 
 export async function loadShadowScheduleStates(db: AdminDb): Promise<SourceScheduleStateInput[]> {
-  const { data, error } = await db
-    .from("source_schedule_state")
-    .select(SCHEDULE_STATE_COLUMNS)
-    .order("company_id", { ascending: true })
-    .order("mode", { ascending: true })
-    .limit(SHADOW_SCHEDULE_STATE_LIMIT);
-  if (error) throw new Error(`Failed to load source_schedule_state: ${error.message}`);
-  const rows = (data ?? []) as unknown as ScheduleStateRow[];
+  const rows: ScheduleStateRow[] = [];
+  for (let from = 0; ; from += SHADOW_SCHEDULE_STATE_PAGE_SIZE) {
+    const { data, error } = await db
+      .from("source_schedule_state")
+      .select(SCHEDULE_STATE_COLUMNS)
+      .order("company_id", { ascending: true })
+      .order("mode", { ascending: true })
+      .range(from, from + SHADOW_SCHEDULE_STATE_PAGE_SIZE - 1);
+    if (error) throw new Error(`Failed to load source_schedule_state: ${error.message}`);
+    const page = (data ?? []) as unknown as ScheduleStateRow[];
+    rows.push(...page);
+    if (page.length < SHADOW_SCHEDULE_STATE_PAGE_SIZE) break;
+  }
   return rows.map(toShadowScheduleStateInput);
 }
 
 export async function loadRecentShadowAttempts(db: AdminDb): Promise<SourceFetchAttemptRecord[]> {
-  const { data, error } = await db
-    .from("source_fetch_attempts")
-    .select("*")
-    .order("selected_at", { ascending: false })
-    .limit(SHADOW_SCHEDULE_ATTEMPT_LOOKBACK_LIMIT);
-  if (error) throw new Error(`Failed to load source_fetch_attempts: ${error.message}`);
-  const rows = (data ?? []) as unknown as AttemptRow[];
+  const rows: AttemptRow[] = [];
+  for (let from = 0; ; from += SHADOW_SCHEDULE_ATTEMPT_PAGE_SIZE) {
+    const { data, error } = await db
+      .from("source_fetch_attempts")
+      .select("*")
+      .order("selected_at", { ascending: false })
+      .order("run_id", { ascending: true })
+      .order("company_id", { ascending: true })
+      .order("mode", { ascending: true })
+      .range(from, from + SHADOW_SCHEDULE_ATTEMPT_PAGE_SIZE - 1);
+    if (error) throw new Error(`Failed to load source_fetch_attempts: ${error.message}`);
+    const page = (data ?? []) as unknown as AttemptRow[];
+    rows.push(...page);
+    if (page.length < SHADOW_SCHEDULE_ATTEMPT_PAGE_SIZE) break;
+  }
   return rows.map(toShadowAttemptRecord);
 }
 

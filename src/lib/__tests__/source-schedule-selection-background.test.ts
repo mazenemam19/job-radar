@@ -62,7 +62,7 @@ describe("shadow background exploration lane", () => {
     for (let run = 1; run <= 3; run += 1) {
       const selection = selectShadowSchedule({ companies, states, now: NOW });
       expect(selection.core_selected_count).toBe(32);
-      expect(selection.background_selected_count).toBe(8);
+      expect(selection.background_selected_count).toBe(Math.min(8, 20 - (run - 1) * 8));
       const backgroundKeys = selection.background_selected.map((task) => task.task_key);
       flattened.push(...backgroundKeys);
       states = markSelectedAsSucceeded(states, selection.selected_task_keys, `run-${run}`);
@@ -139,8 +139,8 @@ describe("shadow background exploration lane", () => {
       "b:global",
       "a:global",
       "c:global",
-      "d:global",
     ]);
+    expect(selection.background_selected.map((task) => task.task_key)).not.toContain("d:global");
   });
 
   it("does not advance fairness or learning when hypothetical tasks are skipped or unstarted", () => {

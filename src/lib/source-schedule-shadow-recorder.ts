@@ -1,11 +1,6 @@
 import type { createAdminClient } from "./supabase/admin";
 import type { Database, Json } from "./database.types";
-import type {
-  SourceFetchAttemptDraft,
-  SourceFetchAttemptRecord,
-} from "./cron/source-fetch-attempt-types";
-import type { RawJobUpsertReport } from "./cron/upsert-raw-jobs";
-import { finalizeSourceFetchAttempts } from "./cron/source-fetch-attempts-persistence";
+import type { SourceFetchAttemptRecord } from "./cron/source-fetch-attempt-types";
 import { isSourceScheduleShadowEnabled } from "./source-schedule-shadow-flag";
 import type {
   ShadowSchedulePolicyConfig,
@@ -50,8 +45,6 @@ export interface RecordShadowObservationInput {
   observedAt?: string;
   companies: readonly ATSCompanyRow[];
   actualSelectedTaskKeys: readonly string[];
-  currentAttempts?: readonly SourceFetchAttemptDraft[];
-  upsertReport?: RawJobUpsertReport;
   policy?: ShadowSchedulePolicyConfig;
   enabled?: boolean;
 }
@@ -80,15 +73,11 @@ function dedupeKeys(keys: readonly string[]): string[] {
   return deduped;
 }
 
-function mergeAttempts(
+function dedupeHistoryAttempts(
   history: readonly SourceFetchAttemptRecord[],
-  current: readonly SourceFetchAttemptRecord[],
 ): SourceFetchAttemptRecord[] {
   const byKey = new Map<string, SourceFetchAttemptRecord>();
   for (const attempt of history) {
-    byKey.set(`${attempt.runId}:${shadowTaskKey(attempt.companyId, attempt.mode)}`, attempt);
-  }
-  for (const attempt of current) {
     byKey.set(`${attempt.runId}:${shadowTaskKey(attempt.companyId, attempt.mode)}`, attempt);
   }
   return [...byKey.values()];
@@ -109,11 +98,6 @@ function buildActualComparison(
     hypothetical_only_task_keys: hypotheticalKeys.filter((key) => !actualSet.has(key)),
     actual_preserved: true,
   };
-}
-
-function currentRunAttemptRecords(input: RecordShadowObservationInput): SourceFetchAttemptRecord[] {
-  if (!input.currentAttempts || !input.upsertReport) return [];
-  return finalizeSourceFetchAttempts([...input.currentAttempts], input.upsertReport);
 }
 
 function buildObservationRow(
@@ -164,7 +148,9 @@ export async function recordSourceScheduleShadowObservation(
       loadShadowScheduleStates(input.db),
       loadRecentShadowAttempts(input.db),
     ]);
-    const attempts = mergeAttempts(historyAttempts, currentRunAttemptRecords(input));
+    const attempts = dedupeHistoryAttempts(
+      historyAttempts.filter((attempt) => attempt.runId !== input.runId),
+    );
     const selection = selectShadowSchedule({
       companies: input.companies,
       states,
