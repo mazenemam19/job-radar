@@ -1,6 +1,7 @@
 "use client";
 
 import type { FilterMode } from "@/lib/types";
+import { useI18n } from "@/components/i18n/LocaleProvider";
 
 const TABS: { mode: FilterMode; activeClass: string }[] = [
   { mode: "all", activeClass: "border-ink bg-panel-2 font-semibold text-ink" },
@@ -23,14 +24,15 @@ export default function FilterTabs({
   labels,
   onChange,
 }: FilterTabsProps) {
+  const { t } = useI18n();
   const LABELS: Record<FilterMode, (count: number) => string> = {
-    all: (count) => `All (${count})`,
+    all: (count) => t("dashboard.tab.all", { count }),
     local: (count) => `${labels.local} (${count})`,
     global: (count) => `${labels.global} (${count})`,
   };
 
   return (
-    <div className="mb-5 flex gap-2" role="tablist" aria-label="Filter jobs by pipeline">
+    <div className="mb-5 flex gap-2" role="tablist" aria-label={t("dashboard.filterAria")}>
       {TABS.map(({ mode, activeClass }) => {
         const active = filter === mode;
         const count = mode === "all" ? totalJobs : (counts[mode] ?? 0);

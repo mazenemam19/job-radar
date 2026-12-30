@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import type { Pipeline, SalaryCurrency } from "@/lib/types";
+import { useI18n } from "@/components/i18n/LocaleProvider";
 
 const CURRENCIES: SalaryCurrency[] = ["EGP", "USD", "EUR", "GBP"];
 const PIPELINES: Pipeline[] = ["local", "global"];
@@ -10,6 +11,7 @@ const FIELD_INPUT_CLASS =
   "w-full rounded-lg border border-line bg-canvas px-3 py-2.5 text-[13px] text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 
 export function SalarySubmissionForm({ onSubmitted }: { onSubmitted: () => void }) {
+  const { t } = useI18n();
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -39,10 +41,10 @@ export function SalarySubmissionForm({ onSubmitted }: { onSubmitted: () => void 
       if (data.ok) {
         onSubmitted();
       } else {
-        setError(data.error ?? "Salary report could not be submitted.");
+        setError(data.error ?? t("salary.form.errorFallback"));
       }
     } catch {
-      setError("Network error");
+      setError(t("common.networkError"));
     } finally {
       setSubmitting(false);
     }
@@ -50,25 +52,25 @@ export function SalarySubmissionForm({ onSubmitted }: { onSubmitted: () => void 
 
   return (
     <form onSubmit={handleSubmit} className="mb-7 rounded-xl border border-line bg-panel p-6">
-      <h3 className="mb-5 text-[15px] text-ink">Submit a salary report</h3>
+      <h3 className="mb-5 text-[15px] text-ink">{t("salary.form.title")}</h3>
 
       <div className="grid grid-cols-2 gap-3.5">
         <Field
-          label="Role title"
+          label={t("salary.form.roleTitle")}
           name="role_title"
           type="text"
           placeholder="Senior Frontend Engineer"
           required
         />
         <Field
-          label="Years of experience"
+          label={t("salary.form.yearsExperience")}
           name="years_experience"
           type="number"
           placeholder="5"
           required
         />
         <Field
-          label="Monthly salary (gross)"
+          label={t("salary.form.monthlySalary")}
           name="amount"
           type="number"
           placeholder="15000"
@@ -77,52 +79,51 @@ export function SalarySubmissionForm({ onSubmitted }: { onSubmitted: () => void 
           required
         />
         <SelectField
-          label="Currency"
+          label={t("salary.form.currency")}
           name="currency"
           options={CURRENCIES.map((currency) => ({ v: currency, l: currency }))}
         />
         <SelectField
-          label="Employment type"
+          label={t("salary.form.employmentType")}
           name="employment_type"
           options={[
-            { v: "full-time", l: "Full-time" },
-            { v: "part-time", l: "Part-time" },
-            { v: "contract", l: "Contract" },
-            { v: "freelance", l: "Freelance" },
+            { v: "full-time", l: t("salary.form.employment.fullTime") },
+            { v: "part-time", l: t("salary.form.employment.partTime") },
+            { v: "contract", l: t("salary.form.employment.contract") },
+            { v: "freelance", l: t("salary.form.employment.freelance") },
           ]}
         />
         <SelectField
-          label="Work arrangement"
+          label={t("salary.form.workArrangement")}
           name="work_arrangement"
           options={[
-            { v: "onsite", l: "On-site" },
-            { v: "remote", l: "Remote" },
-            { v: "hybrid", l: "Hybrid" },
+            { v: "onsite", l: t("salary.form.arrangement.onsite") },
+            { v: "remote", l: t("salary.form.arrangement.remote") },
+            { v: "hybrid", l: t("salary.form.arrangement.hybrid") },
           ]}
         />
         <SelectField
-          label="Pipeline"
+          label={t("salary.form.pipeline")}
           name="pipeline"
           options={PIPELINES.map((pipeline) => ({
             v: pipeline,
-            l: pipeline.charAt(0).toUpperCase() + pipeline.slice(1),
+            l: t(
+              pipeline === "local" ? "salary.form.pipeline.local" : "salary.form.pipeline.global",
+            ),
           }))}
         />
       </div>
 
       {error && <div className="mt-2.5 text-[13px] text-danger">{error}</div>}
 
-      <p className="mb-0 mt-3 text-xs text-dim">
-        Your original amount and the server-recorded USD conversion are kept together. Your report
-        date is set by the server.
-      </p>
+      <p className="mb-0 mt-3 text-xs text-dim">{t("salary.form.note")}</p>
 
       <button
         type="submit"
         disabled={submitting}
         className="mt-5 cursor-pointer rounded-lg border-0 bg-accent px-6 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
       >
-        {submitting ? "Submitting..." : "Submit anonymously"}
+        {submitting ? t("salary.form.submitting") : t("salary.form.submit")}
       </button>
     </form>
   );

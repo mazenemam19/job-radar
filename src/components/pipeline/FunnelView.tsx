@@ -1,6 +1,8 @@
 "use client";
 
 import type { PipelineLog } from "@/lib/types";
+import type { MessageKey } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/LocaleProvider";
 
 interface Props {
   log: PipelineLog | null;
@@ -11,69 +13,64 @@ type PipelineCounts = Omit<PipelineLog, "cached_at">;
 
 interface Stage {
   key: keyof PipelineCounts;
-  label: string;
-  filterLabel: string;
+  labelKey: MessageKey;
+  filterKey: MessageKey;
   color: string;
 }
 
 const STAGES: Stage[] = [
   {
     key: "total_fetched",
-    label: "Fetched",
-    filterLabel: "Raw jobs from your enabled source pipelines before profile filtering",
+    labelKey: "pipeline.stage.fetched.label",
+    filterKey: "pipeline.stage.fetched.filter",
     color: "var(--funnel-1)",
   },
   {
     key: "after_date_filter",
-    label: "Date filter",
-    filterLabel: "Removed jobs older than your configured age limit",
+    labelKey: "pipeline.stage.dateFilter.label",
+    filterKey: "pipeline.stage.dateFilter.filter",
     color: "var(--funnel-2)",
   },
   {
     key: "after_workplace_filter",
-    label: "Workplace",
-    filterLabel:
-      "Removed because the stated on-site, hybrid, or remote arrangement does not match your settings. Unknown arrangements stay visible for review.",
+    labelKey: "pipeline.stage.workplace.label",
+    filterKey: "pipeline.stage.workplace.filter",
     color: "var(--funnel-3)",
   },
   {
     key: "after_employment_filter",
-    label: "Job type",
-    filterLabel:
-      "Removed because the stated full-time, part-time, Werkstudent, contract, or other job type does not match your settings. Missing types stay visible for review.",
+    labelKey: "pipeline.stage.jobType.label",
+    filterKey: "pipeline.stage.jobType.filter",
     color: "var(--funnel-4)",
   },
   {
     key: "after_source_country_filter",
-    label: "Source country",
-    filterLabel:
-      "Removed because the employer's source country is on your exclusion list. This is the employer's country, not the job location; sources without a known country stay visible for review.",
+    labelKey: "pipeline.stage.sourceCountry.label",
+    filterKey: "pipeline.stage.sourceCountry.filter",
     color: "var(--funnel-5)",
   },
   {
     key: "after_location_filter",
-    label: "Location",
-    filterLabel:
-      "Removed because the stated country or city does not match your profile. Unknown locations stay visible for review.",
+    labelKey: "pipeline.stage.location.label",
+    filterKey: "pipeline.stage.location.filter",
     color: "var(--funnel-6)",
   },
   {
     key: "after_settings_filter",
-    label: "Skills & criteria",
-    filterLabel:
-      "Removed by the exact skills, required and excluded keywords, seniority, and global-mode checks.",
+    labelKey: "pipeline.stage.skills.label",
+    filterKey: "pipeline.stage.skills.filter",
     color: "var(--funnel-7)",
   },
   {
     key: "after_gemini_filter",
-    label: "Your Gemini filter",
-    filterLabel: "Jobs passing your personal AI filter prompt",
+    labelKey: "pipeline.stage.gemini.label",
+    filterKey: "pipeline.stage.gemini.filter",
     color: "var(--funnel-8)",
   },
   {
     key: "after_scoring",
-    label: "Scoring",
-    filterLabel: "Final matches after scoring (jobs scoring 0 are dropped)",
+    labelKey: "pipeline.stage.scoring.label",
+    filterKey: "pipeline.stage.scoring.filter",
     color: "var(--funnel-9)",
   },
 ];
@@ -106,16 +103,18 @@ function getCounts(log: PipelineLog): PipelineCounts {
 }
 
 export default function FunnelView({ log, loading }: Props) {
+  const { t, locale } = useI18n();
+
   if (loading) {
-    return <div className="p-12 text-center text-dim">Loading pipeline data...</div>;
+    return <div className="p-12 text-center text-dim">{t("pipeline.loading")}</div>;
   }
 
   if (!log) {
     return (
       <div className="rounded-xl border border-dashed border-line bg-panel p-12 text-center">
         <div className="mb-3 text-3xl">🔭</div>
-        <p className="m-0 text-[15px] text-dim">No pipeline data yet</p>
-        <p className="mt-2 text-[13px] text-faint">Open your dashboard to trigger a cache build</p>
+        <p className="m-0 text-[15px] text-dim">{t("pipeline.empty.title")}</p>
+        <p className="mt-2 text-[13px] text-faint">{t("pipeline.empty.description")}</p>
       </div>
     );
   }
@@ -125,9 +124,9 @@ export default function FunnelView({ log, loading }: Props) {
 
   return (
     <div className="p-8">
-      <h1 className="m-0 mb-2 text-[22px] font-bold text-ink">Pipeline View</h1>
+      <h1 className="m-0 mb-2 text-[22px] font-bold text-ink">{t("pipeline.title")}</h1>
       <p className="m-0 mb-8 text-sm text-dim">
-        Last built: {new Date(log.cached_at).toLocaleString()}
+        {t("pipeline.lastBuilt", { date: new Date(log.cached_at).toLocaleString(locale) })}
       </p>
 
       <div className="flex items-center gap-0 overflow-x-auto pb-4">
@@ -151,7 +150,7 @@ export default function FunnelView({ log, loading }: Props) {
               )}
 
               <div
-                title={stage.filterLabel}
+                title={t(stage.filterKey)}
                 className="flex min-w-[100px] flex-col items-center rounded-xl border bg-panel px-3 py-5 cursor-help"
                 style={{ borderColor: `color-mix(in srgb, ${stage.color} 25%, transparent)` }}
               >
@@ -165,16 +164,18 @@ export default function FunnelView({ log, loading }: Props) {
                   }}
                 >
                   <span className="text-lg font-bold" style={{ color: stage.color }}>
-                    {count.toLocaleString()}
+                    {count.toLocaleString(locale)}
                   </span>
                 </div>
 
                 <div className="mt-2.5 text-center text-xs font-medium text-muted">
-                  {stage.label}
+                  {t(stage.labelKey)}
                 </div>
 
                 <div className="mt-0.5 text-[10px] text-faint">
-                  {Math.round((count / total) * 100)}% of total
+                  {t("pipeline.stage.percentOfTotal", {
+                    percent: Math.round((count / total) * 100),
+                  })}
                 </div>
               </div>
             </div>
@@ -184,7 +185,7 @@ export default function FunnelView({ log, loading }: Props) {
 
       <div className="mt-8 overflow-hidden rounded-xl border border-line bg-panel">
         <div className="border-b border-line px-5 py-3.5 text-[13px] font-semibold text-dim">
-          What was filtered at each stage
+          {t("pipeline.filteredHeading")}
         </div>
         {STAGES.slice(1).map((stage, i) => {
           const before = counts[STAGES[i].key];
@@ -196,20 +197,16 @@ export default function FunnelView({ log, loading }: Props) {
               key={stage.key}
               className="flex items-center border-b border-line px-5 py-3 text-[13px]"
             >
-              <span className="flex-1 text-muted">{stage.label}</span>
+              <span className="flex-1 text-muted">{t(stage.labelKey)}</span>
               <span className={`font-semibold ${diff > 0 ? "text-danger" : "text-dim"}`}>
-                {diff > 0 ? `−${diff}` : "none"} removed
+                {diff > 0 ? t("pipeline.removedCount", { count: diff }) : t("pipeline.removedNone")}
               </span>
             </div>
           );
         })}
       </div>
 
-      <p className="mt-4 text-xs text-faint">
-        Unknown workplace arrangement, employment type, or location is retained for review rather
-        than counted as a hard mismatch. Hover any circle for a description, then adjust the setting
-        named by the stage if you want to widen your feed.
-      </p>
+      <p className="mt-4 text-xs text-faint">{t("pipeline.footnote")}</p>
     </div>
   );
 }

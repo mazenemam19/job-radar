@@ -92,28 +92,36 @@ describe("filterJobsByMode", () => {
 });
 
 describe("tabLabels", () => {
+  const translate = (key: string) =>
+    ({
+      "dashboard.tab.regional": "Regional",
+      "dashboard.tab.worldwide": "Worldwide",
+      "dashboard.tab.elsewhere": "Elsewhere",
+      "dashboard.tab.local": "Local",
+    })[key] ?? key;
+
   it("uses the mode-badge wording without target countries", () => {
-    expect(tabLabels([])).toEqual({ local: "🏠 Regional", global: "🌐 Worldwide" });
+    expect(tabLabels([], translate)).toEqual({ local: "Regional", global: "Worldwide" });
   });
 
   it("names a single target country with its flag", () => {
-    expect(tabLabels([location("DE", "Germany")])).toEqual({
+    expect(tabLabels([location("DE", "Germany")], translate)).toEqual({
       local: "🇩🇪 Germany",
-      global: "🌐 Elsewhere",
+      global: "Elsewhere",
     });
   });
 
   it("falls back to a neutral local label for unknown codes", () => {
-    expect(tabLabels([location("ZZ", "Nowhere")])).toEqual({
+    expect(tabLabels([location("ZZ", "Nowhere")], translate)).toEqual({
       local: "Nowhere",
-      global: "🌐 Elsewhere",
+      global: "Elsewhere",
     });
   });
 
   it("uses a generic local label for multiple target countries", () => {
-    expect(tabLabels([location("DE", "Germany"), location("FR", "France")])).toEqual({
-      local: "🌍 Local",
-      global: "🌐 Elsewhere",
+    expect(tabLabels([location("DE", "Germany"), location("FR", "France")], translate)).toEqual({
+      local: "Local",
+      global: "Elsewhere",
     });
   });
 });
