@@ -13,6 +13,7 @@ vi.mock("@/lib/sources/ats-utils", () => ({
   fetchRemoteOk: vi.fn(),
   fetchHimalayas: vi.fn(),
   fetchArbeitnow: vi.fn(),
+  fetchWeWorkRemotely: vi.fn(),
 }));
 
 import * as atsUtils from "@/lib/sources/ats-utils";
@@ -261,6 +262,7 @@ describe("fetchCompany", () => {
     ["remoteok", atsUtils.fetchRemoteOk],
     ["himalayas", atsUtils.fetchHimalayas],
     ["arbeitnow", atsUtils.fetchArbeitnow],
+    ["weworkremotely", atsUtils.fetchWeWorkRemotely],
   ] as const)("dispatches %s rows to the matching fetcher", async (ats, fetcherMock) => {
     (fetcherMock as ReturnType<typeof vi.fn>).mockResolvedValue({ jobs: [] });
 
