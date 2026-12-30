@@ -22,11 +22,12 @@ export async function loadKnownWorkableJobsFromDB(): Promise<void> {
 }
 
 /**
- * Returns the stored description for a Workable job id already on file, or
- * undefined if this id hasn't been fetched before this run — the caller
- * needs the actual text, not just a boolean, since it's what gets written
- * back to raw_jobs.description on this run's upsert.
+ * Returns the stored description for a Workable posting's canonical
+ * raw_jobs.id already on file, or undefined if this id hasn't been fetched
+ * before this run — the caller needs the actual text, not just a boolean,
+ * since it's what gets written back to raw_jobs.description on this run's
+ * upsert.
  */
-export function getKnownWorkableDescription(id: string): string | undefined {
-  return knownWorkableJobs.get(id);
+export function getKnownWorkableDescription(canonicalId: string): string | undefined {
+  return knownWorkableJobs.get(canonicalId);
 }

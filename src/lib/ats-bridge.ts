@@ -13,7 +13,7 @@ import {
   fetchArbeitnow,
   fetchWeWorkRemotely,
 } from "@/lib/sources/ats-utils";
-import { createHash } from "node:crypto";
+import { canonicalPostingId } from "./canonical-posting-id";
 
 import type { ATSCompanyRow, RawJob, JobMode } from "./types";
 import { sourceCountryCodeFromFlag } from "./constants";
@@ -38,21 +38,6 @@ const FETCHERS: Record<ATSConfig["ats"], Fetcher> = {
   arbeitnow: fetchArbeitnow,
   weworkremotely: fetchWeWorkRemotely,
 };
-
-function canonicalPostingId(ats: string, sourceId: string, url: string): string {
-  let identity = sourceId.trim().replace(/^(?:local|global|visa)_/, "") || url.trim();
-  try {
-    const parsed = new URL(identity);
-    parsed.hash = "";
-    parsed.hostname = parsed.hostname.toLowerCase();
-    parsed.pathname = parsed.pathname.replace(/\/+$/, "") || "/";
-    identity = parsed.toString();
-  } catch {
-    identity = identity.toLowerCase();
-  }
-  const digest = createHash("sha256").update(`${ats}:${identity}`).digest("hex").slice(0, 40);
-  return `${ats}_${digest}`;
-}
 
 /** Convert a DB row + pipeline mode to the ATSConfig shape. */
 function toATSConfig(row: ATSCompanyRow): ATSConfig {
