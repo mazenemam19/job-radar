@@ -94,7 +94,12 @@ at insert time), and relocation bonus — weights configurable per user.
 **Location honesty:** when your search profile pins locations, postings whose
 country cannot be resolved stay visible in a collapsed "Location needs review"
 section and are excluded from confirmed match counts until normalization gives
-them a country.
+them a country. Reviewed city aliases canonicalize at ingestion and when saving
+search profiles (e.g. `Nuremberg`/`Nürnberg` → `Nürnberg`), and Greenhouse
+six-field structured locations are parsed safely so postal/region noise does not
+become a city; `pnpm run backfill-city-normalization` repairs existing stored
+city/country identity rows idempotently (dry run by default; pass `--apply` to
+write).
 
 Per-user results are cached (`user_jobs_cache`) and only recomputed when the
 shared raw job pool is newer than the cache — most dashboard loads are
@@ -148,7 +153,11 @@ Per-user opt-out (`/settings` → Email Alerts, default on):
   `raw_jobs`, `user_jobs_cache`, `user_settings`, `default_settings`,
   `app_config`, `cron_logs_v2`, `ats_submissions`, `salary_reports`,
   `tracker_entries`, `user_job_gemini_reviews`, `user_emailed_job_candidates`,
-  `cron_run_lock`, `source_fetch_attempts`. Schema changes apply via
+  `cron_run_lock`, `source_fetch_attempts`, `source_schedule_state` (reserved
+  future scheduler state; current selection never reads it),
+  `source_schedule_shadow_observations` (observational per-run shadow-scheduler
+  snapshots; production selection never reads it, recording disabled by
+  `SOURCE_SCHEDULE_SHADOW_ENABLED=0`/`false`/`off`/`no`). Schema changes apply via
   `supabase db push` against the
   synced migration registry (destructive one-off runs aside — see
   `supabase/manual-migrations/`).
@@ -180,9 +189,19 @@ Non-exhaustive — see ARCHITECTURE §13 for the full variable contract.
 - `pnpm gen:types` / `pnpm check:db-types` — regenerate or verify the committed
   Supabase types (the latter gates `git push`).
 - `pnpm run backfill-country-codes` — idempotent location-normalization backfill.
+- `pnpm run backfill-city-normalization` — idempotent canonical-city/structured
+  Greenhouse location repair (dry run by default, with country/city transition
+  reports; pass `--apply` to update stored city/country identity fields).
 - `pnpm run backfill-employment-evidence` — idempotent employment-evidence
   reconciliation for stored `working_student` tags (dry run by default; pass
   `--apply` to update `employment_types`).
+- `src/scripts/source-baseline-report.ts --window-start <UTC ISO> --window-end <UTC ISO> [--output <path>] [--dry-run]`
+  — read-only C3 frozen baseline report CLI (run with the repo's `ts-node`
+  scripts config; no package script).
+- `src/scripts/source-schedule-shadow-report.ts --window-start <UTC ISO> --window-end <UTC ISO> [--output <path>] [--dry-run]`
+  — read-only #187 shadow-scheduler evidence report CLI (actual-vs-hypothetical
+  comparison, rotation coverage, ≥7-day/≥1-rotation gate; always on hold,
+  production activation belongs to #189).
 
 ### Admin
 
@@ -194,9 +213,13 @@ Admin-only read-only diagnostic routes: `GET /api/admin/student-attribution`
 returns the student-matching gate attribution report over a frozen Germany-pilot
 profile (`germany_pilot_defaults`), including working-student evidence categories;
 `GET /api/admin/source-yield` returns the frozen rolling 7/28-day source fetch
-yield report from `source_fetch_attempts` (paginating all attempts in the window).
-Both make no connector, Gemini, cron, email, scheduler, ranking, or database
-write changes.
+yield report from `source_fetch_attempts` (paginating all attempts in the window);
+`GET /api/admin/arbeitnow-evaluation` returns the frozen Arbeitnow evaluation
+report (explicit UTC `windowStart`/`windowEnd` or trailing 28 days; the read-only
+CLI `scripts/arbeitnow-evaluation-report.ts` shares the same report builder and
+also accepts `--labels`). All make no connector, Gemini, cron, email,
+scheduler, ranking, or database write changes. The Arbeitnow 2–4-week evaluation
+cohort has not elapsed, so the pilot's continue/stop gate remains open (#186).
 
 ---
 

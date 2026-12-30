@@ -6,6 +6,209 @@ All notable changes to this project are documented in this file.
 
 ### Added
 
+- Shadow scheduler policy calculators and observational evidence tooling
+  (#187): migration `20261230160000_source_schedule_shadow_observations.sql`
+  adds additive standalone `public.source_schedule_shadow_observations` keyed
+  `run_id` (text PK) with `observed_at`, `policy_version`,
+  `actual_selected_task_keys`, `hypothetical_selected_task_keys`,
+  `hypothetical_core_task_keys`, `hypothetical_background_task_keys`,
+  `core_deferred_count` and `max_due_lateness_ms` (nonnegative checks),
+  `capacity_infeasible`, `due_core_count`, `due_background_count`,
+  `selection_snapshot` (jsonb), and `created_at`, with indexes on
+  `observed_at` and `(policy_version, observed_at)`; RLS is enabled with no
+  policies, privileges are revoked from `public`/`anon`/`authenticated`, and
+  `service_role` holds `select`/`insert`/`update`/`delete`; the header documents
+  rollback via `drop table if exists public.source_schedule_shadow_observations`
+  and independent disable via `SOURCE_SCHEDULE_SHADOW_ENABLED`. The migration is
+  applied to production with live insert/select/delete and anon-denial smoke,
+  and `database.types.ts` includes the table. Pure
+  `src/lib/source-schedule-*.ts` modules implement the shadow-only
+  `shadow-hybrid-v1` policy fixture: deterministic SHA-256 stagger (max 15
+  minutes), rolling persisted-new yield per valid attempt and request over the
+  last 20 valid samples (never response totals/counts or employer HQ), due/lane/
+  cadence/health/paused/review classification, canonical active-catalog tasks
+  preserving local/global pipeline modes, core and background comparators, and
+  `selectShadowSchedule()` with 40 total slots (32 core + 8 reserved background),
+  12h focus / 24h watch cadence targets, unused core slots spilling to background
+  without exceeding 40, core demand never consuming the reserved exploration
+  lane, background candidates limited to due, unpaused, non-review-held
+  background-lane tasks (never-attempted FIFO by `created_at` then stable key,
+  then eligibility/fairness/key), and capacity checks at 64 core slots/day
+  (two runs/day) where explicit pins over 32/run or due core demand over 64/day
+  surface `capacity_infeasible`, `core_deferred_count`, and
+  `max_due_lateness_ms`. Transitions keep valid-empty/transient/hard/config/
+  persistence-failure paths separate (empty is a completed valid sample;
+  transient backoff 30m exponential capped 6h; hard failures enter
+  `needs_review` at 2; low-relevance demotion only after 3 valid samples, with
+  recovery to focus on `newCount > 0` while preserving explicit focus/watch;
+  skipped/unstarted attempts do not advance fairness/cycle state). Every real
+  cron run keeps the existing cursor-selected 40, HTTP work, upserts, cache,
+  email, and `last_cron_at` unchanged; `fetchAllCompanyJobs` exposes
+  `selectedTaskKeys`, and after `cron_logs_v2` insertion (before the email
+  phase) `runner.ts` calls a bounded observational recorder at the run-start
+  timestamp with a 295s deadline guard and 4s timeout. The recorder evaluates
+  the hypothetical snapshot from pre-run state excluding the current `runId`
+  attempts, independently of telemetry collection, loads states/attempts/catalog
+  through paginated `.range` loops, inserts one observation row with the
+  actual-vs-hypothetical comparison snapshot, never writes
+  `source_schedule_state`, and isolates load/insert errors/throws/timeouts from
+  the run. `SOURCE_SCHEDULE_SHADOW_ENABLED` (default on; `0`/`false`/`off`/`no`
+  disables all shadow DB access). The read-only CLI
+  `src/scripts/source-schedule-shadow-report.ts` (`--window-start`/`--window-end`
+  required with explicit UTC zone, `--output`, `--dry-run`) freezes the UTC
+  window (`generated_at` defaults to window end) and reports actual-vs-
+  hypothetical comparisons/aggregates, demand, rotation coverage over actual
+  selected task keys, and an evidence gate requiring ≥7 days, ≥1 complete
+  active-catalog rotation, and ≥1 observation/comparison; the report always
+  states `production_activation_authorized: false`,
+  `production_scheduling_enabled: false`, and `evaluation_status: "on_hold"`.
+  The selector-never-reads guard allowlist now permits
+  `source_schedule_state` references only in baseline report modules/script,
+  `source-schedule-shadow-store.ts`, the shadow report script, and generated
+  types; selector entrypoints never import `source-schedule-*`
+  except `runner.ts`'s observational recorder, and production scheduling never
+  reads `source_schedule_state` or shadow observations. Production activation
+  belongs to #189 and requires separate Kimi/owner approval; #187 remains open
+  On Hold pending the C3 baseline plus one complete catalog rotation and seven
+  days of shadow observations (production probe still 0
+  `source_fetch_attempts` / 0 observed `raw_jobs` / 23,326 `legacy_baseline`).
+  See
+  `docs/solutions/features/2026-12-30-shadow-scheduler-policy-and-evidence-gate.md`.
+- Arbeitnow frozen evaluation report tooling (#186): new pure
+  `src/lib/arbeitnow-evaluation-*.ts` modules build a deterministic timestamped
+  evaluation report with no migrations or connector changes; read-only admin
+  route `GET /api/admin/arbeitnow-evaluation` (`requireAdmin`, explicit
+  UTC-zoned `windowStart`/`windowEnd` or trailing 28 days, selects only,
+  key-sorted JSON via `serializeArbeitnowEvaluationReport`) and CLI
+  `scripts/arbeitnow-evaluation-report.ts` (strict whitelisted
+  `--window-start`/`--window-end`/`--labels` args with duplicate/unknown/
+  unzoned rejection, fallback Gemini prompt/scoring-weight parity, optional JSON
+  audit labels, stdout JSON) share the loader/builder. The report freezes the
+  inclusive UTC window on `raw_jobs.fetched_at` for `ats_type='arbeitnow'`,
+  `snapshotAt`/`effectiveFreshAsOf = windowEnd`, full query metadata (columns,
+  filters including enabled pipeline `modes`, order, 5,000-row job/comparison
+  limits, truncation flags, comparison query including `ats_type is null`,
+  cached review metadata), assumptions, and
+  `readOnly { databaseWrites: 0, connectorFetches: 0, liveGeminiCalls: 0 }`.
+  Content covers unique/fetched slugs from the URL last segment, observation
+  batches/enumeration gaps/oldest enumerated age, effective freshness with
+  `date_unknown`/`posted_at_missing` (`fetched_at_fallback`) provenance,
+  employment evidence distinctions (title-explicit, provider/stored-tag
+  presumed, body-only uncertain, uncertain assistant, broad
+  internship/part-time without confident student evidence, none; shared
+  classifier), resolved-DE/unresolved-country/other regions and
+  Erlangen–Nürnberg canonical cities (`Erlangen`/`Nürnberg`/`Fürth`/
+  `Buckenhof`), per-profile gate accounting through
+  `fetched_window → effective_fresh → filters → quick_text → settings →
+  global_mode → pre_gemini → gemini_cached → scored → displayed` using
+  SQL-exact workplace/employment/source-country/location semantics
+  (case-insensitive trimmed city equality, UK→GB, unknown workplace/empty
+  employment/null source country/unresolved country visible, canonical aliases
+  applied at ingestion/profile save rather than report alias matching) plus
+  enabled pipeline mode filtering, cached Gemini decisions only
+  (`user_job_gemini_reviews` aggregated across users by `prompt_hash` with
+  conflicts omitted/counted, encoded-length chunking, pagination, 5,000-row
+  cap/truncation metadata; missing cached decisions leave
+  Gemini/scored/displayed null with an explicit reason and never call live
+  Gemini), scoring at `windowEnd` with a confirmed-location display filter,
+  distinct employer/title/pair/exact-key counts, exact duplicate candidates
+  only on normalized company + normalized title + canonical city identity
+  preserving alternate links/primary employer-ATS provenance with no fuzzy
+  merge/delete and the older 39 overlap marked lower-bound snapshot not merge
+  target, audit sample up to 50 with optional manual labels/precision/
+  uncertain fraction, valid-denominator-only fractions, and a decision summary
+  requiring an owner continue/stop choice. Pre-cohort production probe (window
+  `2026-12-01` → `2026-12-29`): 900 Arbeitnow rows from a single legacy batch,
+  DE 228 / unresolved 248 / other 424, Erlangen–Nürnberg resolved-DE 4, evidence
+  29 title-explicit / 3 body-only uncertain / 76 broad internship-part-time /
+  0 provider presumed / 792 none, `germany_pilot_defaults` pre-Gemini 4
+  (DE 1, unresolved 3), confirmed-DE student-compatible pre-Gemini 0,
+  non-student DE 1, cached Gemini 0, duplicates 6 internal groups / 15
+  cross-source groups at the 5,000-row comparison bound. The 2–4 week cohort
+  gate is unmet and #186 remains open On Hold for owner decision;
+  connector/pagination/cadence/terms/notification behavior unchanged. See
+  `docs/solutions/features/2026-12-30-arbeitnow-evaluation-tooling.md`.
+- C3 source schedule state schema and frozen baseline reports (#184): additive
+  standalone `public.source_schedule_state` keyed `(company_id, mode)`
+  (migration `20261230150000_source_schedule_state.sql`) records next eligible/
+  due class (`due`/`not_due`/`deferred`/`paused`/`manual_override`/`unknown`),
+  manual overrides (`force_due`/`defer`/`pause`/`clear` with until/reason/
+  set_at), last selected/started/completed/success timestamps, independent
+  nonnegative transient/hard/low-relevance counters, review state
+  (`unreviewed`/`watch`/`needs_review`/`reviewed`), fairness cycle key,
+  schedule score and jsonb explanation, future policy fields
+  (`policy_version`, `cadence_class`, `priority_class`, `paused_until`), with
+  indexes on `(due_class, next_eligible_at)` and `review_state`; RLS is enabled
+  with no policies, revoked from `public`/`anon`/`authenticated`, and
+  `select`/`insert`/`update` granted to `service_role`. Hardening
+  `20261230155000_source_schedule_state_hardening.sql` adds an `updated_at`
+  touch trigger and explicit `service_role` delete grant. C3 never reads or
+  writes the table for selection/ingestion:
+  `schedule-state-selector-never-reads.test.ts` statically scans every
+  non-test `src` file allowing `source_schedule_state` references only in
+  baseline report modules, guards selector files against baseline-report
+  imports, verifies `loadDispatchCursorFromDB` touches only `app_config`, and
+  proves `buildScheduledTasks`/`sortAndRotateTasks`/`recordDispatchCursor`/
+  `fetchAllCompanyJobs` keep catalog order, cursor rotation, bounded batch
+  selection, and zero DB access to the table. Frozen baseline report modules
+  `source-baseline-*.ts` and read-only CLI
+  `src/scripts/source-baseline-report.ts` (`--window-start`/`--window-end`
+  required with explicit UTC zone, `--dry-run` query plan, `--output` exact
+  JSON) freeze the UTC window, exact queries/SQL literals, `generatedAt`
+  (default `window.end`), input SHA-256 digest with immutable/mutable field
+  metadata and reproducibility note, legacy-baseline exclusion
+  (`first_seen_basis='observed'` plus non-null `first_seen_at`; legacy rows
+  never counted new even when marked or referenced), request counts/
+  reconciliation, confirmed new DE/student/DE-student facets, first-seen
+  latency distributions with bucket/exclusion counts, last-attempt age/
+  empty/error cohorts and streaks, per-source cursor-rotation coverage
+  reconstructed from the current active catalog including first-run cyclic
+  start inference and canonical end→start wrap detection (mid-rotation start
+  and skipped mid-batch tasks handled without false rotations), new-source
+  cohort/background discoveries, catalog gap/orphan insights, historical
+  33-run snapshot context (47,375 repeated response rows, never causal
+  baseline), and `evidenceGate` requiring ≥14 days and ≥4 complete rotations.
+  Production probe at merge: `source_fetch_attempts` 0 rows/runs, `raw_jobs`
+  0 observed / 23,326 `legacy_baseline`, so the evidence gate is unmet and #184
+  remains open On Hold; C3 selection/upsert/cache/email behavior unchanged, no
+  package script added, and migration headers document rollback (`drop table`;
+  drop trigger/function/revoke delete). See
+  `docs/solutions/features/2026-12-30-schedule-state-baseline-reports.md`.
+- Canonical city identity, structured Greenhouse location parsing, and location
+  repair backfill (#181): `country-data.ts` adds reviewed
+  `CANONICAL_CITY_ALIASES` and `ALIAS_CITY_COUNTRIES` and unifies canonical
+  display identities (`Nuremberg`/`Nürnberg` → `Nürnberg`,
+  `München`/`Munich` → `Munich`, `Köln`/`Cologne` → `Cologne`,
+  `Bangalore`/`Bengaluru` → `Bengaluru`, `São Paulo` variants, etc.); new
+  `city-normalization.ts` (`canonicalizeCityName`, alias-aware
+  `cityIdentityKey` whose unknown-city keys preserve diacritics so `Münster` ≠
+  `Munster`, and `resolveKnownCityCountry`) resolves reviewed aliases without
+  guessing unknown places. `job-normalization.ts` emits canonical cities and
+  parses strict six-field Greenhouse pipe records
+  (`office | street | postal | locality | country | region`) only with
+  single-record address evidence, plausible letter-leading postals,
+  locality/country consistency, and a resolvable structured country, taking
+  city from locality and country from structured country while preserving raw
+  `location`/`source_location`; malformed or `;` multi-location pipe records
+  return city null while preserving country/text fallback, and bare polluted
+  labels like `DE Fürth 320` remain unresolved. `search-profile.ts`
+  canonicalizes saved profile cities and dedupes by identity;
+  `search-profile-match.ts` and `student-attribution.ts` compare canonical city
+  identities, so existing SQL equality semantics match both sides without a
+  migration or SQL alias list. `location-repair.ts` plans idempotent repairs
+  using the real normalizer (full structured repair for structured Greenhouse
+  rows; alias-only city canonicalization preserving stored country fields
+  otherwise; unresolved-country rows untouched), and
+  `scripts/backfill-city-normalization.ts`
+  (`pnpm run backfill-city-normalization`) scans in id-ordered batches,
+  defaults to dry run with country/city transition reports and before/after
+  samples, requires `--apply` to write, and preserves canonical posting IDs.
+  Production backfill applied: scanned 23,326; affected 788; unchanged 22,538;
+  immediate post-apply dry-run affected 0; `city='Nürnberg'` 20 and
+  `city='Nuremberg'` 0, the structured Fürth row repaired, unresolved-country
+  rows untouched with no fabricated Germany assignments. Unresolved-country
+  review semantics and `workplace_type='unknown'` behavior are unchanged. See
+  `docs/solutions/features/2026-12-30-city-identity-structured-greenhouse-location.md`.
 - Source fetch attempt facts, request telemetry, and read-only yield report (#183):
   migrations `20261230140000_source_fetch_attempts.sql` and hardening
   `20261230145000_source_fetch_attempts_hardening.sql` add
@@ -734,6 +937,28 @@ text[]` column) and the `cron:log` console summary.
 
 ### Testing
 
+- Added shadow scheduler coverage (`source-schedule-fixtures.ts` and
+  `source-schedule-*` test suites): core selection with 41 due core sources
+  retaining eight background slots and never exceeding 40 slots, deferral/
+  lateness/`capacity_infeasible` with explicit pins and daily demand, yield
+  ranking ignoring response totals and headquarters, mode/stagger determinism,
+  background FIFO/full-cycle/unused-core spill/skipped fairness, valid-empty vs
+  transient/hard/persistence failure paths, demotion threshold and recovery,
+  shadow observation flag/error isolation/no state writes, runner integration
+  showing unchanged fetch/RPC/upsert/cursor/cache/email/`last_cron_at`, frozen
+  shadow report comparison/rotation/gate on-hold behavior, CLI dry-run/output,
+  selector guard updates, and shadow migration typing/RLS/rollback.
+- Added regression coverage for canonical city identity and structured
+  Greenhouse parsing (`city-identity.test.ts`, `city-identity-sql.test.ts`,
+  `greenhouse-structured-location.test.ts`, `location-repair.test.ts`), the C3
+  selector-never-reads and migration guarantees
+  (`schedule-state-selector-never-reads.test.ts`,
+  `source-schedule-state-migration.test.ts`, `source-baseline-report-*.test.ts`,
+  `source-baseline-rotation.test.ts`), and the Arbeitnow evaluation tooling
+  (`arbeitnow-evaluation-{report,gates,yield}.test.ts` and the admin route
+  test), covering alias/idempotency/SQL semantics, frozen report/window/query
+  reproducibility, non-zero cursor rotation reconstruction, evidence gates, and
+  read-only route/CLI behavior.
 - Added `gemini-review-cache.test.ts` (9 tests): cache-hit reuse without
   calling Gemini, cache-hit on a cached fail, only-uncached-jobs-get-called,
   fail-open results (quota exhausted, missing idx) deliberately never
