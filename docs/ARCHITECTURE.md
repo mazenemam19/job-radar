@@ -64,6 +64,7 @@ flowchart TB
         user_profiles
         cron_logs_v2
         source_fetch_attempts
+        source_schedule_state
         ats_submissions
         salary_reports
         tracker_entries
@@ -147,12 +148,13 @@ they aren't visible from the TypeScript types alone.
 | `default_settings`                      | Single-row (`id = 1`) global fallback for every field above. Admin-editable.                                                                                        | Same shape as `user_settings`, minus `user_id`/`uses_defaults`                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `ats_companies`                         | Source-of-truth company list scraped by the cron job.                                                                                                               | `id`, `name`, `ats`, `slug`, `country`, `country_flag`, `city`, `pipeline_local/global`, `is_active`, `is_featured`                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `ats_submissions`                       | Public-facing inbox of company suggestions awaiting admin review.                                                                                                   | `company_name`, `ats_type`, `slug`, `country`, `status`, `test_result` (jsonb), `reviewed_by`                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `raw_jobs`                              | Shared pool of scraped jobs, deduped by `id` (a hash of the job URL). Acquisition lineage columns track first sight, last observation, and substantive revisions; `description_hydrated_at` tracks the last validated SmartRecruiters detail hydration. | `id`, `title`, `company`, `location`, `country`, `url`, `description`, `posted_at`, `fetched_at`, `date_unknown`, `is_remote`, `salary`, `mode` (`local`/`global`), `visa_sponsorship`, `source_name`, `ats_type`, posting-level normalization: `source_location`, `country_code` (posting location), `city`, `workplace_type`, `employment_types[]`, `work_authorization_status/evidence`, `language_requirements[]/evidence`, `source_country_code` (employer's ATS-source country, from the catalog flag — NULL for country-less sources); lineage: `first_seen_at`, `first_seen_basis` (`observed` \| `legacy_baseline`), `last_seen_at`, `last_seen_run_id`, `content_hash`, `revision_count`, `last_changed_at`; hydration: `description_hydrated_at` (nullable; advanced only after a 2xx SmartRecruiters detail with validated nonempty text) |
+| `raw_jobs`                              | Shared pool of scraped jobs, deduped by `id` (a hash of the job URL). Acquisition lineage columns track first sight, last observation, and substantive revisions; `description_hydrated_at` tracks the last validated SmartRecruiters detail hydration. | `id`, `title`, `company`, `location`, `country`, `url`, `description`, `posted_at`, `fetched_at`, `date_unknown`, `is_remote`, `salary`, `mode` (`local`/`global`), `visa_sponsorship`, `source_name`, `ats_type`, posting-level normalization: `source_location`, `country_code` (posting location), `city` (canonical display city from reviewed aliases and structured Greenhouse parsing), `workplace_type`, `employment_types[]`, `work_authorization_status/evidence`, `language_requirements[]/evidence`, `source_country_code` (employer's ATS-source country, from the catalog flag — NULL for country-less sources); lineage: `first_seen_at`, `first_seen_basis` (`observed` \| `legacy_baseline`), `last_seen_at`, `last_seen_run_id`, `content_hash`, `revision_count`, `last_changed_at`; hydration: `description_hydrated_at` (nullable; advanced only after a 2xx SmartRecruiters detail with validated nonempty text) |
 | `user_emailed_job_candidates`           | Per-user record of jobs already listed in a job-alert email — the at-most-once dedupe for the candidate email (#138). Service-role only (RLS enabled, no policies). | `user_id`, `job_id` (PK pair), `emailed_at`; FKs cascade with `user_profiles`/`raw_jobs`                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `user_jobs_cache`                       | One row per user: their fully filtered/scored/Gemini-passed job list, ready to render.                                                                              | `user_id`, `jobs` (jsonb array of `ScoredJob`), `cached_at`, `raw_pool_version`, `pipeline_log` (jsonb)                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `app_config`                            | Singleton (`id = 1`) global state: last cron timestamp + Workable rate-limit state.                                                                                 | `last_cron_at`, `workable_blocked` (jsonb), `workable_budget` (jsonb), `dispatch_cursor` (jsonb)                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `cron_logs_v2`                          | Append-only audit log of each cron run.                                                                                                                             | `run_id` (nullable; shared identity with `source_fetch_attempts`), `run_at`, `total_fetched`, `duration_ms`, `errors[]`, `warnings[]`, `source_health` (jsonb), `trigger`                                                                                                                                                                                                                                                                                                                                                                      |
 | `source_fetch_attempts`                 | One immutable fact per selected company×mode fetch task per cron run (#183). Service-role only (RLS enabled, no policies; `select`/`insert` granted to `service_role`, revoked from `public`/`anon`/`authenticated`). | PK `(run_id, company_id, mode)`; `trigger`, `company_name`, `ats_type`, `slug`, `state` (`selected`/`skipped`/`succeeded`/`empty`/`failed`/`persist-failed`), `selected_at`/`started_at`/`completed_at`, `duration_ms`, `error_class`/`error_message`, `cooldown_blocked`/`budget_exceeded`, `provider_raw_count`/`normalized_count`/`valid_empty_count`, `request_attempts`/`initial_request_count`/`retry_count`/`retry_after_429_count`/`list_request_count`/`page_request_count`/`detail_request_count`/`cache_hit_detail_count`/`request_duration_ms`/`status_class_counts`, `persisted_count`/`upsert_failure_count`/`lineage_enabled`/`new_count`/`changed_count`/`unchanged_count`/`new_de_count`/`new_student_count`/`new_de_student_count`/`partial_persist`/`new_job_ids`/`unpersisted_job_ids`; check constraints enforce state/valid-empty, request/retry parity, id-list parity, facet bounds, partial-persist, and lineage reconciliation |
+| `source_schedule_state`                 | Future scheduler state reserved for H (#184, C3), keyed by source×mode. Service-role only (RLS enabled, no policies; `select`/`insert`/`update`/`delete` plus trigger function execute granted to `service_role`, revoked from `public`/`anon`/`authenticated`). C3 selection and ingestion never read or write it; an `updated_at` trigger maintains modification time. | PK `(company_id, mode)`; `next_eligible_at`, `due_class` (`due`/`not_due`/`deferred`/`paused`/`manual_override`/`unknown`), manual override kind/until/reason/set_at, `last_selected_at`/`last_started_at`/`last_completed_at`/`last_success_at`, independent nonnegative `transient_failure_count`/`hard_failure_count`/`low_relevance_count`, `review_state` (`unreviewed`/`watch`/`needs_review`/`reviewed`) + `review_updated_at`, `fairness_cycle_key`, `schedule_score` + `schedule_score_explanation` (jsonb), policy fields `policy_version`/`cadence_class`/`priority_class`/`paused_until`, `created_at`/`updated_at`; indexes on `(due_class, next_eligible_at)` and `review_state` |
 | `salary_reports`                        | Anonymized community-sourced salary data points.                                                                                                                    | `user_id`, `role_title`, `years_experience`, `amount`/`original_amount`/`currency`/`usd_amount` (+ legacy `salary_egp`/`salary_usd`), `pipeline`, `reminder_sent_at` — mid-redesign, tracked in #147 (reminder hardening) and #148 (data-model redesign)                                                                                                                                                                                                                                                                                     |
 | `tracker_entries`                       | Per-user kanban-style application tracker.                                                                                                                          | `user_id`, `job_id`, `job_snapshot` (jsonb), `status`, `notes`, `applied_at`, unique on `(user_id, job_id)`                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `user_job_gemini_reviews`               | Persistent per-decision Gemini filter cache — a job already judged under the same prompt is never re-sent.                                                          | `user_id`, `job_id`, `gemini_pass`, `gemini_reason`, prompt-hash scoping (editing `gemini_filter_prompt` invalidates old decisions), unique on `(user_id, job_id)`                                                                                                                                                                                                                                                                                                                                                                           |
@@ -198,7 +200,9 @@ GitHub Actions (cron.yml, 07:00 + 16:00 UTC)
           whatever's been fetched
        5. fetchCompany() [ats-bridge.ts] dispatches to the right ATS
           fetcher in sources/ats/ (15 ATS types), normalizes
-          the result into RawJob, exposes rawCount, and flags date_unknown jobs
+          the result into RawJob (including canonical city and structured
+          Greenhouse location parsing, §6.3), exposes rawCount, and flags
+          date_unknown jobs
        6. Upsert all jobs into raw_jobs in chunks of 500 through the atomic
           jr_upsert_raw_jobs(p_rows, p_run_id) RPC (src/lib/cron/raw-job-lineage.ts
           hashes substantive content as v1:<sha256>; upsert-raw-jobs.ts reports
@@ -359,6 +363,14 @@ All `/api/admin/*` routes share a `requireAdmin()` guard (looks up
   latency, and returns the report plus
   `query: { pageSize, attemptsLoaded, truncated: false }`. It makes no writes and is not
   consumed by scheduling or ranking.
+- `GET /api/admin/arbeitnow-evaluation` — admin-only, read-only frozen Arbeitnow
+  evaluation report (§5.8). Accepts explicit UTC-zoned `windowStart`/`windowEnd` (both
+  required together, start ≤ end) or defaults to the trailing 28 days; resolves
+  `default_settings` through `resolveReportSettings` for
+  `GERMANY_PILOT_SEARCH_PROFILE` and `EMPTY_SEARCH_PROFILE`, loads Arbeitnow rows,
+  comparison rows, and cached Gemini reviews via selects only, and returns key-sorted
+  JSON via `serializeArbeitnowEvaluationReport`. Invalid windows return `400`; load
+  errors return `500`.
 
 ### 5.6 Source fetch attempt telemetry
 
@@ -405,6 +417,115 @@ every selected company×mode task gets one `source_fetch_attempts` fact keyed
   `overhead_ms`, `logging_ms`) without breaking scraping. Migration headers document
   rollback: drop the standalone `source_fetch_attempts` table without affecting scraping
   or cursor state; `cron_logs_v2.run_id` may remain or be dropped.
+
+### 5.7 Source schedule state and frozen baseline reports
+
+`source_schedule_state` (§4; migrations `20261230150000_source_schedule_state.sql` and
+`20261230155000_source_schedule_state_hardening.sql`) reserves per-`(company_id, mode)`
+scheduler state for future scheduler work H: due class/next eligible time, manual
+overrides, last selected/started/completed/success timestamps, independent transient/
+hard/low-relevance counters, review state, fairness cycle key, schedule score and
+explanation, and policy fields (`policy_version`, `cadence_class`, `priority_class`,
+`paused_until`). The hardening migration adds the `updated_at` touch trigger and an
+explicit `service_role` delete grant. C3 never consults the table for selection or
+ingestion: dispatch-cursor order, cursor rotation, bounded batching, upserts, cache,
+email, and dashboard behavior are unchanged. `schedule-state-selector-never-reads.test.ts`
+enforces this statically and at runtime: every non-test `src` file except the baseline
+report modules (`src/lib/source-baseline-*`, `src/scripts/source-baseline-report.ts`,
+`src/lib/database.types.ts`) must not reference the table, selector files must not
+import baseline-report modules, `loadDispatchCursorFromDB` touches only `app_config`,
+and `buildScheduledTasks`/`sortAndRotateTasks`/`recordDispatchCursor`/
+`fetchAllCompanyJobs` keep catalog order/rotation with zero DB access to the table.
+
+Frozen baseline reports are built by pure `src/lib/source-baseline-*.ts` modules and
+run read-only through `src/scripts/source-baseline-report.ts`:
+
+- **CLI/window:** `--window-start` and `--window-end` are required and must carry an
+  explicit UTC zone (`Z` or numeric offset), normalized to UTC ISO; `--dry-run` prints
+  the frozen window/query plan without querying or writing files; `--output` writes the
+  exact JSON (stdout always receives it). `generatedAt` defaults to `window.end` so wall
+  clock drift cannot change a saved report.
+- **Frozen metadata:** report/output/query versions, `readOnly: true`, inclusive frozen
+  UTC window, exact query definitions and SQL literals for `source_fetch_attempts`,
+  referenced `raw_jobs` posting facts, and the `ats_companies` catalog; legacy exclusion,
+  rotation, facet, and historical-context definitions; `snapshot.inputsDigest`
+  (SHA-256 over in-window attempts, referenced posting facts, and canonical catalog)
+  with immutable/mutable field lists and a reproducibility note; historical 33-run
+  snapshot context is labeled as repeated response stock, never a causal baseline.
+- **Metrics:** attempt/state/mode/request totals and reconciliation deltas; confirmed
+  new counts only from `raw_jobs.first_seen_basis = 'observed'` with non-null valid
+  `first_seen_at` (legacy rows excluded even if marked or referenced in `new_job_ids`),
+  plus new DE/student/DE-student facets via `normalizeCountryCode` and the existing
+  student-evidence classifier; first-seen latency quantiles/buckets with date-unknown,
+  missing-date, legacy, null-first-seen, and missing-posting exclusion counts; last
+  attempt age/state cohorts, trailing empty/error streaks; per-source rows including
+  catalog membership; new-source cohort and background discoveries by mode/source;
+  catalog/orphan insights.
+- **Cursor-rotation reconstruction:** canonical tasks are active catalog entries sorted
+  by `created_at asc`, `id asc`, local before global. The first in-window run infers its
+  cyclic start from the longest contiguous attempt set; later runs resume after the last
+  contiguous started task; a segment closes only at a canonical end→start wrap, so a
+  skipped mid-batch task does not create a false rotation or advance past the skipped
+  task. A rotation is complete when every canonical task started at least once inside
+  the segment; attempted keys absent from the current active catalog are reported as
+  orphans.
+- **Evidence gate:** `evidenceGate.met` requires at least one in-window attempt, ≥14
+  days of frozen window, and ≥4 complete cursor rotations; unmet reasons are explicit.
+  Production probe at merge showed `source_fetch_attempts` 0 rows/runs and `raw_jobs`
+  0 observed / 23,326 `legacy_baseline`, so the gate is unmet and #184 remains open On
+  Hold. Rollback for the table is `drop table if exists public.source_schedule_state`;
+  the hardening trigger/function can be dropped and the delete grant revoked.
+
+### 5.8 Arbeitnow frozen evaluation report
+
+`src/lib/arbeitnow-evaluation-*.ts` implements a pure, read-only evaluation report for
+the Arbeitnow pilot, shared by `GET /api/admin/arbeitnow-evaluation` (§5.5) and the CLI
+`scripts/arbeitnow-evaluation-report.ts` (strict whitelisted `--window-start`,
+`--window-end`, `--labels` arguments; explicit UTC zone; fallback Gemini prompt and
+scoring-weight parity; prints key-sorted JSON). It never modifies the connector,
+pagination, cadence, terms, or notifications, and its `readOnly` block records zero
+database writes, connector fetches, and live Gemini calls.
+
+- **Window and loader:** inclusive UTC `raw_jobs.fetched_at` window for
+  `ats_type='arbeitnow'`, `snapshotAt`/`effectiveFreshAsOf = windowEnd`; comparison
+  rows select non-Arbeitnow `raw_jobs` (including null `ats_type`) in the same window
+  via paginated selects with 5,000-row caps and truncation metadata. Query metadata
+  records columns, filters (including enabled pipeline `modes`), order, limits,
+  progress, and cached-review settings.
+- **Cached Gemini only:** reviews are read from `user_job_gemini_reviews` columns
+  `job_id`/`gemini_pass`/`gemini_reason`/`prompt_hash` for the Germany-pilot prompt
+  hash, aggregated across all users; pass/fail conflicts are omitted and counted, IDs
+  are chunked by encoded length (5,600-char budget) plus page/row caps (5,000 rows,
+  1,000/page), and only explicit cached decisions are used. Missing cached decisions
+  leave `gemini_cached`/`scored`/`displayed` null with `missing_cached_gemini_decisions:<n>`;
+  live Gemini is never called.
+- **Gate accounting:** profile stages run `fetched_window → effective_fresh →
+  after_workplace_filter → after_employment_filter → after_source_country_filter →
+  after_location_filter → quick_text → after_settings_filter → after_global_mode →
+  pre_gemini → gemini_cached → scored → displayed`, applying enabled pipeline modes
+  from `effective_fresh` onward. Workplace/employment/source-country/location
+  predicates mirror `jr_get_filtered_raw_jobs_for_profile` (unknown workplace, empty
+  employment types, null source country, and unresolved country remain visible;
+  location uses case-insensitive trimmed city equality, UK→GB preferred codes,
+  country-wide on-site/hybrid, and remote-countrywide rules; canonical city aliases are
+  applied at ingestion/profile save, not alias-matched by the report gate). Post-gate
+  scoring uses `scoreJob(..., windowEnd)`, `total_score > 0`, `mergeJobs`, and the
+  confirmed-location display filter when the profile pins locations.
+- **Report sections:** unique/fetched slugs, enumeration batches/gaps/oldest age,
+  effective freshness with `date_unknown`/`posted_at_missing` (`fetched_at_fallback`)
+  provenance, employment evidence distinctions (title-explicit vs provider/stored-tag
+  presumed vs body-only uncertain vs uncertain assistant vs broad internship/part-time
+  vs none), resolved-DE/unresolved-country/other regions and Erlangen–Nürnberg canonical
+  cities (`Erlangen`/`Nürnberg`/`Fürth`/`Buckenhof`), distinct employer/title/pair/
+  exact-key counts, exact duplicate candidates (normalized company + normalized title +
+  canonical city identity only; alternate links and primary employer-ATS provenance
+  preserved; no fuzzy merge/delete; older 39 overlap marked lower-bound snapshot, not
+  merge target), manual audit sample ≤50 with optional labels/precision/uncertain
+  fraction, fractions with only valid denominators (`ofFetched`, `ofEffectiveFresh`,
+  `ofResolvedDe` as applicable, otherwise null), and a decision summary requiring an
+  owner continue/stop choice. Pre-cohort production probe facts live in the changelog
+  and solution writeup; the 2–4 week cohort gate is unmet and #186 remains open On
+  Hold.
 
 ---
 
@@ -544,6 +665,44 @@ ATS metadata, title/role-heading evidence, and body text:
   skips rows with unknown employment-type strings, and reports category counts — no
   duplicated SQL term list exists.
 
+### 6.3 Canonical city identity and structured Greenhouse locations
+
+`country-data.ts` holds the reviewed city identity data (`CITY_COUNTRIES` plus
+`CANONICAL_CITY_ALIASES` and `ALIAS_CITY_COUNTRIES`), and `city-normalization.ts`
+provides `canonicalizeCityName`, `resolveKnownCityCountry`, and `cityIdentityKey`.
+Reviewed aliases fold diacritics, case, and whitespace to one canonical display
+identity (e.g. `Nuremberg`/`Nürnberg` → `Nürnberg`, `München`/`Munich` → `Munich`,
+`Köln`/`Cologne` → `Cologne`, `Bangalore`/`Bengaluru` → `Bengaluru`, `São Paulo`
+variants); unknown cities keep trimmed/collapsed text and unknown-city identity keys
+preserve diacritics (`Münster` ≠ `Munster`). `job-normalization.ts` emits canonical
+cities and `search-profile.ts` canonicalizes and dedupes saved profile cities by
+identity, while `search-profile-match.ts` and `student-attribution.ts` compare
+canonical identities — so the existing SQL equality semantics match both sides with
+no SQL alias list or migration.
+
+Greenhouse's six-field pipe address form (`office | street | postal | locality |
+country | region`) is parsed only when the record is single (no `;` multi-location
+separator), has exactly six fields, provides office/locality/country plus street or
+postal, has a plausible letter-leading postal pattern, has a locality consistent
+with the structured country (city-states allowed when the country matches), and has
+a resolvable structured country. The city comes from the structured locality
+(canonicalized); country comes from the structured country only; raw `location` and
+`source_location` stay intact. Malformed or multi-location pipe records return city
+null while preserving country/text fallback, and unstructured polluted labels such
+as `DE Fürth 320` remain unresolved rather than guessed.
+
+`location-repair.ts` plans idempotent repairs with the real normalizer: structured
+Greenhouse rows recompute full location identity from structured evidence, other
+rows canonicalize only an existing city alias without rewriting stored country
+fields, and unresolved-country rows remain untouched. `scripts/backfill-city-normalization.ts`
+(`pnpm run backfill-city-normalization`) scans `raw_jobs` in id-ordered 500-row
+batches, defaults to dry run with country/city transition summaries and before/after
+samples, and requires `--apply` to write in id chunks; canonical posting IDs are
+preserved. Production backfill applied: 23,326 scanned, 788 affected, 22,538
+unchanged, immediate post-apply dry run affected 0, `city='Nürnberg'` 20 /
+`city='Nuremberg'` 0, the structured Fürth row repaired, and unresolved-country rows
+untouched.
+
 ---
 
 ## 7. ATS ingestion layer
@@ -651,7 +810,9 @@ Shared concerns handled across these files:
 - **Relative date parsing** (`parseRelativeDate`) and **posting-level normalization**
   (`job-normalization.ts`: `normalizePostingLocation`, `inferWorkplaceType`,
   `inferEmploymentTypes`, `extractLanguageClues`, `detectWorkAuthorizationSignal`)
-  applied uniformly across sources.
+  applied uniformly across sources; `normalizePostingLocation` emits canonical cities
+  and parses strict Greenhouse structured pipe locations (§6.3), and `greenhouse.ts`
+  keeps the raw structured location in `location`/`source_location`.
 - **HTML stripping** (`stripHtml`) and a bounded **`safeFetch`** (45s per-attempt
   timeout, 90s total-wall-clock ceiling across every attempt/backoff combined — see
   below) for resilience against slow/unresponsive ATS endpoints.
@@ -833,7 +994,7 @@ src/
 │       ├── submit/                     # Public company submission intake
 │       ├── salary/                      # Salary aggregate + submission
 │       ├── tracker/, tracker/[id]/       # Tracker entry CRUD
-│       ├── admin/                         # companies, defaults, submissions, users, test-ats, student-attribution + source-yield (read-only reports)
+│       ├── admin/                         # companies, defaults, submissions, users, test-ats, student-attribution, source-yield + arbeitnow-evaluation (read-only reports)
 │       └── test/e2e-login/                # Secret-gated Playwright login (dev/CI only)
 ├── components/                    # admin/, dashboard/, layout/, onboarding/,
 │                                   # pipeline/, salary/, settings/, tracker/
@@ -849,10 +1010,14 @@ src/
 │   ├── ats-bridge.ts              # DB row → ATS fetcher adapter (exposes rawCount)
 │   ├── canonical-posting-id.ts    # Shared canonical raw_jobs.id helper (bridge + known-jobs caches)
 │   ├── quick-text-match.ts        # Shared quick-text matching helpers (dashboard + attribution)
+│   ├── city-normalization.ts      # Reviewed city aliases/canonical identity/country resolution
+│   ├── location-repair.ts         # Idempotent raw_jobs location repair planner
 │   ├── employment-vocabulary.ts   # Table-driven working-student/assistant/employment vocabulary + role headings
 │   ├── employment-evidence.ts     # Provider/title-or-heading/body evidence classifier + stored-tag reconciliation
 │   ├── student-attribution*.ts    # Gate attribution API, cohort summary, reproducible report
 │   ├── source-fetch-telemetry-report*.ts  # Frozen 7/28-day source yield/streak/latency report builder
+│   ├── source-baseline-*.ts       # Frozen C3 baseline report builder/loader/CLI/rotation/cohort modules
+│   ├── arbeitnow-evaluation-*.ts  # Frozen Arbeitnow evaluation report builder/loader/gates/duplicates/audit
 │   ├── sources/ats-utils.ts       # Stable facade over sources/ats/ (15 fetchers + shared utilities)
 │   ├── settings.ts                # Default ⊕ user settings resolution (+ resolveReportSettings)
 │   ├── scoring.ts                 # Date/settings gates + scoring + merge/dedupe (title-only seniority)
@@ -869,6 +1034,9 @@ src/
 └── scripts/cron.ts                 # Local entrypoint for `pnpm run cron`
 scripts/send-salary-reminders.ts    # Local/CI entrypoint for the monthly reminder job
 scripts/backfill-employment-evidence.ts  # Idempotent working-student evidence backfill (dry-run default, --apply writes)
+scripts/backfill-city-normalization.ts   # Idempotent canonical-city/structured location repair (dry-run default, --apply writes)
+scripts/arbeitnow-evaluation-report.ts   # Read-only frozen Arbeitnow evaluation report CLI (UTC window/labels)
+src/scripts/source-baseline-report.ts    # Read-only frozen C3 baseline report CLI (UTC window/dry-run/output)
 ```
 
 `src/lib/sources/ats/` additionally contains `request-telemetry.ts` (AsyncLocalStorage
@@ -880,12 +1048,15 @@ walk), and `smart-recruiters-hydration.ts` (freshness/reuse/budget planning).
 
 ## 11. Testing
 
-Unit specs: Vitest in `src/lib/__tests__/` (~100 files, run with `pnpm test`), covering
-scoring/gating logic, employment evidence, settings resolution, the ATS bridge adapter,
-the cron orchestrator + run lock + dispatch cursor, source fetch attempt telemetry and
-yield report, SmartRecruiters parsing/reuse/pagination, Gemini filtering and the review
-cache, email notifications, domain-counts persistence, account deletion, and route
-handlers invoked directly via `Request` objects.
+Unit specs: Vitest in `src/lib/__tests__/` and route tests (~120 test files total, run
+with `pnpm test`), covering scoring/gating logic, employment evidence, city identity/
+structured Greenhouse parsing/location repair, settings resolution, the ATS bridge
+adapter, the cron orchestrator + run lock + dispatch cursor, source fetch attempt
+telemetry and yield report, C3 schedule-state selector-never-reads and frozen baseline
+reports/rotation/evidence gates, SmartRecruiters parsing/reuse/pagination, Gemini
+filtering and the review cache, Arbeitnow evaluation report/gates/route, email
+notifications, domain-counts persistence, account deletion, and route handlers invoked
+directly via `Request` objects.
 
 E2E: a Playwright suite in `e2e/` (`playwright.config.ts` boots `pnpm dev` locally and
 `pnpm start` in CI; a secret-gated `/api/test/e2e-login` route stands in for Google
@@ -912,16 +1083,25 @@ exception: destructive one-off runs live in `supabase/manual-migrations/`
 operator execution). Additive data fixes that must reuse application logic (e.g.
 the location normalizer or employment-evidence classifier) ship as `scripts/*.ts`
 one-shots run from the repo (`pnpm run backfill-country-codes`,
-`pnpm run backfill-employment-evidence`), never as duplicated SQL lists.
+`pnpm run backfill-employment-evidence`, `pnpm run backfill-city-normalization`),
+never as duplicated SQL lists; the city repair reuses the application normalizer and
+preserves canonical posting IDs, with no SQL alias list.
 
 Recent additive migrations in this wave: `20261230135000_add_smartrecruiters_description_hydrated_at.sql`
 (nullable `raw_jobs.description_hydrated_at`), `20261230140000_source_fetch_attempts.sql`
-(`source_fetch_attempts` + `cron_logs_v2.run_id`), and
-`20261230145000_source_fetch_attempts_hardening.sql` (`new_job_ids` parity constraint).
-The telemetry/hydration migration headers record rollback: `source_fetch_attempts` is a
-standalone table that can be dropped without affecting scraping or cursor state, and
-`cron_logs_v2.run_id` may remain or be dropped; SmartRecruiters rollback flags disable
-reuse/paging behavior without reverting schema or parsing safeguards.
+(`source_fetch_attempts` + `cron_logs_v2.run_id`),
+`20261230145000_source_fetch_attempts_hardening.sql` (`new_job_ids` parity constraint),
+`20261230150000_source_schedule_state.sql` (standalone `source_schedule_state` keyed
+`(company_id, mode)` with RLS/no policies and service-role grants), and
+`20261230155000_source_schedule_state_hardening.sql` (`updated_at` touch trigger +
+explicit service-role delete grant). The telemetry/hydration migration headers record
+rollback: `source_fetch_attempts` is a standalone table that can be dropped without
+affecting scraping or cursor state, and `cron_logs_v2.run_id` may remain or be dropped;
+SmartRecruiters rollback flags disable reuse/paging behavior without reverting schema
+or parsing safeguards. `source_schedule_state` is likewise standalone and rolls back
+with `drop table if exists public.source_schedule_state` (the hardening trigger/function
+may be dropped and the delete grant revoked separately); C3 selection/ingestion never
+reads or writes it.
 
 ---
 
@@ -946,6 +1126,7 @@ RAW_JOB_LINEAGE_ENABLED=          # optional; default on — 0/false/off/no disa
 SOURCE_FETCH_TELEMETRY_ENABLED=   # optional; default on — 0/false/off/no disables source_fetch_attempts collection
 SMARTRECRUITERS_REUSE_DISABLED=   # optional; default off — 1/true/on/yes disables fresh-description reuse skipping
 SMARTRECRUITERS_PAGING_DISABLED=  # optional; default off — 1/true/on/yes returns to first-page enumeration
+ARBEITNOW_REPORT_ENV_FILE=        # optional CLI-only dotenv path for scripts/arbeitnow-evaluation-report.ts (default .env.local)
 ```
 
 GitHub Actions additionally requires `VERCEL_PRODUCTION_URL` as a repo secret (target

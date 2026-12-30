@@ -6,6 +6,141 @@ All notable changes to this project are documented in this file.
 
 ### Added
 
+- Arbeitnow frozen evaluation report tooling (#186): new pure
+  `src/lib/arbeitnow-evaluation-*.ts` modules build a deterministic timestamped
+  evaluation report with no migrations or connector changes; read-only admin
+  route `GET /api/admin/arbeitnow-evaluation` (`requireAdmin`, explicit
+  UTC-zoned `windowStart`/`windowEnd` or trailing 28 days, selects only,
+  key-sorted JSON via `serializeArbeitnowEvaluationReport`) and CLI
+  `scripts/arbeitnow-evaluation-report.ts` (strict whitelisted
+  `--window-start`/`--window-end`/`--labels` args with duplicate/unknown/
+  unzoned rejection, fallback Gemini prompt/scoring-weight parity, optional JSON
+  audit labels, stdout JSON) share the loader/builder. The report freezes the
+  inclusive UTC window on `raw_jobs.fetched_at` for `ats_type='arbeitnow'`,
+  `snapshotAt`/`effectiveFreshAsOf = windowEnd`, full query metadata (columns,
+  filters including enabled pipeline `modes`, order, 5,000-row job/comparison
+  limits, truncation flags, comparison query including `ats_type is null`,
+  cached review metadata), assumptions, and
+  `readOnly { databaseWrites: 0, connectorFetches: 0, liveGeminiCalls: 0 }`.
+  Content covers unique/fetched slugs from the URL last segment, observation
+  batches/enumeration gaps/oldest enumerated age, effective freshness with
+  `date_unknown`/`posted_at_missing` (`fetched_at_fallback`) provenance,
+  employment evidence distinctions (title-explicit, provider/stored-tag
+  presumed, body-only uncertain, uncertain assistant, broad
+  internship/part-time without confident student evidence, none; shared
+  classifier), resolved-DE/unresolved-country/other regions and
+  Erlangen–Nürnberg canonical cities (`Erlangen`/`Nürnberg`/`Fürth`/
+  `Buckenhof`), per-profile gate accounting through
+  `fetched_window → effective_fresh → filters → quick_text → settings →
+  global_mode → pre_gemini → gemini_cached → scored → displayed` using
+  SQL-exact workplace/employment/source-country/location semantics
+  (case-insensitive trimmed city equality, UK→GB, unknown workplace/empty
+  employment/null source country/unresolved country visible, canonical aliases
+  applied at ingestion/profile save rather than report alias matching) plus
+  enabled pipeline mode filtering, cached Gemini decisions only
+  (`user_job_gemini_reviews` aggregated across users by `prompt_hash` with
+  conflicts omitted/counted, encoded-length chunking, pagination, 5,000-row
+  cap/truncation metadata; missing cached decisions leave
+  Gemini/scored/displayed null with an explicit reason and never call live
+  Gemini), scoring at `windowEnd` with a confirmed-location display filter,
+  distinct employer/title/pair/exact-key counts, exact duplicate candidates
+  only on normalized company + normalized title + canonical city identity
+  preserving alternate links/primary employer-ATS provenance with no fuzzy
+  merge/delete and the older 39 overlap marked lower-bound snapshot not merge
+  target, audit sample up to 50 with optional manual labels/precision/
+  uncertain fraction, valid-denominator-only fractions, and a decision summary
+  requiring an owner continue/stop choice. Pre-cohort production probe (window
+  `2026-12-01` → `2026-12-29`): 900 Arbeitnow rows from a single legacy batch,
+  DE 228 / unresolved 248 / other 424, Erlangen–Nürnberg resolved-DE 4, evidence
+  29 title-explicit / 3 body-only uncertain / 76 broad internship-part-time /
+  0 provider presumed / 792 none, `germany_pilot_defaults` pre-Gemini 4
+  (DE 1, unresolved 3), confirmed-DE student-compatible pre-Gemini 0,
+  non-student DE 1, cached Gemini 0, duplicates 6 internal groups / 15
+  cross-source groups at the 5,000-row comparison bound. The 2–4 week cohort
+  gate is unmet and #186 remains open On Hold for owner decision;
+  connector/pagination/cadence/terms/notification behavior unchanged. See
+  `docs/solutions/features/2026-12-30-arbeitnow-evaluation-tooling.md`.
+- C3 source schedule state schema and frozen baseline reports (#184): additive
+  standalone `public.source_schedule_state` keyed `(company_id, mode)`
+  (migration `20261230150000_source_schedule_state.sql`) records next eligible/
+  due class (`due`/`not_due`/`deferred`/`paused`/`manual_override`/`unknown`),
+  manual overrides (`force_due`/`defer`/`pause`/`clear` with until/reason/
+  set_at), last selected/started/completed/success timestamps, independent
+  nonnegative transient/hard/low-relevance counters, review state
+  (`unreviewed`/`watch`/`needs_review`/`reviewed`), fairness cycle key,
+  schedule score and jsonb explanation, future policy fields
+  (`policy_version`, `cadence_class`, `priority_class`, `paused_until`), with
+  indexes on `(due_class, next_eligible_at)` and `review_state`; RLS is enabled
+  with no policies, revoked from `public`/`anon`/`authenticated`, and
+  `select`/`insert`/`update` granted to `service_role`. Hardening
+  `20261230155000_source_schedule_state_hardening.sql` adds an `updated_at`
+  touch trigger and explicit `service_role` delete grant. C3 never reads or
+  writes the table for selection/ingestion:
+  `schedule-state-selector-never-reads.test.ts` statically scans every
+  non-test `src` file allowing `source_schedule_state` references only in
+  baseline report modules, guards selector files against baseline-report
+  imports, verifies `loadDispatchCursorFromDB` touches only `app_config`, and
+  proves `buildScheduledTasks`/`sortAndRotateTasks`/`recordDispatchCursor`/
+  `fetchAllCompanyJobs` keep catalog order, cursor rotation, bounded batch
+  selection, and zero DB access to the table. Frozen baseline report modules
+  `source-baseline-*.ts` and read-only CLI
+  `src/scripts/source-baseline-report.ts` (`--window-start`/`--window-end`
+  required with explicit UTC zone, `--dry-run` query plan, `--output` exact
+  JSON) freeze the UTC window, exact queries/SQL literals, `generatedAt`
+  (default `window.end`), input SHA-256 digest with immutable/mutable field
+  metadata and reproducibility note, legacy-baseline exclusion
+  (`first_seen_basis='observed'` plus non-null `first_seen_at`; legacy rows
+  never counted new even when marked or referenced), request counts/
+  reconciliation, confirmed new DE/student/DE-student facets, first-seen
+  latency distributions with bucket/exclusion counts, last-attempt age/
+  empty/error cohorts and streaks, per-source cursor-rotation coverage
+  reconstructed from the current active catalog including first-run cyclic
+  start inference and canonical end→start wrap detection (mid-rotation start
+  and skipped mid-batch tasks handled without false rotations), new-source
+  cohort/background discoveries, catalog gap/orphan insights, historical
+  33-run snapshot context (47,375 repeated response rows, never causal
+  baseline), and `evidenceGate` requiring ≥14 days and ≥4 complete rotations.
+  Production probe at merge: `source_fetch_attempts` 0 rows/runs, `raw_jobs`
+  0 observed / 23,326 `legacy_baseline`, so the evidence gate is unmet and #184
+  remains open On Hold; C3 selection/upsert/cache/email behavior unchanged, no
+  package script added, and migration headers document rollback (`drop table`;
+  drop trigger/function/revoke delete). See
+  `docs/solutions/features/2026-12-30-schedule-state-baseline-reports.md`.
+- Canonical city identity, structured Greenhouse location parsing, and location
+  repair backfill (#181): `country-data.ts` adds reviewed
+  `CANONICAL_CITY_ALIASES` and `ALIAS_CITY_COUNTRIES` and unifies canonical
+  display identities (`Nuremberg`/`Nürnberg` → `Nürnberg`,
+  `München`/`Munich` → `Munich`, `Köln`/`Cologne` → `Cologne`,
+  `Bangalore`/`Bengaluru` → `Bengaluru`, `São Paulo` variants, etc.); new
+  `city-normalization.ts` (`canonicalizeCityName`, alias-aware
+  `cityIdentityKey` whose unknown-city keys preserve diacritics so `Münster` ≠
+  `Munster`, and `resolveKnownCityCountry`) resolves reviewed aliases without
+  guessing unknown places. `job-normalization.ts` emits canonical cities and
+  parses strict six-field Greenhouse pipe records
+  (`office | street | postal | locality | country | region`) only with
+  single-record address evidence, plausible letter-leading postals,
+  locality/country consistency, and a resolvable structured country, taking
+  city from locality and country from structured country while preserving raw
+  `location`/`source_location`; malformed or `;` multi-location pipe records
+  return city null while preserving country/text fallback, and bare polluted
+  labels like `DE Fürth 320` remain unresolved. `search-profile.ts`
+  canonicalizes saved profile cities and dedupes by identity;
+  `search-profile-match.ts` and `student-attribution.ts` compare canonical city
+  identities, so existing SQL equality semantics match both sides without a
+  migration or SQL alias list. `location-repair.ts` plans idempotent repairs
+  using the real normalizer (full structured repair for structured Greenhouse
+  rows; alias-only city canonicalization preserving stored country fields
+  otherwise; unresolved-country rows untouched), and
+  `scripts/backfill-city-normalization.ts`
+  (`pnpm run backfill-city-normalization`) scans in id-ordered batches,
+  defaults to dry run with country/city transition reports and before/after
+  samples, requires `--apply` to write, and preserves canonical posting IDs.
+  Production backfill applied: scanned 23,326; affected 788; unchanged 22,538;
+  immediate post-apply dry-run affected 0; `city='Nürnberg'` 20 and
+  `city='Nuremberg'` 0, the structured Fürth row repaired, unresolved-country
+  rows untouched with no fabricated Germany assignments. Unresolved-country
+  review semantics and `workplace_type='unknown'` behavior are unchanged. See
+  `docs/solutions/features/2026-12-30-city-identity-structured-greenhouse-location.md`.
 - Source fetch attempt facts, request telemetry, and read-only yield report (#183):
   migrations `20261230140000_source_fetch_attempts.sql` and hardening
   `20261230145000_source_fetch_attempts_hardening.sql` add
@@ -734,6 +869,17 @@ text[]` column) and the `cron:log` console summary.
 
 ### Testing
 
+- Added regression coverage for canonical city identity and structured
+  Greenhouse parsing (`city-identity.test.ts`, `city-identity-sql.test.ts`,
+  `greenhouse-structured-location.test.ts`, `location-repair.test.ts`), the C3
+  selector-never-reads and migration guarantees
+  (`schedule-state-selector-never-reads.test.ts`,
+  `source-schedule-state-migration.test.ts`, `source-baseline-report-*.test.ts`,
+  `source-baseline-rotation.test.ts`), and the Arbeitnow evaluation tooling
+  (`arbeitnow-evaluation-{report,gates,yield}.test.ts` and the admin route
+  test), covering alias/idempotency/SQL semantics, frozen report/window/query
+  reproducibility, non-zero cursor rotation reconstruction, evidence gates, and
+  read-only route/CLI behavior.
 - Added `gemini-review-cache.test.ts` (9 tests): cache-hit reuse without
   calling Gemini, cache-hit on a cached fail, only-uncached-jobs-get-called,
   fail-open results (quota exhausted, missing idx) deliberately never
