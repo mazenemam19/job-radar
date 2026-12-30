@@ -11,7 +11,7 @@ export function getQuickCandidateMatches(text: string, terms: string[]): string[
   });
 }
 
-export function hasQuickCandidate(text: string, terms: string[]): boolean {
+function hasQuickCandidate(text: string, terms: string[]): boolean {
   return getQuickCandidateMatches(text, terms).length > 0;
 }
 

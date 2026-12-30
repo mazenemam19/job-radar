@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getDefaultSettings } from "@/lib/settings";
+import { GERMANY_PILOT_SEARCH_PROFILE } from "@/lib/search-profile";
+import { getDefaultSettings, resolveReportSettings } from "@/lib/settings";
 import { buildStudentAttributionReport } from "@/lib/student-attribution-report";
 import type { JobMode, RawJob, ResolvedSettings } from "@/lib/types";
 
@@ -37,6 +38,7 @@ const RAW_JOB_COLUMNS = [
 ].join(",");
 
 const REPORT_JOB_LIMIT = 2000;
+const PROFILE_LABEL = "germany_pilot_defaults";
 
 function enabledModes(settings: ResolvedSettings): JobMode[] {
   const modes: JobMode[] = [];
@@ -45,51 +47,68 @@ function enabledModes(settings: ResolvedSettings): JobMode[] {
   return modes;
 }
 
+function effectiveFreshFilter(cutoffIso: string): string {
+  return [
+    `and(date_unknown.eq.true,fetched_at.gte.${cutoffIso})`,
+    `and(date_unknown.eq.false,posted_at.gte.${cutoffIso})`,
+    `and(date_unknown.eq.false,posted_at.is.null,fetched_at.gte.${cutoffIso})`,
+  ].join(",");
+}
+
 export async function GET() {
   const admin = await requireAdmin();
   if (!admin) return NextResponse.json({ ok: false, error: "Forbidden" }, { status: 403 });
 
   const defaults = await getDefaultSettings();
-  const settings: ResolvedSettings = {
-    ...defaults,
-    gemini_filter_prompt: defaults.gemini_filter_prompt ?? "",
-  };
+  const settings = resolveReportSettings(defaults, GERMANY_PILOT_SEARCH_PROFILE);
   const modes = enabledModes(settings);
+  const generatedAt = new Date().toISOString();
 
   if (modes.length === 0) {
     const report = buildStudentAttributionReport({
-      generatedAt: new Date().toISOString(),
-      profileLabel: "default_settings",
+      generatedAt,
+      snapshotAt: generatedAt,
+      profileLabel: PROFILE_LABEL,
       settings,
       jobs: [],
       targetCountryCode: "DE",
+      query: { jobLimit: REPORT_JOB_LIMIT, truncated: false },
     });
     return NextResponse.json({ ok: true, data: report });
   }
+
+  const cutoffIso = new Date(
+    Date.parse(generatedAt) - Math.max(settings.job_age_days, 0) * 86_400_000,
+  ).toISOString();
 
   const db = createAdminClient();
   const { data, error } = await db
     .from("raw_jobs")
     .select(RAW_JOB_COLUMNS)
     .in("mode", modes)
+    .or(effectiveFreshFilter(cutoffIso))
     .order("fetched_at", { ascending: false })
-    .limit(REPORT_JOB_LIMIT);
+    .limit(REPORT_JOB_LIMIT + 1);
 
   if (error) {
     return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
   }
 
-  const jobs = ((data ?? []) as unknown as RawJob[]).map((job) => ({
+  const rows = (data ?? []) as unknown as RawJob[];
+  const truncated = rows.length > REPORT_JOB_LIMIT;
+  const jobs = rows.slice(0, REPORT_JOB_LIMIT).map((job) => ({
     ...job,
     posted_at: job.posted_at ?? job.fetched_at,
   }));
 
   const report = buildStudentAttributionReport({
-    generatedAt: new Date().toISOString(),
-    profileLabel: "default_settings",
+    generatedAt,
+    snapshotAt: generatedAt,
+    profileLabel: PROFILE_LABEL,
     settings,
     jobs,
     targetCountryCode: "DE",
+    query: { jobLimit: REPORT_JOB_LIMIT, truncated },
   });
 
   return NextResponse.json({ ok: true, data: report });

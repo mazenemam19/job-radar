@@ -1,6 +1,7 @@
 import { getQuickCandidateMatches, normalizeText } from "./quick-text-match";
 import {
   getMatchedLevels,
+  getMeaningfulKeywordMatches,
   getWholeWordMatches,
   passesBlacklistedLocationsGate,
   passesExcludedKeywordsGate,
@@ -20,24 +21,19 @@ import type {
   StudentEvidenceCategory,
   StudentEvidenceSnapshot,
 } from "./student-attribution-types";
+import { normalizeCountryCode } from "./search-profile";
 import type { JobSearchProfile, RawJob, ResolvedSettings } from "./types";
 
 export * from "./student-attribution-types";
+export { normalizeCountryCode };
 
-export function normalizeCountryCode(value: string | null | undefined): string | null {
-  if (typeof value !== "string") return null;
-  const trimmed = value.trim().toUpperCase();
-  if (!trimmed) return null;
-  return trimmed === "UK" ? "GB" : trimmed;
-}
-
-export function getRequiredTerms(settings: ResolvedSettings): string[] {
+function getRequiredTerms(settings: ResolvedSettings): string[] {
   return settings.required_keywords.length > 0
     ? settings.required_keywords
     : settings.expert_skills;
 }
 
-export function getSkillTerms(settings: ResolvedSettings): string[] {
+function getSkillTerms(settings: ResolvedSettings): string[] {
   return [...settings.expert_skills, ...settings.secondary_skills];
 }
 
@@ -148,8 +144,10 @@ function getGateMatchData(
     skillTerms,
     quickRequiredTerms: hasRequired ? getQuickCandidateMatches(combinedText, requiredTerms) : [],
     quickSkillTerms: getQuickCandidateMatches(description, skillTerms),
-    meaningfulRequiredTerms: hasRequired ? getWholeWordMatches(combinedLower, requiredTerms) : [],
-    meaningfulSkillTerms: getWholeWordMatches(job.description, skillTerms),
+    meaningfulRequiredTerms: hasRequired
+      ? getMeaningfulKeywordMatches(combinedLower, requiredTerms)
+      : [],
+    meaningfulSkillTerms: getMeaningfulKeywordMatches(job.description, skillTerms),
     excludedKeywords,
     titleExclusionMatches: getWholeWordMatches(job.title.toLowerCase(), excludedKeywords),
     blacklistedLocations: settings.blacklisted_locations ?? [],
@@ -263,12 +261,12 @@ export function evaluateJobAttribution(
     firstFailure,
     passesPreGemini: firstFailure === null,
     matchedRequiredTerms: uniqueTerms([
-      ...gates.quick_required.matchedTerms,
-      ...gates.meaningful_required.matchedTerms,
+      ...(gates.quick_required.passed ? gates.quick_required.matchedTerms : []),
+      ...(gates.meaningful_required.passed ? gates.meaningful_required.matchedTerms : []),
     ]),
     matchedSkillTerms: uniqueTerms([
-      ...gates.quick_skill.matchedTerms,
-      ...gates.meaningful_skills.matchedTerms,
+      ...(gates.quick_skill.passed ? gates.quick_skill.matchedTerms : []),
+      ...(gates.meaningful_skills.passed ? gates.meaningful_skills.matchedTerms : []),
     ]),
     matchedSeniorityLevels: getMatchedLevels(job, settings),
     descriptionEmpty: job.description.trim().length === 0,

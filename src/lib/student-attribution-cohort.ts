@@ -23,9 +23,7 @@ function emptySequentialCounts(): Record<SequentialOutcome, number> {
   };
 }
 
-export function summarizeAttributionCohort(
-  attributions: JobAttribution[],
-): CohortAttributionSummary {
+function summarizeAttributionCohort(attributions: JobAttribution[]): CohortAttributionSummary {
   const independentFailureCounts = emptyGateCounts();
   const independentApplicableCounts = emptyGateCounts();
   const sequentialFirstFailureCounts = emptySequentialCounts();

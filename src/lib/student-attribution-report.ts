@@ -41,6 +41,7 @@ export interface StudentAttributionReportInput {
   jobs: RawJob[];
   targetCountryCode?: string;
   gemini?: GeminiReportInput;
+  query?: { jobLimit: number; truncated: boolean };
 }
 
 export interface StageBreakdowns {
@@ -76,6 +77,7 @@ export interface StudentAttributionReport {
     studentEmploymentEvidence: "raw_jobs.employment_types";
     studentConfidenceEvidence: null;
   };
+  query?: { jobLimit: number; truncated: boolean };
 }
 
 function sortRecord(record: Record<string, number>): Record<string, number> {
@@ -298,5 +300,6 @@ export function buildStudentAttributionReport(
       studentEmploymentEvidence: "raw_jobs.employment_types",
       studentConfidenceEvidence: null,
     },
+    ...(input.query ? { query: input.query } : {}),
   };
 }

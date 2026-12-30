@@ -79,12 +79,12 @@ function wordBoundaryPattern(word: string): string {
  * match past the boilerplate-prone opening window, or two or more distinct
  * keywords matched anywhere (breadth).
  */
-export function hasMeaningfulKeywordMatch(text: string, keywords: string[]): boolean {
+export function getMeaningfulKeywordMatches(text: string, keywords: string[]): string[] {
   if (text.length <= BOILERPLATE_WINDOW_CHARS) {
-    return keywords.some((word) => new RegExp(wordBoundaryPattern(word), "i").test(text));
+    return keywords.filter((word) => new RegExp(wordBoundaryPattern(word), "i").test(text));
   }
 
-  let distinctMatchCount = 0;
+  const matchedWords: string[] = [];
   let matchOutsideWindow = false;
 
   for (const word of keywords) {
@@ -98,16 +98,19 @@ export function hasMeaningfulKeywordMatch(text: string, keywords: string[]): boo
       }
       if (m.index === regex.lastIndex) regex.lastIndex++;
     }
-    if (matchedThisWord) distinctMatchCount++;
+    if (matchedThisWord) matchedWords.push(word);
   }
 
-  return matchOutsideWindow || distinctMatchCount >= 2;
+  return matchOutsideWindow || matchedWords.length >= 2 ? matchedWords : [];
+}
+
+export function hasMeaningfulKeywordMatch(text: string, keywords: string[]): boolean {
+  return getMeaningfulKeywordMatches(text, keywords).length > 0;
 }
 
 /**
- * Compute recency score LIVE from a date string.
- * Recency is always computed live from postedAt.
- * Never pass a pre-stored score; always call this with the current clock.
+ * Compute recency score from a date string; `now` defaults to the current clock
+ * and may be supplied for frozen report snapshots.
  */
 export function computeRecencyScore(postedAt: string, now: number = Date.now()): number {
   const ms = Date.parse(postedAt);
