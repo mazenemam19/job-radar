@@ -24,6 +24,7 @@
     "check:db-types": "node scripts/gen-db-types.mjs --check",
     "backfill-country-codes": "ts-node -r tsconfig-paths/register --project tsconfig.scripts.json scripts/backfill-null-country-codes.ts",
     "backfill-employment-evidence": "ts-node -r tsconfig-paths/register --project tsconfig.scripts.json scripts/backfill-employment-evidence.ts",
+    "backfill-city-normalization": "ts-node -r tsconfig-paths/register --project tsconfig.scripts.json scripts/backfill-city-normalization.ts",
     "format": "prettier --write .",
     "prepare": "husky"
   },

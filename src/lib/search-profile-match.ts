@@ -1,3 +1,4 @@
+import { cityIdentityKey } from "./city-normalization";
 import type { JobEmploymentType, JobSearchProfile, RawJob, WorkplaceType } from "./types";
 
 const WORKPLACE_LABELS: Record<WorkplaceType, string> = {
@@ -26,7 +27,8 @@ export interface SearchProfileMatchExplanation {
 
 function findMatchingCity(cities: string[], city: string | undefined): string | undefined {
   if (!city) return undefined;
-  return cities.find((candidate) => candidate.toLocaleLowerCase() === city.toLocaleLowerCase());
+  const cityKey = cityIdentityKey(city);
+  return cities.find((candidate) => cityIdentityKey(candidate) === cityKey);
 }
 
 function getCountryWideReason(

@@ -30,7 +30,7 @@ describe("posting location normalization", () => {
   it.each([
     ["Erlangen, Germany", "DE", "Erlangen"],
     ["Nürnberg, Deutschland", "DE", "Nürnberg"],
-    ["Nuremberg, DE", "DE", "Nuremberg"],
+    ["Nuremberg, DE", "DE", "Nürnberg"],
     ["Cairo, Egypt", "EG", "Cairo"],
     ["Tokyo, Japan", "JP", "Tokyo"],
     ["Tokyo, JP", "JP", "Tokyo"],

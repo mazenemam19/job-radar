@@ -1,3 +1,4 @@
+import { canonicalizeCityName, cityIdentityKey } from "./city-normalization";
 import type { JobEmploymentType, JobSearchProfile, WorkplaceType } from "./types";
 
 export const WORKPLACE_TYPES: readonly WorkplaceType[] = ["on_site", "hybrid", "remote"];
@@ -63,6 +64,26 @@ function normalizeStringList(value: unknown, maxItems: number, maxLength: number
   return values;
 }
 
+function normalizeCityList(value: unknown): string[] | null {
+  if (!Array.isArray(value) || value.length > 40) return null;
+  const values: string[] = [];
+  const seen = new Set<string>();
+
+  for (const item of value) {
+    if (typeof item !== "string") return null;
+    const trimmed = item.trim();
+    if (!trimmed || trimmed.length > 80) return null;
+    const city = canonicalizeCityName(trimmed);
+    const key = cityIdentityKey(city);
+    if (!seen.has(key)) {
+      seen.add(key);
+      values.push(city);
+    }
+  }
+
+  return values;
+}
+
 export function normalizeCountryCode(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const trimmed = value.trim();
@@ -76,7 +97,7 @@ function normalizeLocation(value: unknown): JobSearchProfile["locations"][number
   if (!isRecord(value)) return null;
   const countryCode = normalizeCountryCode(value.country_code);
   const countryName = typeof value.country_name === "string" ? value.country_name.trim() : "";
-  const cities = normalizeStringList(value.cities, 40, 80);
+  const cities = normalizeCityList(value.cities);
 
   if (
     !countryCode ||

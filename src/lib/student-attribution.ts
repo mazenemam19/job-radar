@@ -22,6 +22,7 @@ import type {
   StudentEvidenceCategory,
   StudentEvidenceSnapshot,
 } from "./student-attribution-types";
+import { cityIdentityKey } from "./city-normalization";
 import { normalizeCountryCode } from "./search-profile";
 import type { JobSearchProfile, RawJob, ResolvedSettings } from "./types";
 
@@ -47,16 +48,13 @@ export function evaluateProfileLocationStage(
   const countryCode = normalizeCountryCode(job.country_code);
   if (!countryCode) return { applicable: true, passed: true };
   const city = job.city ?? null;
+  const cityKey = city === null ? null : cityIdentityKey(city);
   const workplace = job.workplace_type ?? "unknown";
   const passed = locations.some((location) => {
     const preferredCode = normalizeCountryCode(location.country_code);
     if (preferredCode !== countryCode) return false;
     if (city === null) return true;
-    if (
-      location.cities.some(
-        (candidate) => candidate.trim().toLowerCase() === city.trim().toLowerCase(),
-      )
-    ) {
+    if (location.cities.some((candidate) => cityIdentityKey(candidate) === cityKey)) {
       return true;
     }
     if (workplace === "remote" && location.remote_countrywide) return true;
