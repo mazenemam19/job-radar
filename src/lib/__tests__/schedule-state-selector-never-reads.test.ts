@@ -95,7 +95,9 @@ function productionSourceFiles(dir = path.join(process.cwd(), "src")): string[] 
 function isReportModulePath(relativePath: string): boolean {
   return (
     relativePath.startsWith("src/lib/source-baseline-") ||
+    relativePath.startsWith("src/lib/source-schedule-") ||
     relativePath === "src/scripts/source-baseline-report.ts" ||
+    relativePath === "src/scripts/source-schedule-shadow-report.ts" ||
     relativePath === "src/lib/database.types.ts"
   );
 }

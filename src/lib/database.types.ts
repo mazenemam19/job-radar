@@ -639,6 +639,58 @@ export type Database = {
         };
         Relationships: [];
       };
+      source_schedule_shadow_observations: {
+        Row: {
+          actual_selected_task_keys: string[];
+          capacity_infeasible: boolean;
+          core_deferred_count: number;
+          created_at: string;
+          due_background_count: number;
+          due_core_count: number;
+          hypothetical_background_task_keys: string[];
+          hypothetical_core_task_keys: string[];
+          hypothetical_selected_task_keys: string[];
+          max_due_lateness_ms: number;
+          observed_at: string;
+          policy_version: string;
+          run_id: string;
+          selection_snapshot: NonNullable<Json>;
+        };
+        ComputedFields: never;
+        Insert: {
+          actual_selected_task_keys?: string[];
+          capacity_infeasible?: boolean;
+          core_deferred_count?: number;
+          created_at?: string;
+          due_background_count?: number;
+          due_core_count?: number;
+          hypothetical_background_task_keys?: string[];
+          hypothetical_core_task_keys?: string[];
+          hypothetical_selected_task_keys?: string[];
+          max_due_lateness_ms?: number;
+          observed_at: string;
+          policy_version: string;
+          run_id: string;
+          selection_snapshot?: NonNullable<Json>;
+        };
+        Update: {
+          actual_selected_task_keys?: string[];
+          capacity_infeasible?: boolean;
+          core_deferred_count?: number;
+          created_at?: string;
+          due_background_count?: number;
+          due_core_count?: number;
+          hypothetical_background_task_keys?: string[];
+          hypothetical_core_task_keys?: string[];
+          hypothetical_selected_task_keys?: string[];
+          max_due_lateness_ms?: number;
+          observed_at?: string;
+          policy_version?: string;
+          run_id?: string;
+          selection_snapshot?: NonNullable<Json>;
+        };
+        Relationships: [];
+      };
       source_schedule_state: {
         Row: {
           cadence_class: string | null;

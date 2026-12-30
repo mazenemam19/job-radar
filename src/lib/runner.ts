@@ -18,6 +18,7 @@ import { resetSmartRecruitersDetailBudget } from "./sources/ats/smart-recruiters
 import { loadDispatchCursorFromDB, flushDispatchCursorToDB } from "./cron/dispatch-cursor";
 import { recordSourceFetchAttemptsForRun } from "./cron/source-fetch-attempts-run";
 import { isSourceFetchTelemetryEnabled } from "./cron/source-fetch-attempt-types";
+import { recordSourceScheduleShadowObservation } from "./source-schedule-shadow-recorder";
 import type { ATSCompanyRow, CronRunResult } from "./types";
 
 const FETCH_TIME_BUDGET_MS = 270_000;
@@ -199,6 +200,14 @@ export async function runCronJob(
     startMs + EMAIL_PHASE_DEADLINE_MS,
   );
   errors.push(...emailErrors);
+  await recordSourceScheduleShadowObservation({
+    db,
+    runId,
+    companies: companies as ATSCompanyRow[],
+    actualSelectedTaskKeys: fetchResult.selectedTaskKeys,
+    currentAttempts: fetchResult.attempts,
+    upsertReport,
+  });
   console.log(`[cron] run complete (+${Date.now() - startMs}ms)`);
 
   return {
