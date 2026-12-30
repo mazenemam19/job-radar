@@ -154,7 +154,10 @@ Per-user opt-out (`/settings` → Email Alerts, default on):
   `app_config`, `cron_logs_v2`, `ats_submissions`, `salary_reports`,
   `tracker_entries`, `user_job_gemini_reviews`, `user_emailed_job_candidates`,
   `cron_run_lock`, `source_fetch_attempts`, `source_schedule_state` (reserved
-  future scheduler state; current selection never reads it). Schema changes apply via
+  future scheduler state; current selection never reads it),
+  `source_schedule_shadow_observations` (observational per-run shadow-scheduler
+  snapshots; production selection never reads it, recording disabled by
+  `SOURCE_SCHEDULE_SHADOW_ENABLED=0`/`false`/`off`/`no`). Schema changes apply via
   `supabase db push` against the
   synced migration registry (destructive one-off runs aside — see
   `supabase/manual-migrations/`).
@@ -195,6 +198,10 @@ Non-exhaustive — see ARCHITECTURE §13 for the full variable contract.
 - `src/scripts/source-baseline-report.ts --window-start <UTC ISO> --window-end <UTC ISO> [--output <path>] [--dry-run]`
   — read-only C3 frozen baseline report CLI (run with the repo's `ts-node`
   scripts config; no package script).
+- `src/scripts/source-schedule-shadow-report.ts --window-start <UTC ISO> --window-end <UTC ISO> [--output <path>] [--dry-run]`
+  — read-only #187 shadow-scheduler evidence report CLI (actual-vs-hypothetical
+  comparison, rotation coverage, ≥7-day/≥1-rotation gate; always on hold,
+  production activation belongs to #189).
 
 ### Admin
 

@@ -6,6 +6,74 @@ All notable changes to this project are documented in this file.
 
 ### Added
 
+- Shadow scheduler policy calculators and observational evidence tooling
+  (#187): migration `20261230160000_source_schedule_shadow_observations.sql`
+  adds additive standalone `public.source_schedule_shadow_observations` keyed
+  `run_id` (text PK) with `observed_at`, `policy_version`,
+  `actual_selected_task_keys`, `hypothetical_selected_task_keys`,
+  `hypothetical_core_task_keys`, `hypothetical_background_task_keys`,
+  `core_deferred_count` and `max_due_lateness_ms` (nonnegative checks),
+  `capacity_infeasible`, `due_core_count`, `due_background_count`,
+  `selection_snapshot` (jsonb), and `created_at`, with indexes on
+  `observed_at` and `(policy_version, observed_at)`; RLS is enabled with no
+  policies, privileges are revoked from `public`/`anon`/`authenticated`, and
+  `service_role` holds `select`/`insert`/`update`/`delete`; the header documents
+  rollback via `drop table if exists public.source_schedule_shadow_observations`
+  and independent disable via `SOURCE_SCHEDULE_SHADOW_ENABLED`. The migration is
+  applied to production with live insert/select/delete and anon-denial smoke,
+  and `database.types.ts` includes the table. Pure
+  `src/lib/source-schedule-*.ts` modules implement the shadow-only
+  `shadow-hybrid-v1` policy fixture: deterministic SHA-256 stagger (max 15
+  minutes), rolling persisted-new yield per valid attempt and request over the
+  last 20 valid samples (never response totals/counts or employer HQ), due/lane/
+  cadence/health/paused/review classification, canonical active-catalog tasks
+  preserving local/global pipeline modes, core and background comparators, and
+  `selectShadowSchedule()` with 40 total slots (32 core + 8 reserved background),
+  12h focus / 24h watch cadence targets, unused core slots spilling to background
+  without exceeding 40, core demand never consuming the reserved exploration
+  lane, background candidates limited to due, unpaused, non-review-held
+  background-lane tasks (never-attempted FIFO by `created_at` then stable key,
+  then eligibility/fairness/key), and capacity checks at 64 core slots/day
+  (two runs/day) where explicit pins over 32/run or due core demand over 64/day
+  surface `capacity_infeasible`, `core_deferred_count`, and
+  `max_due_lateness_ms`. Transitions keep valid-empty/transient/hard/config/
+  persistence-failure paths separate (empty is a completed valid sample;
+  transient backoff 30m exponential capped 6h; hard failures enter
+  `needs_review` at 2; low-relevance demotion only after 3 valid samples, with
+  recovery to focus on `newCount > 0` while preserving explicit focus/watch;
+  skipped/unstarted attempts do not advance fairness/cycle state). Every real
+  cron run keeps the existing cursor-selected 40, HTTP work, upserts, cache,
+  email, and `last_cron_at` unchanged; `fetchAllCompanyJobs` exposes
+  `selectedTaskKeys`, and after `cron_logs_v2` insertion (before the email
+  phase) `runner.ts` calls a bounded observational recorder at the run-start
+  timestamp with a 295s deadline guard and 4s timeout. The recorder evaluates
+  the hypothetical snapshot from pre-run state excluding the current `runId`
+  attempts, independently of telemetry collection, loads states/attempts/catalog
+  through paginated `.range` loops, inserts one observation row with the
+  actual-vs-hypothetical comparison snapshot, never writes
+  `source_schedule_state`, and isolates load/insert errors/throws/timeouts from
+  the run. `SOURCE_SCHEDULE_SHADOW_ENABLED` (default on; `0`/`false`/`off`/`no`
+  disables all shadow DB access). The read-only CLI
+  `src/scripts/source-schedule-shadow-report.ts` (`--window-start`/`--window-end`
+  required with explicit UTC zone, `--output`, `--dry-run`) freezes the UTC
+  window (`generated_at` defaults to window end) and reports actual-vs-
+  hypothetical comparisons/aggregates, demand, rotation coverage over actual
+  selected task keys, and an evidence gate requiring ≥7 days, ≥1 complete
+  active-catalog rotation, and ≥1 observation/comparison; the report always
+  states `production_activation_authorized: false`,
+  `production_scheduling_enabled: false`, and `evaluation_status: "on_hold"`.
+  The selector-never-reads guard allowlist now permits
+  `source_schedule_state` references only in baseline report modules/script,
+  `source-schedule-shadow-store.ts`, the shadow report script, and generated
+  types; selector entrypoints never import `source-schedule-*`
+  except `runner.ts`'s observational recorder, and production scheduling never
+  reads `source_schedule_state` or shadow observations. Production activation
+  belongs to #189 and requires separate Kimi/owner approval; #187 remains open
+  On Hold pending the C3 baseline plus one complete catalog rotation and seven
+  days of shadow observations (production probe still 0
+  `source_fetch_attempts` / 0 observed `raw_jobs` / 23,326 `legacy_baseline`).
+  See
+  `docs/solutions/features/2026-12-30-shadow-scheduler-policy-and-evidence-gate.md`.
 - Arbeitnow frozen evaluation report tooling (#186): new pure
   `src/lib/arbeitnow-evaluation-*.ts` modules build a deterministic timestamped
   evaluation report with no migrations or connector changes; read-only admin
@@ -869,6 +937,17 @@ text[]` column) and the `cron:log` console summary.
 
 ### Testing
 
+- Added shadow scheduler coverage (`source-schedule-fixtures.ts` and
+  `source-schedule-*` test suites): core selection with 41 due core sources
+  retaining eight background slots and never exceeding 40 slots, deferral/
+  lateness/`capacity_infeasible` with explicit pins and daily demand, yield
+  ranking ignoring response totals and headquarters, mode/stagger determinism,
+  background FIFO/full-cycle/unused-core spill/skipped fairness, valid-empty vs
+  transient/hard/persistence failure paths, demotion threshold and recovery,
+  shadow observation flag/error isolation/no state writes, runner integration
+  showing unchanged fetch/RPC/upsert/cursor/cache/email/`last_cron_at`, frozen
+  shadow report comparison/rotation/gate on-hold behavior, CLI dry-run/output,
+  selector guard updates, and shadow migration typing/RLS/rollback.
 - Added regression coverage for canonical city identity and structured
   Greenhouse parsing (`city-identity.test.ts`, `city-identity-sql.test.ts`,
   `greenhouse-structured-location.test.ts`, `location-repair.test.ts`), the C3

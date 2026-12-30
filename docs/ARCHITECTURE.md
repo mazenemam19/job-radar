@@ -65,6 +65,7 @@ flowchart TB
         cron_logs_v2
         source_fetch_attempts
         source_schedule_state
+        source_schedule_shadow_observations
         ats_submissions
         salary_reports
         tracker_entries
@@ -154,7 +155,8 @@ they aren't visible from the TypeScript types alone.
 | `app_config`                            | Singleton (`id = 1`) global state: last cron timestamp + Workable rate-limit state.                                                                                 | `last_cron_at`, `workable_blocked` (jsonb), `workable_budget` (jsonb), `dispatch_cursor` (jsonb)                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `cron_logs_v2`                          | Append-only audit log of each cron run.                                                                                                                             | `run_id` (nullable; shared identity with `source_fetch_attempts`), `run_at`, `total_fetched`, `duration_ms`, `errors[]`, `warnings[]`, `source_health` (jsonb), `trigger`                                                                                                                                                                                                                                                                                                                                                                      |
 | `source_fetch_attempts`                 | One immutable fact per selected company×mode fetch task per cron run (#183). Service-role only (RLS enabled, no policies; `select`/`insert` granted to `service_role`, revoked from `public`/`anon`/`authenticated`). | PK `(run_id, company_id, mode)`; `trigger`, `company_name`, `ats_type`, `slug`, `state` (`selected`/`skipped`/`succeeded`/`empty`/`failed`/`persist-failed`), `selected_at`/`started_at`/`completed_at`, `duration_ms`, `error_class`/`error_message`, `cooldown_blocked`/`budget_exceeded`, `provider_raw_count`/`normalized_count`/`valid_empty_count`, `request_attempts`/`initial_request_count`/`retry_count`/`retry_after_429_count`/`list_request_count`/`page_request_count`/`detail_request_count`/`cache_hit_detail_count`/`request_duration_ms`/`status_class_counts`, `persisted_count`/`upsert_failure_count`/`lineage_enabled`/`new_count`/`changed_count`/`unchanged_count`/`new_de_count`/`new_student_count`/`new_de_student_count`/`partial_persist`/`new_job_ids`/`unpersisted_job_ids`; check constraints enforce state/valid-empty, request/retry parity, id-list parity, facet bounds, partial-persist, and lineage reconciliation |
-| `source_schedule_state`                 | Future scheduler state reserved for H (#184, C3), keyed by source×mode. Service-role only (RLS enabled, no policies; `select`/`insert`/`update`/`delete` plus trigger function execute granted to `service_role`, revoked from `public`/`anon`/`authenticated`). C3 selection and ingestion never read or write it; an `updated_at` trigger maintains modification time. | PK `(company_id, mode)`; `next_eligible_at`, `due_class` (`due`/`not_due`/`deferred`/`paused`/`manual_override`/`unknown`), manual override kind/until/reason/set_at, `last_selected_at`/`last_started_at`/`last_completed_at`/`last_success_at`, independent nonnegative `transient_failure_count`/`hard_failure_count`/`low_relevance_count`, `review_state` (`unreviewed`/`watch`/`needs_review`/`reviewed`) + `review_updated_at`, `fairness_cycle_key`, `schedule_score` + `schedule_score_explanation` (jsonb), policy fields `policy_version`/`cadence_class`/`priority_class`/`paused_until`, `created_at`/`updated_at`; indexes on `(due_class, next_eligible_at)` and `review_state` |
+| `source_schedule_state`                 | Future scheduler state reserved for H (#184 C3 schema, #187 shadow tooling), keyed by source×mode. Service-role only (RLS enabled, no policies; `select`/`insert`/`update`/`delete` plus trigger function execute granted to `service_role`, revoked from `public`/`anon`/`authenticated`). C3 selection and ingestion never read or write it; shadow observation loads it read-only for hypothetical evaluation and never writes it; production selection never reads it. An `updated_at` trigger maintains modification time. | PK `(company_id, mode)`; `next_eligible_at`, `due_class` (`due`/`not_due`/`deferred`/`paused`/`manual_override`/`unknown`), manual override kind/until/reason/set_at, `last_selected_at`/`last_started_at`/`last_completed_at`/`last_success_at`, independent nonnegative `transient_failure_count`/`hard_failure_count`/`low_relevance_count`, `review_state` (`unreviewed`/`watch`/`needs_review`/`reviewed`) + `review_updated_at`, `fairness_cycle_key`, `schedule_score` + `schedule_score_explanation` (jsonb), policy fields `policy_version`/`cadence_class`/`priority_class`/`paused_until`, `created_at`/`updated_at`; indexes on `(due_class, next_eligible_at)` and `review_state` |
+| `source_schedule_shadow_observations`  | Observational shadow-scheduler snapshot recorded per real cron run (#187). Service-role only (RLS enabled, no policies; `select`/`insert`/`update`/`delete` granted to `service_role`, revoked from `public`/`anon`/`authenticated`). Never read by production selection; shadow recording never writes `source_schedule_state`. Collection is disabled independently by `SOURCE_SCHEDULE_SHADOW_ENABLED=false`/`0`/`off`/`no`. | PK `run_id`; `observed_at`, `policy_version`, `actual_selected_task_keys`, `hypothetical_selected_task_keys`, `hypothetical_core_task_keys`, `hypothetical_background_task_keys`, `core_deferred_count` (≥0), `max_due_lateness_ms` (≥0), `capacity_infeasible`, `due_core_count` (≥0), `due_background_count` (≥0), `selection_snapshot` (jsonb: policy version, generated timestamp, actual-vs-hypothetical comparison, full hypothetical selection), `created_at`; indexes on `observed_at` and `(policy_version, observed_at)` |
 | `salary_reports`                        | Anonymized community-sourced salary data points.                                                                                                                    | `user_id`, `role_title`, `years_experience`, `amount`/`original_amount`/`currency`/`usd_amount` (+ legacy `salary_egp`/`salary_usd`), `pipeline`, `reminder_sent_at` — mid-redesign, tracked in #147 (reminder hardening) and #148 (data-model redesign)                                                                                                                                                                                                                                                                                     |
 | `tracker_entries`                       | Per-user kanban-style application tracker.                                                                                                                          | `user_id`, `job_id`, `job_snapshot` (jsonb), `status`, `notes`, `applied_at`, unique on `(user_id, job_id)`                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `user_job_gemini_reviews`               | Persistent per-decision Gemini filter cache — a job already judged under the same prompt is never re-sent.                                                          | `user_id`, `job_id`, `gemini_pass`, `gemini_reason`, prompt-hash scoping (editing `gemini_filter_prompt` invalidates old decisions), unique on `(user_id, job_id)`                                                                                                                                                                                                                                                                                                                                                                           |
@@ -197,7 +199,8 @@ GitHub Actions (cron.yml, 07:00 + 16:00 UTC)
           dispatched when the deadline passes are recorded as skipped instead
           of run; HARD_FETCH_CUTOFF_MS (250s) ceilings how long the phase is
           waited for before aborting in-flight work and moving on with
-          whatever's been fetched
+          whatever's been fetched; the result exposes selectedTaskKeys for
+          shadow comparison (§5.7)
        5. fetchCompany() [ats-bridge.ts] dispatches to the right ATS
           fetcher in sources/ats/ (15 ATS types), normalizes
           the result into RawJob (including canonical city and structured
@@ -221,7 +224,12 @@ GitHub Actions (cron.yml, 07:00 + 16:00 UTC)
       11. Persist Workable 429s, domain counts, and the dispatch cursor
       12. Insert one row into cron_logs_v2 (run_id, duration, errors, warnings,
           per-source health)
-      13. Send scan-notification emails (bounded by the email-phase deadline)
+      13. Record one observational shadow-scheduler snapshot (§5.7) at the
+          run-start timestamp unless SOURCE_SCHEDULE_SHADOW_ENABLED disables it;
+          bounded by a 295s deadline guard and 4s timeout, failures/timeouts
+          isolated from the run, no change to actual selection/HTTP/upserts/
+          cache/email/last_cron_at
+      14. Send scan-notification emails (bounded by the email-phase deadline)
 ```
 
 `/api/cron` accepts both `GET` (Vercel Cron, secret as query param) and `POST` (GitHub
@@ -418,7 +426,7 @@ every selected company×mode task gets one `source_fetch_attempts` fact keyed
   rollback: drop the standalone `source_fetch_attempts` table without affecting scraping
   or cursor state; `cron_logs_v2.run_id` may remain or be dropped.
 
-### 5.7 Source schedule state and frozen baseline reports
+### 5.7 Source schedule state, shadow scheduler, and frozen baseline reports
 
 `source_schedule_state` (§4; migrations `20261230150000_source_schedule_state.sql` and
 `20261230155000_source_schedule_state_hardening.sql`) reserves per-`(company_id, mode)`
@@ -427,15 +435,20 @@ overrides, last selected/started/completed/success timestamps, independent trans
 hard/low-relevance counters, review state, fairness cycle key, schedule score and
 explanation, and policy fields (`policy_version`, `cadence_class`, `priority_class`,
 `paused_until`). The hardening migration adds the `updated_at` touch trigger and an
-explicit `service_role` delete grant. C3 never consults the table for selection or
-ingestion: dispatch-cursor order, cursor rotation, bounded batching, upserts, cache,
-email, and dashboard behavior are unchanged. `schedule-state-selector-never-reads.test.ts`
+explicit `service_role` delete grant. C3 selection and ingestion never consult the
+table: dispatch-cursor order, cursor rotation, bounded batching, upserts, cache, email,
+and dashboard behavior are unchanged. `schedule-state-selector-never-reads.test.ts`
 enforces this statically and at runtime: every non-test `src` file except the baseline
-report modules (`src/lib/source-baseline-*`, `src/scripts/source-baseline-report.ts`,
-`src/lib/database.types.ts`) must not reference the table, selector files must not
-import baseline-report modules, `loadDispatchCursorFromDB` touches only `app_config`,
-and `buildScheduledTasks`/`sortAndRotateTasks`/`recordDispatchCursor`/
+report modules/script (`src/lib/source-baseline-*`,
+`src/scripts/source-baseline-report.ts`), `src/lib/source-schedule-shadow-store.ts`,
+`src/scripts/source-schedule-shadow-report.ts`, and `src/lib/database.types.ts` must
+not contain the `source_schedule_state` literal; selector files (`src/lib/cron/*.ts`,
+`runner.ts`, `ats-bridge.ts`, `/api/cron/route.ts`) must not import baseline-report
+modules and, except `runner.ts`'s observational recorder import, must not contain
+`source-schedule-*`; `loadDispatchCursorFromDB` touches only `app_config`, and
+`buildScheduledTasks`/`sortAndRotateTasks`/`recordDispatchCursor`/
 `fetchAllCompanyJobs` keep catalog order/rotation with zero DB access to the table.
+No production scheduler reads `source_schedule_state` or shadow observations.
 
 Frozen baseline reports are built by pure `src/lib/source-baseline-*.ts` modules and
 run read-only through `src/scripts/source-baseline-report.ts`:
@@ -475,6 +488,62 @@ run read-only through `src/scripts/source-baseline-report.ts`:
   0 observed / 23,326 `legacy_baseline`, so the gate is unmet and #184 remains open On
   Hold. Rollback for the table is `drop table if exists public.source_schedule_state`;
   the hardening trigger/function can be dropped and the delete grant revoked.
+
+**Shadow scheduler policy (#187):** pure `src/lib/source-schedule-*.ts` modules
+implement the observational `shadow-hybrid-v1` policy fixture over active catalog
+tasks (`pipeline_local`/`pipeline_global` preserved per mode, sorted by
+`created_at`, `id`, local before global). Ranking and scheduling use
+`next_eligible_at` and rolling persisted-new yield per valid attempt/request over the
+last 20 valid samples — never response totals/counts or employer HQ. Classification
+separates due/lane/cadence/health/paused/review state; `selectShadowSchedule()`
+allows 40 slots per run (32 core + 8 reserved background, 12h focus / 24h watch),
+selects only due, unpaused, non-review-held candidates in each lane, spills unused
+core slots to background without exceeding 40, keeps 8 background exploration slots
+available even when 41+ core sources are due, orders background never-attempted FIFO
+by `created_at`/fairness/stable key then attempted by eligibility/fairness/key, and
+checks a nominal 64 core slots/day capacity (two runs/day) where explicit pins over 32/run or
+due core demand over 64/day surface `capacity_infeasible`, `core_deferred_count`,
+and `max_due_lateness_ms`. Staggered due times use deterministic SHA-256 jitter
+(max 15 minutes). Transitions keep valid-empty (a completed valid sample), transient
+backoff (30m exponential capped 6h), hard/config failure (review at 2), and
+persistence-failure paths separate; low-relevance demotion happens only after 3
+valid samples and recovers to focus on `newCount > 0` while preserving explicit
+focus/watch cadence. Skipped/unstarted attempts do not advance fairness/cycle state.
+`SOURCE_SCHEDULE_SHADOW_ENABLED` (default on; `0`/`false`/`off`/`no` disables all
+shadow DB access).
+
+**Observational recording (#187):** every real cron run keeps its existing
+cursor-selected 40 tasks, HTTP work, upserts, cache, email, and `last_cron_at`
+unchanged. `fetchAllCompanyJobs` exposes `selectedTaskKeys`; before the email phase
+(after `cron_logs_v2` insertion), `runner.ts` invokes the recorder at the run-start
+timestamp behind a 295s deadline guard and a 4s timeout. The recorder loads
+`source_schedule_state`, `source_fetch_attempts`, and `ats_companies` through
+paginated `.range` loops, excludes the current `runId` attempts so evaluation uses
+pre-run state, and runs independently of telemetry collection. It inserts one
+`source_schedule_shadow_observations` row (§4; migration
+`20261230160000_source_schedule_shadow_observations.sql`, rollback `drop table if
+exists public.source_schedule_shadow_observations`) containing actual/hypothetical/
+core/background task keys, deferral/lateness/capacity/due counts, and a
+`selection_snapshot` with actual-vs-hypothetical overlap/only keys and the full
+hypothetical selection. It never writes `source_schedule_state`; load/insert errors,
+throws, and timeouts are caught/logged and cannot change run results or mutations.
+
+**Shadow evidence report (#187):** read-only CLI
+`src/scripts/source-schedule-shadow-report.ts` (`--window-start`/`--window-end`
+required with explicit UTC zone, `--output`, `--dry-run`) selects only
+`source_schedule_shadow_observations` and `ats_companies`, freezes the UTC window
+(`generated_at` defaults to window end), and reports per-observation actual-vs-
+hypothetical comparisons plus aggregate totals, max deferral/lateness, capacity-
+infeasible run count, due counts, rotation coverage over actual selected keys
+(contiguous observation segments covering every active canonical catalog task), and
+an evidence gate requiring ≥7 days, ≥1 complete active-catalog rotation, and ≥1
+observation/comparison. The evidence gate always reports
+`production_activation_authorized: false` and `evaluation_status: "on_hold"`, and
+the report always sets `production_scheduling_enabled: false`; production activation belongs to #189 and
+requires separate Kimi/owner approval. At merge the production probe still showed
+0 `source_fetch_attempts` / 0 observed `raw_jobs` / 23,326 `legacy_baseline`, so
+#187 remains open On Hold pending the C3 baseline, one complete rotation, and seven
+days of shadow observations.
 
 ### 5.8 Arbeitnow frozen evaluation report
 
@@ -999,7 +1068,7 @@ src/
 ├── components/                    # admin/, dashboard/, layout/, onboarding/,
 │                                   # pipeline/, salary/, settings/, tracker/
 ├── lib/
-│   ├── runner.ts                  # Cron orchestrator (companies → raw_jobs via lineage RPC, hydration flush, attempt telemetry)
+│   ├── runner.ts                  # Cron orchestrator (companies → raw_jobs via lineage RPC, hydration flush, attempt telemetry, shadow observation)
 │   ├── cron/
 │   │   ├── raw-job-lineage.ts     # Versioned content hash + work-auth resolution (v1:<sha256>)
 │   │   ├── upsert-raw-jobs.ts     # Chunked jr_upsert_raw_jobs RPC writer, outcomes, kill switch
@@ -1017,6 +1086,7 @@ src/
 │   ├── student-attribution*.ts    # Gate attribution API, cohort summary, reproducible report
 │   ├── source-fetch-telemetry-report*.ts  # Frozen 7/28-day source yield/streak/latency report builder
 │   ├── source-baseline-*.ts       # Frozen C3 baseline report builder/loader/CLI/rotation/cohort modules
+│   ├── source-schedule-*.ts       # Shadow scheduler policy/selection/transitions/observation/store/report modules
 │   ├── arbeitnow-evaluation-*.ts  # Frozen Arbeitnow evaluation report builder/loader/gates/duplicates/audit
 │   ├── sources/ats-utils.ts       # Stable facade over sources/ats/ (15 fetchers + shared utilities)
 │   ├── settings.ts                # Default ⊕ user settings resolution (+ resolveReportSettings)
@@ -1037,6 +1107,7 @@ scripts/backfill-employment-evidence.ts  # Idempotent working-student evidence b
 scripts/backfill-city-normalization.ts   # Idempotent canonical-city/structured location repair (dry-run default, --apply writes)
 scripts/arbeitnow-evaluation-report.ts   # Read-only frozen Arbeitnow evaluation report CLI (UTC window/labels)
 src/scripts/source-baseline-report.ts    # Read-only frozen C3 baseline report CLI (UTC window/dry-run/output)
+src/scripts/source-schedule-shadow-report.ts  # Read-only shadow scheduler evidence report CLI (UTC window/dry-run/output)
 ```
 
 `src/lib/sources/ats/` additionally contains `request-telemetry.ts` (AsyncLocalStorage
@@ -1048,15 +1119,16 @@ walk), and `smart-recruiters-hydration.ts` (freshness/reuse/budget planning).
 
 ## 11. Testing
 
-Unit specs: Vitest in `src/lib/__tests__/` and route tests (~120 test files total, run
+Unit specs: Vitest in `src/lib/__tests__/` and route tests (~132 test files total, run
 with `pnpm test`), covering scoring/gating logic, employment evidence, city identity/
 structured Greenhouse parsing/location repair, settings resolution, the ATS bridge
 adapter, the cron orchestrator + run lock + dispatch cursor, source fetch attempt
 telemetry and yield report, C3 schedule-state selector-never-reads and frozen baseline
-reports/rotation/evidence gates, SmartRecruiters parsing/reuse/pagination, Gemini
-filtering and the review cache, Arbeitnow evaluation report/gates/route, email
-notifications, domain-counts persistence, account deletion, and route handlers invoked
-directly via `Request` objects.
+reports/rotation/evidence gates, shadow scheduler policy/selection/transitions/
+observation/store/report/CLI/runner/migration cases, SmartRecruiters parsing/reuse/
+pagination, Gemini filtering and the review cache, Arbeitnow evaluation report/gates/
+route, email notifications, domain-counts persistence, account deletion, and route
+handlers invoked directly via `Request` objects.
 
 E2E: a Playwright suite in `e2e/` (`playwright.config.ts` boots `pnpm dev` locally and
 `pnpm start` in CI; a secret-gated `/api/test/e2e-login` route stands in for Google
@@ -1092,16 +1164,24 @@ Recent additive migrations in this wave: `20261230135000_add_smartrecruiters_des
 (`source_fetch_attempts` + `cron_logs_v2.run_id`),
 `20261230145000_source_fetch_attempts_hardening.sql` (`new_job_ids` parity constraint),
 `20261230150000_source_schedule_state.sql` (standalone `source_schedule_state` keyed
-`(company_id, mode)` with RLS/no policies and service-role grants), and
+`(company_id, mode)` with RLS/no policies and service-role grants),
 `20261230155000_source_schedule_state_hardening.sql` (`updated_at` touch trigger +
-explicit service-role delete grant). The telemetry/hydration migration headers record
-rollback: `source_fetch_attempts` is a standalone table that can be dropped without
-affecting scraping or cursor state, and `cron_logs_v2.run_id` may remain or be dropped;
-SmartRecruiters rollback flags disable reuse/paging behavior without reverting schema
-or parsing safeguards. `source_schedule_state` is likewise standalone and rolls back
-with `drop table if exists public.source_schedule_state` (the hardening trigger/function
-may be dropped and the delete grant revoked separately); C3 selection/ingestion never
-reads or writes it.
+explicit service-role delete grant), and
+`20261230160000_source_schedule_shadow_observations.sql` (standalone
+`source_schedule_shadow_observations` keyed `run_id`, RLS/no policies,
+service-role-only select/insert/update/delete). The telemetry/hydration migration
+headers record rollback: `source_fetch_attempts` is a standalone table that can be
+dropped without affecting scraping or cursor state, and `cron_logs_v2.run_id` may
+remain or be dropped; SmartRecruiters rollback flags disable reuse/paging behavior
+without reverting schema or parsing safeguards. Both `source_schedule_state` and
+`source_schedule_shadow_observations` are standalone: rollback is
+`drop table if exists public.source_schedule_state` (hardening trigger/function may be
+dropped and delete grant revoked separately) and
+`drop table if exists public.source_schedule_shadow_observations`; shadow collection is
+disabled independently by `SOURCE_SCHEDULE_SHADOW_ENABLED=false/0/off/no`. C3
+selection/ingestion never reads or writes `source_schedule_state`; shadow observation
+loads it read-only and never writes it, and no production scheduler reads the state or
+shadow observation tables.
 
 ---
 
@@ -1126,6 +1206,7 @@ RAW_JOB_LINEAGE_ENABLED=          # optional; default on — 0/false/off/no disa
 SOURCE_FETCH_TELEMETRY_ENABLED=   # optional; default on — 0/false/off/no disables source_fetch_attempts collection
 SMARTRECRUITERS_REUSE_DISABLED=   # optional; default off — 1/true/on/yes disables fresh-description reuse skipping
 SMARTRECRUITERS_PAGING_DISABLED=  # optional; default off — 1/true/on/yes returns to first-page enumeration
+SOURCE_SCHEDULE_SHADOW_ENABLED=   # optional; default on — 0/false/off/no disables shadow observation recording and DB access
 ARBEITNOW_REPORT_ENV_FILE=        # optional CLI-only dotenv path for scripts/arbeitnow-evaluation-report.ts (default .env.local)
 ```
 
