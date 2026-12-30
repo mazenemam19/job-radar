@@ -212,6 +212,23 @@ describe("getMatchedLevels", () => {
     const job = makeJob({ title: "Lead Developer" });
     expect(getMatchedLevels(job, settings)).toContain("senior");
   });
+
+  it("ignores seniority keyword mentions in the description", () => {
+    const job = makeJob({
+      title: "Working Student Frontend Developer",
+      description:
+        "You will report to a senior engineering manager, a staff mentor, and a lead architect.",
+    });
+    expect(getMatchedLevels(job, DEFAULT_SETTINGS)).toEqual([]);
+  });
+
+  it("uses the title when title and description seniority levels conflict", () => {
+    const job = makeJob({
+      title: "Junior Frontend Developer",
+      description: "You will report to a senior staff lead architect.",
+    });
+    expect(getMatchedLevels(job, DEFAULT_SETTINGS)).toEqual(["junior"]);
+  });
 });
 
 describe("getDisplaySeniorityBadge", () => {
@@ -237,6 +254,22 @@ describe("getDisplaySeniorityBadge", () => {
 
   it("returns Junior when only junior matches", () => {
     const job = makeJob({ title: "Junior Developer" });
+    expect(getDisplaySeniorityBadge(job, DEFAULT_SETTINGS)).toBe("junior");
+  });
+
+  it("ignores description-only seniority mentions", () => {
+    const job = makeJob({
+      title: "Werkstudent Frontend Support",
+      description: "You will support the team and report to a senior lead architect.",
+    });
+    expect(getDisplaySeniorityBadge(job, DEFAULT_SETTINGS)).toBeNull();
+  });
+
+  it("keeps the title-derived badge when the description mentions other levels", () => {
+    const job = makeJob({
+      title: "Junior Developer",
+      description: "You will report to a senior staff lead architect.",
+    });
     expect(getDisplaySeniorityBadge(job, DEFAULT_SETTINGS)).toBe("junior");
   });
 });
@@ -288,6 +321,110 @@ describe("passesSeniorityGate", () => {
     const staffOnly: ResolvedSettings = { ...DEFAULT_SETTINGS, seniority_levels: ["staff"] };
     expect(passesSeniorityGate(job, seniorOnly)).toBe(true);
     expect(passesSeniorityGate(job, staffOnly)).toBe(true);
+  });
+
+  it("passes working-student and Werkstudent titles when only descriptions mention unselected levels", () => {
+    const settings: ResolvedSettings = { ...DEFAULT_SETTINGS, seniority_levels: ["junior", "mid"] };
+    const postings = [
+      {
+        title: "Working Student Frontend Developer",
+        description: "You will report to a senior engineer.",
+      },
+      {
+        title: "Working Student React Developer",
+        description: "You will report to a senior engineering manager.",
+      },
+      {
+        title: "Werkstudent Frontend Support",
+        description: "You will support the team and report to a senior team lead.",
+      },
+      {
+        title: "Werkstudent Design Helper",
+        description: "You will work with a lead architect and a staff mentor.",
+      },
+      {
+        title: "Working Student Data Support",
+        description: "You will support a staff manager and a principal architect.",
+      },
+    ];
+    for (const posting of postings) {
+      expect(passesSeniorityGate(makeJob(posting), settings)).toBe(true);
+    }
+  });
+
+  it("still rejects titles that advertise unselected seniority levels", () => {
+    const settings: ResolvedSettings = { ...DEFAULT_SETTINGS, seniority_levels: ["junior", "mid"] };
+    const titles = [
+      "Senior Engineer",
+      "Staff Engineer",
+      "Lead Frontend Developer",
+      "Principal Architect",
+      "Head of Engineering",
+      "Director of Engineering",
+      "Senior Staff Engineer",
+    ];
+    for (const title of titles) {
+      const job = makeJob({
+        title,
+        description: "Working student React and TypeScript role reporting to a senior mentor.",
+      });
+      expect(passesSeniorityGate(job, settings)).toBe(false);
+    }
+  });
+
+  it("keeps unlabelled titles passing even when descriptions mention unselected levels", () => {
+    const job = makeJob({
+      title: "Frontend Engineer",
+      description: "You will report to a senior staff lead architect and engineering manager.",
+    });
+    const settings: ResolvedSettings = { ...DEFAULT_SETTINGS, seniority_levels: ["junior", "mid"] };
+    expect(passesSeniorityGate(job, DEFAULT_SETTINGS)).toBe(true);
+    expect(passesSeniorityGate(job, settings)).toBe(true);
+  });
+
+  it("keeps selected junior and mid title behavior unchanged", () => {
+    const studentSettings: ResolvedSettings = {
+      ...DEFAULT_SETTINGS,
+      seniority_levels: ["junior", "mid"],
+    };
+    const junior = makeJob({
+      title: "Junior Frontend Developer",
+      description: "You will report to a senior staff lead architect.",
+    });
+    const mid = makeJob({
+      title: "Mid-level Frontend Developer",
+      description: "You will report to a senior staff lead architect.",
+    });
+    expect(passesSeniorityGate(junior, studentSettings)).toBe(true);
+    expect(passesSeniorityGate(mid, studentSettings)).toBe(true);
+    expect(passesSeniorityGate(junior, DEFAULT_SETTINGS)).toBe(false);
+    expect(passesSeniorityGate(mid, DEFAULT_SETTINGS)).toBe(false);
+  });
+
+  it("uses the title when role headings and descriptions genuinely conflict", () => {
+    const studentSettings: ResolvedSettings = {
+      ...DEFAULT_SETTINGS,
+      seniority_levels: ["junior", "mid"],
+    };
+    const seniorTitleWithStudentDescription = makeJob({
+      title: "Senior Engineer",
+      description: "Working student React role reporting to a lead architect.",
+    });
+    expect(passesSeniorityGate(seniorTitleWithStudentDescription, studentSettings)).toBe(false);
+
+    const studentTitleWithSeniorDescription = makeJob({
+      title: "Working Student React Developer",
+      description: "Senior-level ownership with lead architecture and staff mentoring.",
+    });
+    expect(passesSeniorityGate(studentTitleWithSeniorDescription, studentSettings)).toBe(true);
+
+    const juniorTitleWithSelectedSeniorDescription = makeJob({
+      title: "Junior Frontend Developer",
+      description: "You will report to a senior staff lead architect.",
+    });
+    expect(passesSeniorityGate(juniorTitleWithSelectedSeniorDescription, DEFAULT_SETTINGS)).toBe(
+      false,
+    );
   });
 });
 
@@ -500,6 +637,17 @@ describe("passesSettingsGate", () => {
       description: "React and TS",
     });
     expect(passesSettingsGate(job, DEFAULT_SETTINGS)).toBe(false);
+  });
+
+  it("passes a student-level title whose description only mentions senior staff", () => {
+    const job = makeJob({
+      title: "Working Student React Developer",
+      description:
+        "React and TypeScript role. You will report to a senior engineering manager, staff mentor, and lead architect.",
+    });
+    const settings: ResolvedSettings = { ...DEFAULT_SETTINGS, seniority_levels: ["junior", "mid"] };
+    expect(passesSettingsGate(job, settings)).toBe(true);
+    expect(scoreJob(job, settings)).not.toBeNull();
   });
 
   it("filters out backend roles", () => {

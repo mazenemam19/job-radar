@@ -21,17 +21,17 @@ function buildLevelRegex(terms: string[]): RegExp {
 }
 
 /**
- * Returns the set of seniority levels a job's text matches.
- * Multi-label: a job can match zero, one, or several levels simultaneously
+ * Returns the set of seniority levels a job's title matches.
+ * Multi-label: a title can match zero, one, or several levels simultaneously
  * (e.g. "Senior Staff Engineer" matches both Senior and Staff).
  */
 export function getMatchedLevels(job: RawJob, settings: ResolvedSettings): SeniorityLevel[] {
-  const text = `${job.title} ${job.description}`;
+  const title = job.title;
   const levels: SeniorityLevel[] = [];
-  if (buildLevelRegex(settings.junior_keywords).test(text)) levels.push("junior");
-  if (buildLevelRegex(settings.mid_keywords).test(text)) levels.push("mid");
-  if (buildLevelRegex(settings.senior_keywords).test(text)) levels.push("senior");
-  if (buildLevelRegex(settings.staff_keywords).test(text)) levels.push("staff");
+  if (buildLevelRegex(settings.junior_keywords).test(title)) levels.push("junior");
+  if (buildLevelRegex(settings.mid_keywords).test(title)) levels.push("mid");
+  if (buildLevelRegex(settings.senior_keywords).test(title)) levels.push("senior");
+  if (buildLevelRegex(settings.staff_keywords).test(title)) levels.push("staff");
   return levels;
 }
 
