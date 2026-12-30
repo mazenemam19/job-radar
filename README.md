@@ -53,7 +53,9 @@ RemoteOK, Himalayas, Arbeitnow, WeWorkRemotely, and Working Nomads job boards
 (board-level connectors: one catalog row each, many hiring companies), plus
 FAU Jobs (Friedrich-Alexander-Universität's jobs RSS feed, a single-employer
 feed-only ingest: title, link, and posting date only, with no description or
-location and no HTML detail fetch). New companies can be submitted publicly at
+location and no HTML detail fetch). SmartRecruiters walks its postings in guarded
+offset pages and hydrates descriptions with 7-day freshness reuse and bounded
+detail budgets. New companies can be submitted publicly at
 `/submit` and approved by an admin at `/admin/submissions`.
 
 The interface is available in English and German (language toggle in the
@@ -146,7 +148,8 @@ Per-user opt-out (`/settings` → Email Alerts, default on):
   `raw_jobs`, `user_jobs_cache`, `user_settings`, `default_settings`,
   `app_config`, `cron_logs_v2`, `ats_submissions`, `salary_reports`,
   `tracker_entries`, `user_job_gemini_reviews`, `user_emailed_job_candidates`,
-  `cron_run_lock`. Schema changes apply via `supabase db push` against the
+  `cron_run_lock`, `source_fetch_attempts`. Schema changes apply via
+  `supabase db push` against the
   synced migration registry (destructive one-off runs aside — see
   `supabase/manual-migrations/`).
 - **AI**: Each user supplies their own Gemini API key (`user_profiles.gemini_api_key`).
@@ -177,6 +180,9 @@ Non-exhaustive — see ARCHITECTURE §13 for the full variable contract.
 - `pnpm gen:types` / `pnpm check:db-types` — regenerate or verify the committed
   Supabase types (the latter gates `git push`).
 - `pnpm run backfill-country-codes` — idempotent location-normalization backfill.
+- `pnpm run backfill-employment-evidence` — idempotent employment-evidence
+  reconciliation for stored `working_student` tags (dry run by default; pass
+  `--apply` to update `employment_types`).
 
 ### Admin
 
@@ -184,10 +190,13 @@ Non-exhaustive — see ARCHITECTURE §13 for the full variable contract.
 user management, company management, global defaults, pending submissions,
 Workable rate-limit status, and a lock-protected manual cron rerun.
 
-Admin-only read-only diagnostic route: `GET /api/admin/student-attribution`
+Admin-only read-only diagnostic routes: `GET /api/admin/student-attribution`
 returns the student-matching gate attribution report over a frozen Germany-pilot
-profile (`germany_pilot_defaults`) with no connector, Gemini, cron, email, or
-database writes.
+profile (`germany_pilot_defaults`), including working-student evidence categories;
+`GET /api/admin/source-yield` returns the frozen rolling 7/28-day source fetch
+yield report from `source_fetch_attempts` (paginating all attempts in the window).
+Both make no connector, Gemini, cron, email, scheduler, ranking, or database
+write changes.
 
 ---
 
