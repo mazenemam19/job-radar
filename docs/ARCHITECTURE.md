@@ -45,7 +45,7 @@ flowchart TB
     subgraph Lib["src/lib"]
         Runner["runner.ts"]
         AtsBridge["ats-bridge.ts"]
-        AtsUtils["sources/ats/<br/>11 ATS fetchers"]
+        AtsUtils["sources/ats/<br/>13 ATS fetchers"]
         SettingsLib["settings.ts"]
         Scoring["scoring.ts"]
         GeminiLib["gemini*.ts"]
@@ -190,7 +190,7 @@ GitHub Actions (cron.yml, 07:00 + 16:00 UTC)
           HARD_FETCH_CUTOFF_MS (250s) ceilings how long the phase is waited
           for before moving on with whatever's been fetched
        5. fetchCompany() [ats-bridge.ts] dispatches to the right ATS
-          fetcher in sources/ats/ (11 ATS types), normalizes
+          fetcher in sources/ats/ (13 ATS types), normalizes
           the result into RawJob, and flags date_unknown jobs
        6. Upsert all jobs into raw_jobs (chunks of 500, ON CONFLICT id)
        7. Bump app_config.last_cron_at → invalidates every user's cache
@@ -384,12 +384,14 @@ survived the free stages:
 
 ## 7. ATS ingestion layer
 
-Eleven independent ATS fetchers live in `src/lib/sources/ats/` — Greenhouse,
+Thirteen independent ATS fetchers live in `src/lib/sources/ats/` — Greenhouse,
 Lever, Ashby, Workable, Teamtailor, Breezy, SmartRecruiters, BambooHR,
-Remotive, RemoteOK, and Himalayas — each returning a normalized `Job[]`;
-`ats-utils.ts` re-exports them as the stable facade. Remotive, RemoteOK, and
-Himalayas are job boards rather than per-company ATSes: one catalog row each
-(country-less `🌍` flag) dispatches the whole public feed, each listing's own
+Remotive, RemoteOK, Himalayas, Arbeitnow, and WeWorkRemotely — each returning a
+normalized `Job[]`; `ats-utils.ts` re-exports them as the stable facade.
+Remotive, RemoteOK, Himalayas, Arbeitnow, and WeWorkRemotely are job boards
+rather than per-company ATSes: one catalog row each (Worldwide `🌍` flag, so
+`source_country_code` stays NULL and board listings never get an HQ chip or
+source-country toggle) dispatches the whole public feed, each listing's own
 company becomes the job's `company`, and `source_name` stays the board name —
 the source mention the feeds' terms require, alongside the listing URL linking
 back to it. RemoteOK's feed starts with a legal-notice element that the fetcher
@@ -398,7 +400,16 @@ region guards. Himalayas' feed is cursor-paginated, so the fetcher walks at
 most five pages (the 100 most recently updated listings) with 300 ms pacing
 between pages, dedupes by `guid`, drops listings past `expiryDate`, keeps
 `applicationLink` verbatim (including `utm_source=api`) as the apply URL, and
-derives a compact slug-based id from the guid URL.
+derives a compact slug-based id from the guid URL. Arbeitnow's feed is
+page-numbered (300/page), so the fetcher walks at most three pages (the 900
+newest listings) with 300 ms pacing, dedupes by slug (fallback url), skips
+malformed entries, and maps `job_types` through the employment-type
+normalizer. WeWorkRemotely serves one all-jobs RSS feed (~100 items, TTL 60):
+the fetcher caps the body at 2 MB, scans items/tags linearly without an XML
+dependency, decodes entities/CDATA, drops expired items, splits the
+`Company: Role` title, maps an unrestricted `Anywhere in the World` region to
+"Worldwide" (ignoring the company-HQ state field) and restricted regions to
+region + country, and derives compact slug ids from `weworkremotely.com` guids.
 Shared concerns handled across these files:
 
 - **Relative date parsing** (`parseRelativeDate`) and **posting-level normalization**
@@ -415,7 +426,9 @@ Shared concerns handled across these files:
   type instead of each fetcher repeating (and drifting on) the same three failure
   modes; `safeFetchJson` wraps `safeFetch` + `parseJsonBody` for the common case,
   and `workable.ts` calls `parseJsonBody` directly on the `Response` its own queued
-  fetch already produced. All 11 fetchers use one or the other for their list-call.
+  fetch already produced. All 13 fetchers route their list-call through `safeFetch`
+  (the JSON fetchers via `safeFetchJson`/`parseJsonBody`; WeWorkRemotely reads the
+  RSS text via `safeFetch` and rejects oversized bodies before parsing).
   Two fetchers' per-job detail-fetch fan-out (`workable.ts`, `bamboohr.ts`) are left
   on their own inline `res.ok`/`try-catch` handling by design — a bad detail
   response there already degrades gracefully (falls back to the list description)
@@ -451,15 +464,19 @@ Shared concerns handled across these files:
   disk between cron runs. Lane counts and the 90s ceiling are informed defaults, not
   measured ones — none of these ATS types publish a rate limit for their
   unauthenticated endpoints, so they're tuned against `cron_logs_v2` duration and
-  429 count after live runs, not a documented number. Remotive, RemoteOK, and
-  Himalayas are the exceptions: Remotive's public feed documents a stated policy
-  (a couple of requests per day, max 4, > 2/min blocked), recorded in the module
-  header; RemoteOK's notice states no numeric limit (the twice-daily single
-  fetch is conservative), also recorded in its header; Himalayas' free public
-  API needs no key (an optional key lifts limits to 60 requests/minute and
-  10,000/day), and its bounded 5-page walk with 300 ms pacing sits well inside
-  that allowance — all recorded in each module header; the cron's twice-daily
-  fetch sits inside the Remotive policy.
+  429 count after live runs, not a documented number. Remotive, RemoteOK,
+  Himalayas, Arbeitnow, and WeWorkRemotely are the exceptions: Remotive's public
+  feed documents a stated policy (a couple of requests per day, max 4, > 2/min
+  blocked), recorded in the module header; RemoteOK's notice states no numeric
+  limit (the twice-daily single fetch is conservative), also recorded in its
+  header; Himalayas' free public API needs no key (an optional key lifts limits
+  to 60 requests/minute and 10,000/day), and its bounded 5-page walk with 300 ms
+  pacing sits well inside that allowance; Arbeitnow's free API terms ask not to
+  abuse and to link back (no numeric limit), served by its bounded 3-page walk
+  with 300 ms pacing; WeWorkRemotely is a public RSS feed with no numeric limit,
+  served by one bounded pull per run honoring its 60-second TTL — all recorded
+  in each module header; the cron's twice-daily fetch sits inside the Remotive
+  policy.
 - **Logging**: `safeFetch`/`fetchWorkableUrl` (per request: host/slug, attempt,
   status, elapsed ms), `fetch-jobs.ts` (per company+mode: dispatch start, done, or
   skipped-past-deadline), and `runner.ts` (per phase: companies loaded, workable
@@ -582,7 +599,7 @@ src/
 ├── lib/
 │   ├── runner.ts                  # Cron orchestrator (companies → raw_jobs)
 │   ├── ats-bridge.ts              # DB row → ATS fetcher adapter
-│   ├── sources/ats-utils.ts       # Stable facade over sources/ats/ (11 fetchers + shared utilities)
+│   ├── sources/ats-utils.ts       # Stable facade over sources/ats/ (13 fetchers + shared utilities)
 │   ├── settings.ts                # Default ⊕ user settings resolution
 │   ├── scoring.ts                 # Date/settings gates + scoring + merge/dedupe
 │   ├── gemini.ts                  # Per-user Gemini filtering + strategy (fallback/batch/review-cache in sibling files)
