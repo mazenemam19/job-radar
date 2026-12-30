@@ -18,7 +18,9 @@ import {
  *   expired work oldest-first.
  * - Detail requests are bounded by min(listed, 100) per company and 100 per
  *   crawl run, with concurrency 5 and the shared host-lane and abort
- *   semantics from safeFetch. Aborted runs never launch further requests.
+ *   semantics from safeFetch. Full paginated listings hydrate all deduped
+ *   postings through this same budget; overflow stays deferred and visible.
+ *   Aborted runs never launch further requests.
  * - description_hydrated_at advances only after a 2xx response yields
  *   validated nonempty ad text; the runner flushes it after raw-job upsert.
  * - Rollback: SMARTRECRUITERS_REUSE_DISABLED=1 disables reuse skipping while
@@ -60,6 +62,11 @@ export interface HydrationCounts {
   deferred: number;
   blankInvalid: number;
   budgetDeferred: number;
+  detailRequests: number;
+  due: number;
+  dueNew: number;
+  dueStale: number;
+  ageStarved: number;
 }
 
 let globalDetailRequestsUsed = 0;
@@ -206,7 +213,7 @@ export async function hydrateSelectedDueJobs(
   selected: DueJob[],
   outcomes: Array<ResolvedJobOutcome | undefined>,
   signal?: AbortSignal,
-): Promise<void> {
+): Promise<number> {
   let cursor = 0;
   let attemptsLaunched = 0;
   while (cursor < selected.length && !signal?.aborted) {
@@ -237,6 +244,7 @@ export async function hydrateSelectedDueJobs(
     0,
     globalDetailRequestsUsed - (selected.length - attemptsLaunched),
   );
+  return attemptsLaunched;
 }
 
 export function rememberHydratedOutcomes(
