@@ -34,8 +34,16 @@ export function getKnownWorkableDescription(canonicalId: string): string | undef
   return knownWorkableJobs.get(canonicalId);
 }
 
-const MAX_KNOWN_SMART_RECRUITERS = 5000;
-let knownSmartRecruitersJobs = new Map<string, string>();
+export interface KnownSmartRecruitersJob {
+  description: string;
+  hydratedAt: string | null;
+}
+
+const SMART_RECRUITERS_PAGE_SIZE = 1000;
+const SMART_RECRUITERS_FLUSH_CHUNK_SIZE = 100;
+
+let knownSmartRecruitersJobs = new Map<string, KnownSmartRecruitersJob>();
+let pendingSmartRecruitersHydrations = new Map<string, string>();
 
 /**
  * Canonical raw_jobs.id for a SmartRecruiters posting, matching the identity
@@ -49,22 +57,101 @@ export function smartRecruitersDescriptionKey(
   return canonicalPostingId("smartrecruiters", `sr_${slug}_${providerId}`, url);
 }
 
-export function rememberSmartRecruitersDescription(canonicalId: string, description: string): void {
-  if (!description.trim()) return;
-  if (
-    !knownSmartRecruitersJobs.has(canonicalId) &&
-    knownSmartRecruitersJobs.size >= MAX_KNOWN_SMART_RECRUITERS
-  ) {
-    const oldest = knownSmartRecruitersJobs.keys().next().value;
-    if (oldest !== undefined) knownSmartRecruitersJobs.delete(oldest);
+/**
+ * Loads the complete SmartRecruiters known-text set with paginated reads,
+ * keyed by canonical raw_jobs.id. A failed page clears the cache so the run
+ * fails safe by hydrating instead of skipping on an incomplete snapshot.
+ */
+export async function loadKnownSmartRecruitersJobsFromDB(): Promise<void> {
+  const { createAdminClient } = await import("@/lib/supabase/admin");
+  const db = createAdminClient();
+  const loaded = new Map<string, KnownSmartRecruitersJob>();
+  let from = 0;
+  try {
+    for (;;) {
+      const { data, error } = await db
+        .from("raw_jobs")
+        .select("id, description, description_hydrated_at")
+        .eq("ats_type", "smartrecruiters")
+        .order("id", { ascending: true })
+        .range(from, from + SMART_RECRUITERS_PAGE_SIZE - 1);
+      if (error) {
+        console.error(
+          "[known-jobs] loadKnownSmartRecruitersJobsFromDB select failed:",
+          error.message,
+        );
+        knownSmartRecruitersJobs = new Map();
+        return;
+      }
+      const rows = data ?? [];
+      for (const row of rows) {
+        loaded.set(row.id, {
+          description: row.description ?? "",
+          hydratedAt: row.description_hydrated_at ?? null,
+        });
+      }
+      if (rows.length < SMART_RECRUITERS_PAGE_SIZE) break;
+      from += SMART_RECRUITERS_PAGE_SIZE;
+    }
+  } catch (err) {
+    console.error("[known-jobs] loadKnownSmartRecruitersJobsFromDB threw:", err);
+    knownSmartRecruitersJobs = new Map();
+    return;
   }
-  knownSmartRecruitersJobs.set(canonicalId, description);
+  knownSmartRecruitersJobs = loaded;
 }
 
-export function getKnownSmartRecruitersDescription(canonicalId: string): string | undefined {
+export function getKnownSmartRecruitersJob(
+  canonicalId: string,
+): KnownSmartRecruitersJob | undefined {
   return knownSmartRecruitersJobs.get(canonicalId);
+}
+
+export function rememberSmartRecruitersDescription(
+  canonicalId: string,
+  description: string,
+  hydratedAt: string = new Date().toISOString(),
+): void {
+  if (!description.trim()) return;
+  knownSmartRecruitersJobs.set(canonicalId, { description, hydratedAt });
+  pendingSmartRecruitersHydrations.set(canonicalId, hydratedAt);
+}
+
+export async function flushSmartRecruitersHydrationsToDB(): Promise<void> {
+  if (pendingSmartRecruitersHydrations.size === 0) return;
+  const { createAdminClient } = await import("@/lib/supabase/admin");
+  const db = createAdminClient();
+  const byTimestamp = new Map<string, string[]>();
+  for (const [id, hydratedAt] of pendingSmartRecruitersHydrations) {
+    const ids = byTimestamp.get(hydratedAt);
+    if (ids) ids.push(id);
+    else byTimestamp.set(hydratedAt, [id]);
+  }
+
+  for (const [hydratedAt, ids] of byTimestamp) {
+    for (let i = 0; i < ids.length; i += SMART_RECRUITERS_FLUSH_CHUNK_SIZE) {
+      const chunk = ids.slice(i, i + SMART_RECRUITERS_FLUSH_CHUNK_SIZE);
+      const { error } = await db
+        .from("raw_jobs")
+        .update({ description_hydrated_at: hydratedAt })
+        .in("id", chunk);
+      if (error) {
+        console.error(
+          "[known-jobs] flushSmartRecruitersHydrationsToDB update failed:",
+          error.message,
+        );
+        continue;
+      }
+      for (const id of chunk) {
+        if (pendingSmartRecruitersHydrations.get(id) === hydratedAt) {
+          pendingSmartRecruitersHydrations.delete(id);
+        }
+      }
+    }
+  }
 }
 
 export function resetKnownSmartRecruitersDescriptions(): void {
   knownSmartRecruitersJobs = new Map();
+  pendingSmartRecruitersHydrations = new Map();
 }

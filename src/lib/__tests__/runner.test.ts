@@ -31,6 +31,7 @@ interface ChainMock extends PromiseLike<{ data: unknown; error: unknown }> {
   neq: ReturnType<typeof vi.fn>;
   in: ReturnType<typeof vi.fn>;
   order: ReturnType<typeof vi.fn>;
+  range: ReturnType<typeof vi.fn>;
   limit: ReturnType<typeof vi.fn>;
   single: ReturnType<typeof vi.fn>;
   insert: ReturnType<typeof vi.fn>;
@@ -64,6 +65,7 @@ function makeChain(data: unknown, error: unknown = null): ChainMock {
   self.neq = vi.fn().mockReturnValue(self);
   self.in = vi.fn().mockReturnValue(self);
   self.order = vi.fn().mockReturnValue(self);
+  self.range = vi.fn().mockReturnValue(self);
   self.limit = vi.fn().mockReturnValue(self);
   self.single = vi.fn().mockImplementation(resolve);
   self.insert = vi.fn().mockImplementation(resolve);

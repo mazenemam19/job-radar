@@ -1,97 +1,39 @@
 import type { ATSConfig, ATSRawInput, FetcherResult, SRJob } from "@/types";
 import type { JobMode } from "@/lib/types";
-import { parseJsonBody, safeFetch, safeFetchJson } from "./http";
-import { processJobs, stripHtml, pLimit } from "./job-processing";
+import { safeFetchJson } from "./http";
+import { processJobs } from "./job-processing";
 import {
-  getKnownSmartRecruitersDescription,
-  rememberSmartRecruitersDescription,
-  smartRecruitersDescriptionKey,
-} from "./known-jobs";
+  isRecord,
+  employmentLabel,
+  stringOrNull,
+  smartRecruitersListingUrl,
+  type DetailFailureReason,
+} from "./smart-recruiters-detail";
+import {
+  hydrateSelectedDueJobs,
+  isSmartRecruitersReuseEnabled,
+  planSmartRecruitersHydration,
+  rememberHydratedOutcomes,
+  resetSmartRecruitersDetailBudget,
+  selectBudgetedDueJobs,
+  SMARTRECRUITERS_DESCRIPTION_TTL_MS,
+  SMARTRECRUITERS_DETAIL_CONCURRENCY,
+  SMARTRECRUITERS_MAX_DETAIL_REQUESTS_PER_COMPANY,
+  SMARTRECRUITERS_MAX_DETAIL_REQUESTS_PER_RUN,
+  type HydrationCounts,
+  type ResolvedJobOutcome,
+} from "./smart-recruiters-hydration";
 
-const SECTION_PRIORITY = [
-  { key: "jobDescription", defaultLabel: "Job Description" },
-  { key: "qualifications", defaultLabel: "Qualifications" },
-  { key: "additionalInformation", defaultLabel: "Additional Information" },
-  { key: "companyDescription", defaultLabel: "Company Description" },
-] as const;
-
-type DetailFailureReason = "network" | "http" | "json" | "schema" | "blank";
-
-interface SmartRecruitersHydrationCounts {
-  listed: number;
-  hydrated: number;
-  staleFallback: number;
-  failed: number;
-  deferred: number;
-  blankInvalid: number;
-}
-
-type DetailOutcome =
-  | { kind: "hydrated"; description: string }
-  | { kind: "failed"; reason: DetailFailureReason };
-
-type ResolvedJobOutcome =
-  | { kind: "usable"; description: string; stale: boolean; reason?: DetailFailureReason }
-  | { kind: "deferred"; reason: DetailFailureReason };
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-export type SmartRecruitersDetailParseResult =
-  | { ok: true; description: string }
-  | { ok: false; reason: "schema" | "blank" };
-
-function stringOrNull(value: unknown): string | null {
-  return typeof value === "string" ? value : null;
-}
-
-function employmentLabel(value: unknown): string | null {
-  if (typeof value === "string" && value.trim()) return value.trim();
-  if (isRecord(value) && typeof value.label === "string" && value.label.trim())
-    return value.label.trim();
-  return null;
-}
-
-function optionalString(record: Record<string, unknown>, key: string): string | null | undefined {
-  const value = record[key];
-  if (value === undefined) return null;
-  return typeof value === "string" ? value : undefined;
-}
-
-function readSection(
-  rawSection: unknown,
-  defaultLabel: string,
-): { ok: true; part: string | null } | { ok: false } {
-  if (rawSection == null) return { ok: true, part: null };
-  if (!isRecord(rawSection)) return { ok: false };
-  const title = optionalString(rawSection, "title");
-  const text = optionalString(rawSection, "text");
-  if (title === undefined || text === undefined) return { ok: false };
-
-  const strippedText = text ? stripHtml(text) : "";
-  if (!strippedText) return { ok: true, part: null };
-  const label = title ? stripHtml(title) : "";
-  return { ok: true, part: `${label || defaultLabel}\n${strippedText}` };
-}
-
-export function parseSmartRecruitersDetail(payload: unknown): SmartRecruitersDetailParseResult {
-  if (!isRecord(payload)) return { ok: false, reason: "schema" };
-  const jobAd = payload.jobAd;
-  if (!isRecord(jobAd)) return { ok: false, reason: "schema" };
-  const sections = jobAd.sections;
-  if (!isRecord(sections)) return { ok: false, reason: "schema" };
-
-  const parts: string[] = [];
-  for (const { key, defaultLabel } of SECTION_PRIORITY) {
-    const section = readSection(sections[key], defaultLabel);
-    if (!section.ok) return { ok: false, reason: "schema" };
-    if (section.part) parts.push(section.part);
-  }
-
-  if (parts.length === 0) return { ok: false, reason: "blank" };
-  return { ok: true, description: parts.join("\n\n") };
-}
+export { parseSmartRecruitersDetail } from "./smart-recruiters-detail";
+export type { SmartRecruitersDetailParseResult } from "./smart-recruiters-detail";
+export {
+  isSmartRecruitersReuseEnabled,
+  resetSmartRecruitersDetailBudget,
+  SMARTRECRUITERS_DESCRIPTION_TTL_MS,
+  SMARTRECRUITERS_DETAIL_CONCURRENCY,
+  SMARTRECRUITERS_MAX_DETAIL_REQUESTS_PER_COMPANY,
+  SMARTRECRUITERS_MAX_DETAIL_REQUESTS_PER_RUN,
+};
 
 function normalizeListItem(item: unknown): SRJob | null {
   if (!isRecord(item)) return null;
@@ -125,66 +67,37 @@ function parseListResponse(data: unknown): { ok: true; content: SRJob[] } | { ok
   return { ok: true, content };
 }
 
-async function fetchDetail(r: SRJob, signal?: AbortSignal): Promise<DetailOutcome> {
-  try {
-    const res = await safeFetch(r.ref, undefined, undefined, signal);
-    if (!res) return { kind: "failed", reason: "network" };
-    if (!res.ok) return { kind: "failed", reason: "http" };
-    const parsed = await parseJsonBody<unknown>(res);
-    if (!parsed.ok) return { kind: "failed", reason: "json" };
-    const extracted = parseSmartRecruitersDetail(parsed.data);
-    if (!extracted.ok) return { kind: "failed", reason: extracted.reason };
-    return { kind: "hydrated", description: extracted.description };
-  } catch {
-    return { kind: "failed", reason: signal?.aborted ? "network" : "json" };
-  }
-}
-
-async function resolveJobOutcome(
-  c: ATSConfig,
-  r: SRJob,
-  signal?: AbortSignal,
-): Promise<ResolvedJobOutcome> {
-  const listingUrl = `https://jobs.smartrecruiters.com/${c.slug}/${r.id}`;
-  const knownKey = smartRecruitersDescriptionKey(c.slug, r.id, listingUrl);
-  const detail = await fetchDetail(r, signal);
-  if (detail.kind === "hydrated") {
-    rememberSmartRecruitersDescription(knownKey, detail.description);
-    return { kind: "usable", description: detail.description, stale: false };
-  }
-  const prior = getKnownSmartRecruitersDescription(knownKey);
-  if (prior && prior.trim().length > 0) {
-    return { kind: "usable", description: prior, stale: true, reason: detail.reason };
-  }
-  return { kind: "deferred", reason: detail.reason };
-}
-
 function hydrationWarning(
-  counts: SmartRecruitersHydrationCounts,
+  counts: HydrationCounts,
   reasons: Record<DetailFailureReason, number>,
 ): string {
   const staleNote =
     counts.staleFallback > 0 ? " — stale fallback retained prior nonblank descriptions" : "";
+  const reuseNote =
+    counts.cacheReused > 0 ? " — fresh known descriptions reused without detail requests" : "";
   return (
     `SmartRecruiters hydration: listed=${counts.listed} hydrated=${counts.hydrated} ` +
     `staleFallback=${counts.staleFallback} failed=${counts.failed} ` +
     `deferred=${counts.deferred} blankInvalid=${counts.blankInvalid} ` +
+    `cacheReused=${counts.cacheReused} ` +
     `(http=${reasons.http} network=${reasons.network} json=${reasons.json} ` +
-    `schema=${reasons.schema} blank=${reasons.blank})${staleNote}`
+    `schema=${reasons.schema} blank=${reasons.blank}) budgetDeferred=${counts.budgetDeferred}` +
+    `${staleNote}${reuseNote}`
   );
 }
 
-function recordFailure(
-  reason: DetailFailureReason,
-  stale: boolean,
-  counts: SmartRecruitersHydrationCounts,
+function recordFailureOutcome(
+  outcome: { reason?: DetailFailureReason },
+  counts: HydrationCounts,
   reasons: Record<DetailFailureReason, number>,
 ): void {
+  if (!outcome.reason) {
+    counts.budgetDeferred += 1;
+    return;
+  }
   counts.failed += 1;
-  if (stale) counts.staleFallback += 1;
-  else counts.deferred += 1;
-  reasons[reason] += 1;
-  if (reason === "schema" || reason === "blank") counts.blankInvalid += 1;
+  reasons[outcome.reason] += 1;
+  if (outcome.reason === "schema" || outcome.reason === "blank") counts.blankInvalid += 1;
 }
 
 function toRawInput(r: SRJob, c: ATSConfig, mode: JobMode, description: string): ATSRawInput {
@@ -192,7 +105,7 @@ function toRawInput(r: SRJob, c: ATSConfig, mode: JobMode, description: string):
     id: `${mode}_sr_${c.slug}_${r.id}`,
     title: r.name,
     location: r.location.fullLocation ?? "",
-    url: `https://jobs.smartrecruiters.com/${c.slug}/${r.id}`,
+    url: smartRecruitersListingUrl(c.slug, r.id),
     postedAt: r.releasedDate,
     description,
     employmentType: employmentLabel(r.typeOfEmployment) ?? r.employmentType ?? undefined,
@@ -205,20 +118,74 @@ function recordOutcome(
   r: SRJob,
   c: ATSConfig,
   mode: JobMode,
-  counts: SmartRecruitersHydrationCounts,
+  counts: HydrationCounts,
   reasons: Record<DetailFailureReason, number>,
   rawInputs: ATSRawInput[],
 ): void {
-  if (!outcome || outcome.kind === "deferred") {
-    recordFailure(outcome?.reason ?? "network", false, counts, reasons);
+  if (!outcome) {
+    recordFailureOutcome({ reason: "network" }, counts, reasons);
+    counts.deferred += 1;
     return;
   }
-  if (outcome.stale) {
-    recordFailure(outcome.reason ?? "network", true, counts, reasons);
-  } else {
-    counts.hydrated += 1;
+  switch (outcome.kind) {
+    case "hydrated":
+      counts.hydrated += 1;
+      rawInputs.push(toRawInput(r, c, mode, outcome.description));
+      return;
+    case "reused":
+      counts.cacheReused += 1;
+      rawInputs.push(toRawInput(r, c, mode, outcome.description));
+      return;
+    case "stale":
+      counts.staleFallback += 1;
+      recordFailureOutcome(outcome, counts, reasons);
+      rawInputs.push(toRawInput(r, c, mode, outcome.description));
+      return;
+    case "deferred":
+      counts.deferred += 1;
+      recordFailureOutcome(outcome, counts, reasons);
+      return;
   }
-  rawInputs.push(toRawInput(r, c, mode, outcome.description));
+}
+
+function collectOutcomes(
+  content: SRJob[],
+  outcomes: Array<ResolvedJobOutcome | undefined>,
+  c: ATSConfig,
+  mode: JobMode,
+): {
+  counts: HydrationCounts;
+  rawInputs: ATSRawInput[];
+  warning: string | null;
+} {
+  const counts: HydrationCounts = {
+    listed: content.length,
+    hydrated: 0,
+    cacheReused: 0,
+    staleFallback: 0,
+    failed: 0,
+    deferred: 0,
+    blankInvalid: 0,
+    budgetDeferred: 0,
+  };
+  const reasons: Record<DetailFailureReason, number> = {
+    network: 0,
+    http: 0,
+    json: 0,
+    schema: 0,
+    blank: 0,
+  };
+  const rawInputs: ATSRawInput[] = [];
+  content.forEach((r, index) => {
+    recordOutcome(outcomes[index], r, c, mode, counts, reasons, rawInputs);
+  });
+  const hasNonCleanOutcome =
+    counts.failed > 0 || counts.deferred > 0 || counts.staleFallback > 0 || counts.cacheReused > 0;
+  return {
+    counts,
+    rawInputs,
+    warning: hasNonCleanOutcome ? hydrationWarning(counts, reasons) : null,
+  };
 }
 
 export async function fetchSmartRecruiters(
@@ -251,36 +218,14 @@ export async function fetchSmartRecruiters(
 
   const { content } = list;
   const rawCount = content.length;
+  const plan = planSmartRecruitersHydration(content, c, t0, isSmartRecruitersReuseEnabled());
+  const selected = selectBudgetedDueJobs(plan, rawCount);
+  await hydrateSelectedDueJobs(selected, plan.outcomes, signal);
+  rememberHydratedOutcomes(plan.outcomes, plan.knownKeysByIndex);
 
-  const outcomes = await pLimit(
-    content.map((r) => () => resolveJobOutcome(c, r, signal)),
-    5,
-  );
-
-  const counts: SmartRecruitersHydrationCounts = {
-    listed: rawCount,
-    hydrated: 0,
-    staleFallback: 0,
-    failed: 0,
-    deferred: 0,
-    blankInvalid: 0,
-  };
-  const reasons: Record<DetailFailureReason, number> = {
-    network: 0,
-    http: 0,
-    json: 0,
-    schema: 0,
-    blank: 0,
-  };
-  const rawInputs: ATSRawInput[] = [];
-
-  content.forEach((r, index) => {
-    recordOutcome(outcomes[index], r, c, mode, counts, reasons, rawInputs);
-  });
-
-  const warning = counts.failed > 0 ? hydrationWarning(counts, reasons) : null;
-
-  if (rawCount > 0 && counts.hydrated + counts.staleFallback === 0) {
+  const { counts, rawInputs, warning } = collectOutcomes(content, plan.outcomes, c, mode);
+  const usableCount = counts.hydrated + counts.cacheReused + counts.staleFallback;
+  if (rawCount > 0 && usableCount === 0) {
     return {
       jobs: [],
       rawCount,

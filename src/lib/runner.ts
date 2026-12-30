@@ -9,7 +9,12 @@ import {
   flushWorkable429sToDB,
   flushDomainCountsToDB,
 } from "./sources/ats-utils";
-import { loadKnownWorkableJobsFromDB } from "./sources/ats/known-jobs";
+import {
+  flushSmartRecruitersHydrationsToDB,
+  loadKnownSmartRecruitersJobsFromDB,
+  loadKnownWorkableJobsFromDB,
+} from "./sources/ats/known-jobs";
+import { resetSmartRecruitersDetailBudget } from "./sources/ats/smart-recruiters";
 import { loadDispatchCursorFromDB, flushDispatchCursorToDB } from "./cron/dispatch-cursor";
 import type { ATSCompanyRow, CronRunResult } from "./types";
 
@@ -68,6 +73,10 @@ export async function runCronJob(
   await loadKnownWorkableJobsFromDB();
   console.log(`[cron] known workable jobs loaded (+${Date.now() - startMs}ms)`);
 
+  await loadKnownSmartRecruitersJobsFromDB();
+  resetSmartRecruitersDetailBudget();
+  console.log(`[cron] known smartrecruiters jobs loaded (+${Date.now() - startMs}ms)`);
+
   await loadDispatchCursorFromDB();
   console.log(`[cron] dispatch cursor loaded (+${Date.now() - startMs}ms)`);
 
@@ -108,6 +117,7 @@ export async function runCronJob(
       `non_persisted=${upsertReport.nonPersistedIds.length} lineage=${upsertReport.lineageEnabled} ` +
       `(+${Date.now() - startMs}ms)`,
   );
+  await flushSmartRecruitersHydrationsToDB();
 
   const prune = await pruneStaleUntrackedRawJobs(db);
   if (!prune.ok) {

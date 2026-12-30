@@ -307,6 +307,7 @@ export type Database = {
           created_at: string;
           date_unknown: boolean;
           description: string;
+          description_hydrated_at: string | null;
           employment_types: string[];
           fetched_at: string;
           first_seen_at: string | null;
@@ -345,6 +346,7 @@ export type Database = {
           created_at?: string;
           date_unknown?: boolean;
           description: string;
+          description_hydrated_at?: string | null;
           employment_types?: string[];
           fetched_at?: string;
           first_seen_at?: string | null;
@@ -382,6 +384,7 @@ export type Database = {
           created_at?: string;
           date_unknown?: boolean;
           description?: string;
+          description_hydrated_at?: string | null;
           employment_types?: string[];
           fetched_at?: string;
           first_seen_at?: string | null;
