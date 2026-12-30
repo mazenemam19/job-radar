@@ -272,25 +272,17 @@ export interface BreezyJob {
   workplace_type?: string | null;
 }
 
+export type SREmploymentType = string | { id?: string; label?: string | null } | null;
+
 export interface SRJob {
   id: string;
   name: string;
   ref: string;
   location: { fullLocation: string };
   releasedDate: string;
-  typeOfEmployment?: string | null;
+  typeOfEmployment?: SREmploymentType;
   employmentType?: string | null;
   workplaceType?: string | null;
-}
-
-export interface SRDetail {
-  jobAd?: {
-    sections?: {
-      jobDescription?: {
-        content?: string;
-      };
-    };
-  };
 }
 
 export interface BambooJob {
