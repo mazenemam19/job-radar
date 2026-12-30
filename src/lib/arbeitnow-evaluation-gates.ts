@@ -3,7 +3,6 @@ import { passesQuickTextCandidate } from "./quick-text-match";
 import { passesGlobalModeGate, passesSettingsGate } from "./scoring";
 import { normalizeCountryCode } from "./search-profile";
 import { evaluateCohortAttribution } from "./student-attribution-cohort";
-import { evaluateProfileLocationStage } from "./student-attribution";
 import { isEffectiveFresh } from "./student-attribution-report";
 import { sortNumberRecord } from "./arbeitnow-evaluation-utils";
 import { canonicalCityForJob, isErlangenNurembergCity } from "./arbeitnow-evaluation-regions";
@@ -20,7 +19,7 @@ import type {
   ArbeitnowStageKey,
 } from "./arbeitnow-evaluation-types";
 import type { GeminiReportInput } from "./student-attribution-report";
-import type { JobSearchProfile, RawJob, ResolvedSettings, ScoredJob } from "./types";
+import type { JobMode, JobSearchProfile, RawJob, ResolvedSettings, ScoredJob } from "./types";
 
 export interface ProfilePipelineResult {
   profile: ArbeitnowProfileEvaluation;
@@ -60,14 +59,65 @@ export function passesSourceCountryFilter(
   return !exclusions.includes(job.source_country_code.toUpperCase());
 }
 
+export function enabledModes(settings: ResolvedSettings): JobMode[] {
+  const modes: JobMode[] = [];
+  if (settings.pipeline_local) modes.push("local");
+  if (settings.pipeline_global) modes.push("global");
+  return modes;
+}
+
+export function passesModeFilter(job: Pick<RawJob, "mode">, settings: ResolvedSettings): boolean {
+  return (
+    (job.mode === "local" && settings.pipeline_local) ||
+    (job.mode === "global" && settings.pipeline_global)
+  );
+}
+
+function preferredCountryMatches(
+  jobCountry: string,
+  location: JobSearchProfile["locations"][number],
+): boolean {
+  const rawPreferred = (location.country_code ?? "").trim().toUpperCase();
+  const preferredCode = rawPreferred === "UK" ? "GB" : rawPreferred;
+  return preferredCode === jobCountry;
+}
+
+function preferredCityMatches(
+  jobCity: string,
+  location: JobSearchProfile["locations"][number],
+): boolean {
+  const jobCityNormalized = jobCity.trim().toLowerCase();
+  return (location.cities ?? []).some(
+    (candidate) => candidate.trim().toLowerCase() === jobCityNormalized,
+  );
+}
+
+function preferredLocationMatches(
+  jobCountry: string,
+  jobCity: string | null,
+  workplace: string,
+  location: JobSearchProfile["locations"][number],
+): boolean {
+  if (!preferredCountryMatches(jobCountry, location)) return false;
+  if (jobCity === null) return true;
+  if (preferredCityMatches(jobCity, location)) return true;
+  if (workplace === "remote" && location.remote_countrywide) return true;
+  return (workplace === "on_site" || workplace === "hybrid") && location.country_wide;
+}
+
 export function passesLocationFilter(
   job: Pick<RawJob, "country_code" | "city" | "workplace_type">,
   profile: JobSearchProfile | undefined,
 ): boolean {
-  if (!profile || profile.locations.length === 0) return true;
-  const countryCode = normalizeCountryCode(job.country_code);
-  if (!countryCode) return true;
-  return evaluateProfileLocationStage(job, profile).passed;
+  const locations = profile?.locations ?? [];
+  if (locations.length === 0) return true;
+  if (job.country_code === null || job.country_code === undefined) return true;
+  const jobCountry = job.country_code.trim().toUpperCase();
+  const jobCity = job.city ?? null;
+  const workplace = job.workplace_type ?? "unknown";
+  return locations.some((location) =>
+    preferredLocationMatches(jobCountry, jobCity, workplace, location),
+  );
 }
 
 function requiredTerms(settings: ResolvedSettings): string[] {
@@ -203,9 +253,9 @@ export function evaluateProfilePipeline(
   evidenceMap: ReadonlyMap<string, ArbeitnowJobEvidence>,
   windowEndMs: number,
 ): ProfilePipelineResult {
-  const effectiveFreshJobs = windowJobs.filter((job) =>
-    isEffectiveFresh(job, windowEndMs, settings.job_age_days),
-  );
+  const effectiveFreshJobs = windowJobs
+    .filter((job) => passesModeFilter(job, settings))
+    .filter((job) => isEffectiveFresh(job, windowEndMs, settings.job_age_days));
   const intermediate = intermediateStageJobs(effectiveFreshJobs, settings);
   const preGeminiJobs = intermediate[intermediate.length - 1][1];
   const locationJobs = intermediate[3][1];

@@ -12,7 +12,14 @@ export const ARBEITNOW_DEFAULT_WINDOW_DAYS = 28;
 export const ARBEITNOW_REPORT_JOB_LIMIT = 5000;
 export const ARBEITNOW_COMPARISON_JOB_LIMIT = 5000;
 export const ARBEITNOW_REVIEW_CHUNK_SIZE = 150;
+export const ARBEITNOW_REVIEW_ROW_LIMIT = 5000;
+export const ARBEITNOW_REVIEW_PAGE_SIZE = 1000;
 export const ARBEITNOW_QUERY_PAGE_SIZE = 1000;
+export const ARBEITNOW_QUERY_CHAR_BUDGET = 5600;
+export const ARBEITNOW_REVIEW_AGGREGATION_POLICY =
+  "all_users_with_prompt_hash; conflicting pass/fail decisions are omitted and counted";
+
+export type ArbeitnowEvaluationJob = RawJob & { posted_at_missing?: boolean };
 
 export const ARBEITNOW_OFFICIAL_REFERENCES = {
   api: "https://www.arbeitnow.com/blog/job-board-api",
@@ -89,6 +96,7 @@ export interface ArbeitnowEvaluationQueryMetadata {
     atsType: typeof ARBEITNOW_ATS_TYPE;
     fetchedAtGte: string;
     fetchedAtLte: string;
+    modes?: ("local" | "global")[];
   };
   columns: readonly string[];
   order: readonly string[];
@@ -100,6 +108,7 @@ export interface ArbeitnowEvaluationQueryMetadata {
     table: "raw_jobs";
     filters: {
       atsTypeNot: typeof ARBEITNOW_ATS_TYPE;
+      atsTypeNullIncluded: true;
       fetchedAtGte: string;
       fetchedAtLte: string;
     };
@@ -114,9 +123,12 @@ export interface ArbeitnowEvaluationQueryMetadata {
     table: "user_job_gemini_reviews";
     columns: readonly ["job_id", "gemini_pass", "gemini_reason", "prompt_hash"];
     promptHash: string;
+    aggregationPolicy: typeof ARBEITNOW_REVIEW_AGGREGATION_POLICY;
     chunkSize: number;
     chunksQueried: number;
     rowsLoaded: number;
+    rowLimit: number;
+    rowsTruncated: boolean;
     conflictingJobs: number;
     selectsPrivateUserFields: false;
   };
@@ -127,7 +139,7 @@ export interface ArbeitnowEvaluationReportInput {
   windowStart: string;
   windowEnd: string;
   profiles: ArbeitnowEvaluationProfileInput[];
-  jobs: RawJob[];
+  jobs: ArbeitnowEvaluationJob[];
   comparisonJobs?: ArbeitnowComparisonJob[];
   auditLabels?: ArbeitnowAuditLabelInput[];
   query: ArbeitnowEvaluationQueryMetadata;

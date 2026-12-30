@@ -4,7 +4,10 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getDefaultSettings, resolveReportSettings } from "@/lib/settings";
 import { EMPTY_SEARCH_PROFILE, GERMANY_PILOT_SEARCH_PROFILE } from "@/lib/search-profile";
 import { hashPrompt } from "@/lib/gemini-review-cache";
-import { buildArbeitnowEvaluationReport } from "@/lib/arbeitnow-evaluation-report";
+import {
+  buildArbeitnowEvaluationReport,
+  serializeArbeitnowEvaluationReport,
+} from "@/lib/arbeitnow-evaluation-report";
 import { loadArbeitnowEvaluationData } from "@/lib/arbeitnow-evaluation-loader";
 import { ARBEITNOW_DAY_MS, ARBEITNOW_DEFAULT_WINDOW_DAYS } from "@/lib/arbeitnow-evaluation-types";
 
@@ -17,7 +20,10 @@ function badRequest(message: string) {
   return NextResponse.json({ ok: false, error: message }, { status: 400 });
 }
 
+const ZONED_TIMESTAMP_PATTERN = /(?:Z|[+-]\d{2}:\d{2})$/i;
+
 function parseWindowTimestamp(value: string): number | null {
+  if (!ZONED_TIMESTAMP_PATTERN.test(value.trim())) return null;
   const ms = Date.parse(value);
   return Number.isNaN(ms) ? null : ms;
 }
@@ -101,5 +107,8 @@ export async function GET(request?: Request) {
     query: loaded.query,
   });
 
-  return NextResponse.json({ ok: true, data: report });
+  return NextResponse.json({
+    ok: true,
+    data: JSON.parse(serializeArbeitnowEvaluationReport(report)) as unknown,
+  });
 }

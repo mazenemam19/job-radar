@@ -1,6 +1,5 @@
 import type { WorkingStudentEvidenceCategory } from "./employment-evidence";
 import type { GeminiReportInput } from "./student-attribution-report";
-import type { RawJob } from "./types";
 import {
   ARBEITNOW_ATS_TYPE,
   ARBEITNOW_EVALUATION_REPORT_VERSION,
@@ -9,6 +8,7 @@ import {
   type ArbeitnowAuditLabel,
   type ArbeitnowComparisonJob,
   type ArbeitnowEnumerationSummary,
+  type ArbeitnowEvaluationJob,
   type ArbeitnowEvaluationQueryMetadata,
   type ArbeitnowEvidenceSection,
   type ArbeitnowProfileEvaluation,
@@ -223,7 +223,7 @@ export interface ArbeitnowEvaluationReport {
 }
 
 export interface LoadedArbeitnowEvaluationData {
-  jobs: RawJob[];
+  jobs: ArbeitnowEvaluationJob[];
   comparisonJobs: ArbeitnowComparisonJob[];
   query: ArbeitnowEvaluationQueryMetadata;
   geminiDecisions: GeminiReportInput;

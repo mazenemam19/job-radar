@@ -70,6 +70,12 @@ it("applies DB filter semantics for unknown workplace, empty employment, source 
       { country_code: "DE", city: "Nuremberg", workplace_type: "hybrid" },
       profile,
     ),
+  ).toBe(false);
+  expect(
+    passesLocationFilter(
+      { country_code: "DE", city: "Nürnberg", workplace_type: "hybrid" },
+      profile,
+    ),
   ).toBe(true);
 });
 

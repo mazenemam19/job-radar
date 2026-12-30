@@ -45,12 +45,19 @@ function fail(message: string): never {
   throw new Error(message);
 }
 
+const ALLOWED_CLI_FLAGS = new Set(["--window-start", "--window-end", "--labels"]);
+const ZONED_TIMESTAMP_PATTERN = /(?:Z|[+-]\d{2}:\d{2})$/i;
+
 function parseArgValues(argv: readonly string[]): Map<string, string> {
   const values = new Map<string, string>();
   for (let index = 0; index < argv.length; index += 2) {
     const key = argv[index];
     const value = argv[index + 1];
-    if (!key?.startsWith("--") || value === undefined) fail(`Invalid argument near ${key ?? ""}`);
+    if (!key?.startsWith("--") || value === undefined || value.startsWith("--")) {
+      fail(`Invalid argument near ${key ?? ""}`);
+    }
+    if (!ALLOWED_CLI_FLAGS.has(key)) fail(`Unknown argument: ${key}`);
+    if (values.has(key)) fail(`Duplicate argument: ${key}`);
     values.set(key, value);
   }
   return values;
@@ -71,6 +78,12 @@ function resolveCliWindow(
   const startMs = Date.parse(startArg);
   const endMs = Date.parse(endArg);
   if (Number.isNaN(startMs) || Number.isNaN(endMs)) fail("Window timestamps must be valid ISO");
+  if (
+    !ZONED_TIMESTAMP_PATTERN.test(startArg.trim()) ||
+    !ZONED_TIMESTAMP_PATTERN.test(endArg.trim())
+  ) {
+    fail("Window timestamps must include an explicit UTC zone (Z or offset)");
+  }
   if (startMs > endMs) fail("--window-start must be <= --window-end");
   return {
     windowStart: new Date(startMs).toISOString(),
@@ -108,6 +121,8 @@ function parseLabelsFile(path: string | null): ArbeitnowAuditLabelInput[] | unde
   return labels;
 }
 
+const FALLBACK_GEMINI_PROMPT = `You are a job filter for a Senior React/Next.js engineer. Evaluate each job listing on whether it's a genuine fit for this profile, based on seniority, relevant tech stack, and role type.`;
+
 function parseWeights(value: unknown): ScoringWeights {
   if (typeof value !== "object" || value === null)
     return { skill: 0.6, recency: 0.3, relocation: 0.1 };
@@ -115,7 +130,14 @@ function parseWeights(value: unknown): ScoringWeights {
   const skill = typeof record.skill === "number" ? record.skill : 0.6;
   const recency = typeof record.recency === "number" ? record.recency : 0.3;
   const relocation = typeof record.relocation === "number" ? record.relocation : 0.1;
-  return { skill, recency, relocation };
+  const total = skill + recency + relocation;
+  if (total === 0) return { skill: 0.6, recency: 0.3, relocation: 0.1 };
+  if (Math.abs(total - 1) < 0.001) return { skill, recency, relocation };
+  return {
+    skill: skill / total,
+    recency: recency / total,
+    relocation: relocation / total,
+  };
 }
 
 function resolveSettings(row: DefaultSettingsRow, profile: JobSearchProfile): ResolvedSettings {
@@ -134,7 +156,7 @@ function resolveSettings(row: DefaultSettingsRow, profile: JobSearchProfile): Re
       (level): level is SeniorityLevel =>
         level === "junior" || level === "mid" || level === "senior" || level === "staff",
     ),
-    gemini_filter_prompt: row.gemini_filter_prompt ?? "",
+    gemini_filter_prompt: row.gemini_filter_prompt ?? FALLBACK_GEMINI_PROMPT,
     scoring_weights: parseWeights(row.scoring_weights),
     score_denominator: row.score_denominator,
     excluded_keywords: row.excluded_keywords,

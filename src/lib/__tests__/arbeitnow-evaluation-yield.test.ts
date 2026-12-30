@@ -233,7 +233,7 @@ it("summarizes cohort decision inputs and separate raw/student/region fractions"
   expect(report.fractions.regionalResolvedDe).toEqual({
     count: 7,
     ofFetched: 7 / 11,
-    ofEffectiveFresh: 7 / 10,
+    ofEffectiveFresh: null,
     ofResolvedDe: 7 / 10,
   });
   expect(report.fractions.titleExplicitStudentRoles.count).toBe(5);

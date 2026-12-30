@@ -11,9 +11,12 @@ import {
   type QueryLimits,
   type QueryProgress,
 } from "./arbeitnow-evaluation-query-metadata";
-import { ARBEITNOW_ATS_TYPE, type ArbeitnowComparisonJob } from "./arbeitnow-evaluation-types";
+import {
+  ARBEITNOW_ATS_TYPE,
+  type ArbeitnowComparisonJob,
+  type ArbeitnowEvaluationJob,
+} from "./arbeitnow-evaluation-types";
 import type { LoadedArbeitnowEvaluationData } from "./arbeitnow-evaluation-report-types";
-import type { RawJob } from "./types";
 
 export type { LoadArbeitnowEvaluationOptions } from "./arbeitnow-evaluation-query-metadata";
 export {
@@ -39,10 +42,11 @@ interface ComparisonRow {
   source_name: string | null;
 }
 
-function toRawJob(row: RawJobRow): RawJob {
+function toRawJob(row: RawJobRow): ArbeitnowEvaluationJob {
   return {
-    ...(row as unknown as RawJob),
+    ...(row as unknown as ArbeitnowEvaluationJob),
     posted_at: row.posted_at ?? row.fetched_at,
+    posted_at_missing: row.posted_at === null,
   };
 }
 
@@ -67,7 +71,7 @@ function failureResult(
   options: LoadArbeitnowEvaluationOptions,
   limits: QueryLimits,
   progress: QueryProgress,
-  jobs: RawJob[],
+  jobs: ArbeitnowEvaluationJob[],
   comparisonJobs: ArbeitnowComparisonJob[],
   error: string,
 ): LoadedArbeitnowEvaluationData {
@@ -90,8 +94,8 @@ async function queryArbeitnowJobs(
   db: Db,
   options: LoadArbeitnowEvaluationOptions,
   limits: QueryLimits,
-): Promise<PagedRows<RawJob>> {
-  const collected: RawJob[] = [];
+): Promise<PagedRows<ArbeitnowEvaluationJob>> {
+  const collected: ArbeitnowEvaluationJob[] = [];
   let from = 0;
   for (;;) {
     const remaining = limits.jobLimit + 1 - collected.length;
@@ -133,7 +137,7 @@ async function queryComparisonJobs(
     const result = await db
       .from("raw_jobs")
       .select(ARBEITNOW_COMPARISON_COLUMNS.join(","))
-      .neq("ats_type", ARBEITNOW_ATS_TYPE)
+      .or(`ats_type.is.null,ats_type.neq.${ARBEITNOW_ATS_TYPE}`)
       .gte("fetched_at", options.windowStart)
       .lte("fetched_at", options.windowEnd)
       .order("fetched_at", { ascending: false })
@@ -190,6 +194,7 @@ export async function loadArbeitnowEvaluationData(
   }
   progress.reviewChunks = reviewResult.chunksQueried;
   progress.reviewRows = reviewResult.rowsLoaded;
+  progress.reviewTruncated = reviewResult.rowsTruncated;
   progress.conflicts = reviewResult.conflictingJobs;
   return {
     jobs: jobsResult.rows,

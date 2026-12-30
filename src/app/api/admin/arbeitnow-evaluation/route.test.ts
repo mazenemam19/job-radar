@@ -20,6 +20,7 @@ function makeChain(result: { data: unknown; error: unknown }) {
     "select",
     "eq",
     "neq",
+    "or",
     "gte",
     "lte",
     "order",
@@ -192,7 +193,7 @@ function assertQueryShape(): void {
       fn.mock.calls.some((call) => call[0] === 0 && call[1] === 999),
     ),
   ).toBe(true);
-  expect(hasCall("neq", (call) => call[0] === "ats_type" && call[1] === "arbeitnow")).toBe(true);
+  expect(hasCall("or", (call) => call[0] === "ats_type.is.null,ats_type.neq.arbeitnow")).toBe(true);
   expect(hasCall("in", (call) => call[0] === "job_id" && Array.isArray(call[1]))).toBe(true);
   const expectedHash = hashPrompt(fixtureSettings.gemini_filter_prompt);
   expect(hasCall("eq", (call) => call[0] === "prompt_hash" && call[1] === expectedHash)).toBe(true);

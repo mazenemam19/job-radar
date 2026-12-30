@@ -131,7 +131,9 @@ export function buildDistinctCounts(
   };
 }
 
-function toArbeitnowDuplicateJob(job: RawJob): ArbeitnowDuplicateJob {
+function toArbeitnowDuplicateJob(
+  job: RawJob & { posted_at_missing?: boolean },
+): ArbeitnowDuplicateJob {
   return {
     id: job.id,
     source: "arbeitnow",
@@ -142,7 +144,7 @@ function toArbeitnowDuplicateJob(job: RawJob): ArbeitnowDuplicateJob {
     company: job.company,
     city: job.city ?? null,
     canonicalCity: canonicalCityForJob(job),
-    postedAt: job.posted_at ?? null,
+    postedAt: job.posted_at_missing === true ? null : (job.posted_at ?? null),
     fetchedAt: job.fetched_at,
     dateUnknown: job.date_unknown,
     isPrimaryEmployerAts: false,

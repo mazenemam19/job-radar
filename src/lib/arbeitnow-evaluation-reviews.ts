@@ -1,6 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "./database.types";
 import type { GeminiDecisionInput, GeminiReportInput } from "./student-attribution-report";
+import {
+  ARBEITNOW_QUERY_CHAR_BUDGET,
+  ARBEITNOW_REVIEW_PAGE_SIZE,
+  ARBEITNOW_REVIEW_ROW_LIMIT,
+} from "./arbeitnow-evaluation-types";
 
 export const CACHED_GEMINI_REVIEW_COLUMNS = [
   "job_id",
@@ -19,6 +24,7 @@ interface GeminiReviewRow {
 export interface ReviewLoadResult {
   gemini: GeminiReportInput;
   rowsLoaded: number;
+  rowsTruncated: boolean;
   chunksQueried: number;
   conflictingJobs: number;
   error: string | null;
@@ -54,6 +60,27 @@ function buildDecisionsFromRows(rows: readonly GeminiReviewRow[]): {
   return { decisions, conflictingJobs };
 }
 
+function chunkReviewIds(ids: string[], maxCount: number): string[][] {
+  const chunks: string[][] = [];
+  let current: string[] = [];
+  let chars = 0;
+  for (const id of ids) {
+    const size = encodeURIComponent(id).length + 4;
+    if (
+      current.length > 0 &&
+      (current.length >= maxCount || chars + size > ARBEITNOW_QUERY_CHAR_BUDGET)
+    ) {
+      chunks.push(current);
+      current = [];
+      chars = 0;
+    }
+    current.push(id);
+    chars += size;
+  }
+  if (current.length > 0) chunks.push(current);
+  return chunks;
+}
+
 export async function loadCachedReviews(
   db: SupabaseClient<Database>,
   jobIds: readonly string[],
@@ -62,30 +89,51 @@ export async function loadCachedReviews(
 ): Promise<ReviewLoadResult> {
   const rows: GeminiReviewRow[] = [];
   let chunksQueried = 0;
+  let rowsTruncated = false;
   const sortedIds = [...jobIds].sort((left, right) => left.localeCompare(right));
-  for (let index = 0; index < sortedIds.length; index += chunkSize) {
-    const chunk = sortedIds.slice(index, index + chunkSize);
+  const chunks = chunkReviewIds(sortedIds, Math.max(1, chunkSize));
+  outer: for (const chunk of chunks) {
     chunksQueried++;
-    const { data, error } = await db
-      .from("user_job_gemini_reviews")
-      .select(CACHED_GEMINI_REVIEW_COLUMNS.join(","))
-      .in("job_id", chunk)
-      .eq("prompt_hash", promptHash);
-    if (error) {
-      return {
-        gemini: { evaluated: false, decisions: {} },
-        rowsLoaded: rows.length,
-        chunksQueried,
-        conflictingJobs: 0,
-        error: error.message,
-      };
+    for (let from = 0; ; from += ARBEITNOW_REVIEW_PAGE_SIZE) {
+      const remaining = ARBEITNOW_REVIEW_ROW_LIMIT + 1 - rows.length;
+      if (remaining <= 0) {
+        rowsTruncated = true;
+        break outer;
+      }
+      const pageLimit = Math.min(ARBEITNOW_REVIEW_PAGE_SIZE, remaining);
+      const { data, error } = await db
+        .from("user_job_gemini_reviews")
+        .select(CACHED_GEMINI_REVIEW_COLUMNS.join(","))
+        .in("job_id", chunk)
+        .eq("prompt_hash", promptHash)
+        .order("job_id", { ascending: true })
+        .order("gemini_pass", { ascending: true })
+        .range(from, from + pageLimit - 1);
+      if (error) {
+        return {
+          gemini: { evaluated: false, decisions: {} },
+          rowsLoaded: rows.length,
+          rowsTruncated,
+          chunksQueried,
+          conflictingJobs: 0,
+          error: error.message,
+        };
+      }
+      const page = (data ?? []) as unknown as GeminiReviewRow[];
+      rows.push(...page);
+      if (rows.length > ARBEITNOW_REVIEW_ROW_LIMIT) {
+        rowsTruncated = true;
+        break outer;
+      }
+      if (page.length < pageLimit) break;
     }
-    rows.push(...((data ?? []) as unknown as GeminiReviewRow[]));
   }
+  if (rows.length > ARBEITNOW_REVIEW_ROW_LIMIT) rows.splice(ARBEITNOW_REVIEW_ROW_LIMIT);
   const built = buildDecisionsFromRows(rows);
   return {
     gemini: { evaluated: true, decisions: built.decisions },
     rowsLoaded: rows.length,
+    rowsTruncated,
     chunksQueried,
     conflictingJobs: built.conflictingJobs,
     error: null,

@@ -23,13 +23,21 @@ function fraction(count: number, denominator: number): number | null {
   return denominator > 0 ? count / denominator : null;
 }
 
-export function buildFractionEntry(count: number, bases: FractionBases): ArbeitnowFractionEntry {
+function fractionEntry(
+  count: number,
+  bases: FractionBases,
+  allowed: { effectiveFresh?: boolean; resolvedDe?: boolean },
+): ArbeitnowFractionEntry {
   return {
     count,
     ofFetched: fraction(count, bases.fetchedCount),
-    ofEffectiveFresh: fraction(count, bases.effectiveFreshCount),
-    ofResolvedDe: fraction(count, bases.resolvedDeCount),
+    ofEffectiveFresh: allowed.effectiveFresh ? fraction(count, bases.effectiveFreshCount) : null,
+    ofResolvedDe: allowed.resolvedDe ? fraction(count, bases.resolvedDeCount) : null,
   };
+}
+
+export function buildFractionEntry(count: number, bases: FractionBases): ArbeitnowFractionEntry {
+  return fractionEntry(count, bases, {});
 }
 
 export function buildFractions(input: {
@@ -46,22 +54,26 @@ export function buildFractions(input: {
 }): Record<string, ArbeitnowFractionEntry> {
   const { bases, primaryProfile } = input;
   return {
-    uniqueSlugs: buildFractionEntry(input.uniqueSlugs, bases),
-    effectiveFresh: buildFractionEntry(bases.effectiveFreshCount, bases),
-    resolvedDe: buildFractionEntry(bases.resolvedDeCount, bases),
-    regionalResolvedDe: buildFractionEntry(input.regionalResolvedDe, bases),
-    titleExplicitStudentRoles: buildFractionEntry(input.evidenceCounts.titleExplicit, bases),
-    providerPresumedStudentRoles: buildFractionEntry(input.evidenceCounts.providerPresumed, bases),
-    uncertainBodyStudentLabels: buildFractionEntry(input.evidenceCounts.uncertainBody, bases),
-    broadInternshipsOrPartTime: buildFractionEntry(input.evidenceCounts.broadInternships, bases),
-    profileCompatiblePreGemini: buildFractionEntry(primaryProfile.preGemini.total, bases),
-    confirmedDeStudentCompatiblePreGemini: buildFractionEntry(
+    uniqueSlugs: fractionEntry(input.uniqueSlugs, bases, {}),
+    effectiveFresh: fractionEntry(bases.effectiveFreshCount, bases, { effectiveFresh: true }),
+    resolvedDe: fractionEntry(bases.resolvedDeCount, bases, { resolvedDe: true }),
+    regionalResolvedDe: fractionEntry(input.regionalResolvedDe, bases, { resolvedDe: true }),
+    titleExplicitStudentRoles: fractionEntry(input.evidenceCounts.titleExplicit, bases, {}),
+    providerPresumedStudentRoles: fractionEntry(input.evidenceCounts.providerPresumed, bases, {}),
+    uncertainBodyStudentLabels: fractionEntry(input.evidenceCounts.uncertainBody, bases, {}),
+    broadInternshipsOrPartTime: fractionEntry(input.evidenceCounts.broadInternships, bases, {}),
+    profileCompatiblePreGemini: fractionEntry(primaryProfile.preGemini.total, bases, {
+      effectiveFresh: true,
+    }),
+    confirmedDeStudentCompatiblePreGemini: fractionEntry(
       primaryProfile.preGemini.confirmedDeStudentCompatible,
       bases,
+      { effectiveFresh: true, resolvedDe: true },
     ),
-    confirmedDeNonStudentPreGemini: buildFractionEntry(
+    confirmedDeNonStudentPreGemini: fractionEntry(
       primaryProfile.preGemini.confirmedDeNonStudent,
       bases,
+      { effectiveFresh: true, resolvedDe: true },
     ),
   };
 }

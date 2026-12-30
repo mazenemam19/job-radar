@@ -1,5 +1,5 @@
 /**
- * Arbeitnow evaluation report tooling for the time/cohort-gated pilot (#186).
+ * Arbeitnow evaluation report tooling for the time/cohort-gated pilot.
  * Source basis and terms:
  * - https://www.arbeitnow.com/blog/job-board-api
  * - https://www.arbeitnow.com/terms
@@ -11,7 +11,11 @@ import { buildAuditSection } from "./arbeitnow-evaluation-audit";
 import { buildDistinctCounts, buildDuplicateSection } from "./arbeitnow-evaluation-duplicates";
 import { buildEnumerationSummary, buildSlugSummary } from "./arbeitnow-evaluation-enumeration";
 import { buildEvidenceMap, buildEvidenceSection } from "./arbeitnow-evaluation-evidence";
-import { evaluateProfilePipeline } from "./arbeitnow-evaluation-gates";
+import {
+  enabledModes,
+  evaluateProfilePipeline,
+  passesModeFilter,
+} from "./arbeitnow-evaluation-gates";
 import { buildRegionBreakdown } from "./arbeitnow-evaluation-regions";
 import { buildDecisionSummary, buildFractions } from "./arbeitnow-evaluation-summary";
 import {
@@ -19,16 +23,21 @@ import {
   ARBEITNOW_EVALUATION_REPORT_VERSION,
   ARBEITNOW_OFFICIAL_REFERENCES,
   ARBEITNOW_SOURCE_NAME,
+  type ArbeitnowEvaluationJob,
   type ArbeitnowEvaluationProfileInput,
   type ArbeitnowEvaluationReportInput,
   type ArbeitnowProfileEvaluation,
 } from "./arbeitnow-evaluation-types";
 import type { ArbeitnowEvaluationReport } from "./arbeitnow-evaluation-report-types";
-import type { RawJob } from "./types";
+
+const ZONED_TIMESTAMP_PATTERN = /(?:Z|[+-]\d{2}:\d{2})$/i;
 
 function parseUtcTimestamp(value: string, label: string): number {
   const ms = Date.parse(value);
   if (Number.isNaN(ms)) throw new Error(`Arbeitnow evaluation report requires a valid ${label}`);
+  if (!ZONED_TIMESTAMP_PATTERN.test(value.trim())) {
+    throw new Error(`Arbeitnow evaluation report requires an explicit UTC zone for ${label}`);
+  }
   return ms;
 }
 
@@ -72,12 +81,14 @@ function filterWindowJobs(input: ArbeitnowEvaluationReportInput, startMs: number
   return { jobs, comparisonJobs };
 }
 
-function buildEffectiveFreshSection(jobs: readonly RawJob[], settingsJobAgeDays: number) {
+function buildEffectiveFreshSection(
+  jobs: readonly ArbeitnowEvaluationJob[],
+  settingsJobAgeDays: number,
+) {
   const byDateBasis = { date_unknown: 0, posted_at: 0, fetched_at_fallback: 0 };
   for (const job of jobs) {
     if (job.date_unknown) byDateBasis.date_unknown++;
-    else if (job.posted_at === null || job.posted_at === undefined)
-      byDateBasis.fetched_at_fallback++;
+    else if (job.posted_at_missing === true) byDateBasis.fetched_at_fallback++;
     else byDateBasis.posted_at++;
   }
   return { settingsJobAgeDays, count: jobs.length, byDateBasis };
@@ -86,9 +97,10 @@ function buildEffectiveFreshSection(jobs: readonly RawJob[], settingsJobAgeDays:
 function buildAssumptions(): readonly string[] {
   return [
     "Frozen window membership is raw_jobs.ats_type='arbeitnow' with fetched_at inside [windowStart, windowEnd] inclusive; later ingestion after windowEnd is excluded.",
-    "Effective freshness uses date_unknown ? fetched_at : (posted_at ?? fetched_at) against windowEnd minus job_age_days.",
+    "Effective freshness applies enabled pipeline modes (pipeline_local/pipeline_global), then date_unknown ? fetched_at : (posted_at ?? fetched_at) against windowEnd minus job_age_days.",
     "DB-side workplace, employment, source-country, and location gates mirror jr_get_filtered_raw_jobs_for_profile: unknown workplace, empty employment types, null source country, and unresolved country remain visible for review.",
-    "City identity uses canonical city identity/aliases; unresolved country is never fabricated from source_country_code or aggregator flags.",
+    "Location gate uses the SQL predicate exact case-insensitive trimmed city equality (UK preferred code resolves to GB); city canonicalization/aliases are applied at ingestion and profile save, so stored postings/profiles with non-canonical spellings are not alias-matched by this report.",
+    "Region and duplicate city identity use canonical city identity/aliases; unresolved country is never fabricated from source_country_code or aggregator flags.",
     "Employment evidence uses employment-evidence.classifyStoredEmploymentEvidence over raw_jobs.employment_types, title/headings, and body; title_explicit includes role headings.",
     "Gemini and scored stages use existing cached user_job_gemini_reviews decisions only where supplied; missing cached decisions leave gemini_cached/scored/displayed as null with an explicit unknownReason; live Gemini is never called.",
     "Scoring uses scoreJob(..., now=windowEnd), keeps total_score > 0, merges by canonical job URL, and displayed results apply the confirmed-location filter when the profile pins locations.",
@@ -115,11 +127,26 @@ export function serializeArbeitnowEvaluationReport(report: ArbeitnowEvaluationRe
   return JSON.stringify(sortKeys(report), null, 2);
 }
 
-function buildQueryMetadataForReport(input: ArbeitnowEvaluationReportInput) {
+function buildQueryMetadataForReport(
+  input: ArbeitnowEvaluationReportInput,
+  window: { windowStart: string; windowEnd: string },
+  modes: readonly ("local" | "global")[],
+) {
   return {
     ...input.query,
+    filters: {
+      ...input.query.filters,
+      fetchedAtGte: window.windowStart,
+      fetchedAtLte: window.windowEnd,
+      modes: [...modes],
+    },
     comparison: {
       ...input.query.comparison,
+      filters: {
+        ...input.query.comparison.filters,
+        fetchedAtGte: window.windowStart,
+        fetchedAtLte: window.windowEnd,
+      },
       columns: [...input.query.comparison.columns],
       order: [...input.query.comparison.order],
     },
@@ -157,9 +184,6 @@ export function buildArbeitnowEvaluationReport(
     window.windowEndMs,
   );
   const evidenceMap = buildEvidenceMap(jobs);
-  const effectiveFreshJobs = jobs.filter((job) =>
-    isEffectiveFresh(job, window.windowEndMs, primaryInput.settings.job_age_days),
-  );
   const pipelineResults = input.profiles.map((profile) =>
     evaluateProfilePipeline(
       profile.label,
@@ -173,6 +197,9 @@ export function buildArbeitnowEvaluationReport(
   const profileEvaluations = pipelineResults.map((result) => result.profile);
   const primaryResult = pipelineResults[0];
   const primaryEvaluation = findProfileEvaluation(profileEvaluations, primaryInput.label);
+  const effectiveFreshJobs = jobs
+    .filter((job) => passesModeFilter(job, primaryInput.settings))
+    .filter((job) => isEffectiveFresh(job, window.windowEndMs, primaryInput.settings.job_age_days));
   const evidence = buildEvidenceSection(jobs, evidenceMap);
   const regions = {
     fetched: buildRegionBreakdown(jobs),
@@ -213,7 +240,7 @@ export function buildArbeitnowEvaluationReport(
       commercialTermsModified: false,
       notificationBehaviorModified: false,
     },
-    generatedAt: input.generatedAt,
+    generatedAt: new Date(Date.parse(input.generatedAt)).toISOString(),
     snapshotAt: window.windowEnd,
     frozenWindow: {
       windowStart: window.windowStart,
@@ -229,7 +256,7 @@ export function buildArbeitnowEvaluationReport(
       connectorFetches: 0,
       liveGeminiCalls: 0,
     },
-    query: buildQueryMetadataForReport(input),
+    query: buildQueryMetadataForReport(input, window, enabledModes(primaryInput.settings)),
     assumptions: buildAssumptions(),
     slugs: buildSlugSummary(jobs),
     enumeration: buildEnumerationSummary(jobs, window.windowEndMs),

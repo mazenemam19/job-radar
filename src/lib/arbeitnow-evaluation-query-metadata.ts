@@ -4,7 +4,9 @@ import {
   ARBEITNOW_COMPARISON_JOB_LIMIT,
   ARBEITNOW_QUERY_PAGE_SIZE,
   ARBEITNOW_REPORT_JOB_LIMIT,
+  ARBEITNOW_REVIEW_AGGREGATION_POLICY,
   ARBEITNOW_REVIEW_CHUNK_SIZE,
+  ARBEITNOW_REVIEW_ROW_LIMIT,
   type ArbeitnowEvaluationQueryMetadata,
 } from "./arbeitnow-evaluation-types";
 
@@ -77,6 +79,7 @@ export interface QueryProgress {
   comparisonTruncated: boolean;
   reviewChunks: number;
   reviewRows: number;
+  reviewTruncated: boolean;
   conflicts: number;
 }
 
@@ -97,6 +100,7 @@ export function emptyQueryProgress(): QueryProgress {
     comparisonTruncated: false,
     reviewChunks: 0,
     reviewRows: 0,
+    reviewTruncated: false,
     conflicts: 0,
   };
 }
@@ -125,6 +129,7 @@ export function buildEvaluationQueryMetadata(
       table: "raw_jobs",
       filters: {
         atsTypeNot: ARBEITNOW_ATS_TYPE,
+        atsTypeNullIncluded: true,
         fetchedAtGte: options.windowStart,
         fetchedAtLte: options.windowEnd,
       },
@@ -139,9 +144,12 @@ export function buildEvaluationQueryMetadata(
       table: "user_job_gemini_reviews",
       columns: CACHED_GEMINI_REVIEW_COLUMNS,
       promptHash: options.promptHash,
+      aggregationPolicy: ARBEITNOW_REVIEW_AGGREGATION_POLICY,
       chunkSize: limits.reviewChunkSize,
       chunksQueried: progress.reviewChunks,
       rowsLoaded: progress.reviewRows,
+      rowLimit: ARBEITNOW_REVIEW_ROW_LIMIT,
+      rowsTruncated: progress.reviewTruncated,
       conflictingJobs: progress.conflicts,
       selectsPrivateUserFields: false,
     },

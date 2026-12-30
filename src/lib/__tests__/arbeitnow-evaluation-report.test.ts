@@ -5,6 +5,7 @@ import {
   FIXTURE_WINDOW_START,
   fixtureComparisonJobs,
   fixtureJobs,
+  fixtureSettings,
   makeArbeitnowJob,
 } from "./fixtures/arbeitnow-evaluation/fixture";
 import { fixtureQueryMetadata } from "./fixtures/arbeitnow-evaluation/fixture-query";
@@ -59,6 +60,40 @@ it("includes window boundaries and excludes rows outside the frozen window", () 
   expect(report.slugs.uniqueCanonicalIds).toBe(11);
   const stage = report.profiles[0].stages.find((item) => item.key === "fetched_window");
   expect(stage?.count).toBe(11);
+});
+
+it("preserves posted_at fallback provenance and applies enabled pipeline modes", () => {
+  const missingPostedAt = {
+    ...makeArbeitnowJob({
+      id: "j-missing-posted",
+      url: "https://www.arbeitnow.com/jobs/companies/missing/j-missing-posted",
+      fetched_at: FIXTURE_WINDOW_END,
+      date_unknown: false,
+    }),
+    posted_at_missing: true,
+  };
+  const freshReport = buildFixtureReport({ jobs: [missingPostedAt] });
+  expect(freshReport.effectiveFresh.byDateBasis).toEqual({
+    date_unknown: 0,
+    posted_at: 0,
+    fetched_at_fallback: 1,
+  });
+  expect(freshReport.duplicates.internalDuplicateGroups).toEqual([]);
+
+  const disabled = buildFixtureReport({
+    jobs: fixtureJobs,
+    profiles: [
+      {
+        label: "germany_pilot_defaults",
+        settings: { ...fixtureSettings, pipeline_local: false, pipeline_global: false },
+      },
+    ],
+  });
+  expect(disabled.query.filters.modes).toEqual([]);
+  expect(disabled.profiles[0].stages.find((stage) => stage.key === "effective_fresh")?.count).toBe(
+    0,
+  );
+  expect(disabled.profiles[0].stages.find((stage) => stage.key === "pre_gemini")?.count).toBe(0);
 });
 
 it("produces identical serialization on repeated builds and ignores later ingestion", () => {
