@@ -21,6 +21,7 @@ export { fetchHimalayas } from "./ats/himalayas";
 export { fetchArbeitnow } from "./ats/arbeitnow";
 export { fetchWeWorkRemotely } from "./ats/weworkremotely";
 export { fetchWorkingNomads } from "./ats/workingnomads";
+export { fetchFau } from "./ats/fau";
 export { fetchWorkable } from "./ats/workable";
 export { fetchTeamtailor } from "./ats/teamtailor";
 export { fetchBreezy } from "./ats/breezy";
