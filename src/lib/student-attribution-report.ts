@@ -1,3 +1,8 @@
+import {
+  STUDENT_CONFIDENCE_EVIDENCE,
+  WORKING_STUDENT_EVIDENCE_CATEGORIES,
+} from "./employment-evidence";
+import type { WorkingStudentEvidenceCategory } from "./employment-evidence";
 import { mergeJobs, scoreJob } from "./scoring";
 import { evaluateCohortAttribution } from "./student-attribution-cohort";
 import {
@@ -49,6 +54,7 @@ export interface StageBreakdowns {
   bySource: Record<string, number>;
   byCountry: Record<string, number>;
   byStudentEvidence: Record<StudentEvidenceCategory, number>;
+  byWorkingStudentEvidence: Record<WorkingStudentEvidenceCategory, number>;
   byEmploymentTypes: Record<string, number>;
 }
 
@@ -72,10 +78,11 @@ export interface StudentAttributionReport {
   attribution: {
     locationStageCohort: CohortAttributionSummary;
     workingStudentTaggedCohort: CohortAttributionSummary;
+    workingStudentConfidentCohort: CohortAttributionSummary;
   };
   evidenceProvenance: {
     studentEmploymentEvidence: "raw_jobs.employment_types";
-    studentConfidenceEvidence: null;
+    studentConfidenceEvidence: typeof STUDENT_CONFIDENCE_EVIDENCE;
   };
   query?: { jobLimit: number; truncated: boolean };
 }
@@ -98,6 +105,9 @@ function getBreakdowns(jobs: RawJob[]): StageBreakdowns {
     other_employment_type: 0,
     missing_employment_types: 0,
   };
+  const byWorkingStudentEvidence = Object.fromEntries(
+    WORKING_STUDENT_EVIDENCE_CATEGORIES.map((category) => [category, 0]),
+  ) as Record<WorkingStudentEvidenceCategory, number>;
 
   for (const job of jobs) {
     const atsType = job.ats_type?.trim() || "unknown";
@@ -113,6 +123,7 @@ function getBreakdowns(jobs: RawJob[]): StageBreakdowns {
     increment(byCountry, country);
     increment(byEmploymentTypes, employmentKey);
     byStudentEvidence[studentEvidence.category]++;
+    byWorkingStudentEvidence[studentEvidence.workingStudentEvidence.category]++;
   }
 
   return {
@@ -120,6 +131,10 @@ function getBreakdowns(jobs: RawJob[]): StageBreakdowns {
     bySource: sortRecord(bySource),
     byCountry: sortRecord(byCountry),
     byStudentEvidence,
+    byWorkingStudentEvidence: sortRecord(byWorkingStudentEvidence) as Record<
+      WorkingStudentEvidenceCategory,
+      number
+    >,
     byEmploymentTypes: sortRecord(byEmploymentTypes),
   };
 }
@@ -278,6 +293,10 @@ export function buildStudentAttributionReport(
   const workingStudentJobs = effectiveFreshJobs.filter(
     (job) => getStudentEvidence(job).taggedWorkingStudent,
   );
+  const workingStudentConfidentJobs = effectiveFreshJobs.filter((job) => {
+    const evidence = getStudentEvidence(job);
+    return evidence.taggedWorkingStudent && evidence.workingStudentEvidence.confident;
+  });
 
   return {
     reportVersion: 1,
@@ -295,10 +314,15 @@ export function buildStudentAttributionReport(
       workingStudentTaggedCohort: evaluateCohortAttribution(workingStudentJobs, input.settings, {
         targetCountryCode,
       }),
+      workingStudentConfidentCohort: evaluateCohortAttribution(
+        workingStudentConfidentJobs,
+        input.settings,
+        { targetCountryCode },
+      ),
     },
     evidenceProvenance: {
       studentEmploymentEvidence: "raw_jobs.employment_types",
-      studentConfidenceEvidence: null,
+      studentConfidenceEvidence: STUDENT_CONFIDENCE_EVIDENCE,
     },
     ...(input.query ? { query: input.query } : {}),
   };

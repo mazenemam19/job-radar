@@ -1,0 +1,302 @@
+[
+  {
+    "id": "werkstudentenstelle-title",
+    "providerMetadata": null,
+    "title": "Werkstudentenstelle Social Media",
+    "description": "Hybrides Arbeiten in unserem Team.",
+    "expectedEmploymentTypes": ["working_student"],
+    "expectedCategory": "title_or_heading_confirmed",
+    "expectedConfident": true,
+    "expectedMatchedTerms": ["werkstudentenstelle"]
+  },
+  {
+    "id": "werkstudentenstelle-body-mention",
+    "providerMetadata": null,
+    "title": "Werkstudent:in Social Media",
+    "description": "Die Perspektive, dass aus der Werkstudentenstelle eine Vollzeitstelle wird.",
+    "expectedEmploymentTypes": ["working_student"],
+    "expectedCategory": "title_or_heading_confirmed",
+    "expectedConfident": true,
+    "expectedMatchedTerms": ["werkstudent_forms", "werkstudentenstelle"]
+  },
+  {
+    "id": "werkstudierende-title",
+    "providerMetadata": null,
+    "title": "Werkstudierende:r Data Science",
+    "description": "Machine learning support role.",
+    "expectedEmploymentTypes": ["working_student"],
+    "expectedCategory": "title_or_heading_confirmed",
+    "expectedConfident": true,
+    "expectedMatchedTerms": ["werkstudierende_forms"]
+  },
+  {
+    "id": "workingstudent-compound-title",
+    "providerMetadata": null,
+    "title": "Workingstudent Frontend Developer",
+    "description": "React support role.",
+    "expectedEmploymentTypes": ["working_student"],
+    "expectedCategory": "title_or_heading_confirmed",
+    "expectedConfident": true,
+    "expectedMatchedTerms": ["workingstudent_compound"]
+  },
+  {
+    "id": "working-student-hyphen-title",
+    "providerMetadata": null,
+    "title": "working-student backend developer",
+    "description": "Support the API team.",
+    "expectedEmploymentTypes": ["working_student"],
+    "expectedCategory": "title_or_heading_confirmed",
+    "expectedConfident": true,
+    "expectedMatchedTerms": ["working_student_separated"]
+  },
+  {
+    "id": "student-worker-title",
+    "providerMetadata": null,
+    "title": "Student Worker Operations",
+    "description": "Office and logistics support.",
+    "expectedEmploymentTypes": ["working_student"],
+    "expectedCategory": "title_or_heading_confirmed",
+    "expectedConfident": true,
+    "expectedMatchedTerms": ["student_worker"]
+  },
+  {
+    "id": "ordinary-werkstudent-title",
+    "providerMetadata": null,
+    "title": "Werkstudent:in Marketing (m/w/d)",
+    "description": "Unterstützung des Marketing-Teams.",
+    "expectedEmploymentTypes": ["working_student"],
+    "expectedCategory": "title_or_heading_confirmed",
+    "expectedConfident": true,
+    "expectedMatchedTerms": ["werkstudent_forms"]
+  },
+  {
+    "id": "multi-label-alternative-title",
+    "providerMetadata": null,
+    "title": "Marketing Werkstudent:in / Praktikant:in",
+    "description": "Unterstütze das deutsche Marketing-Team.",
+    "expectedEmploymentTypes": ["working_student", "internship"],
+    "expectedCategory": "title_or_heading_confirmed",
+    "expectedConfident": true,
+    "expectedMatchedTerms": ["werkstudent_forms"]
+  },
+  {
+    "id": "studentische-hilfskraft-title",
+    "providerMetadata": null,
+    "title": "Studentische Hilfskraft Research",
+    "description": "Literature review and data preparation.",
+    "expectedEmploymentTypes": [],
+    "expectedCategory": "assistant_role_uncertain",
+    "expectedConfident": false,
+    "expectedMatchedTerms": []
+  },
+  {
+    "id": "wissenschaftliche-hilfskraft-title",
+    "providerMetadata": null,
+    "title": "Wissenschaftliche Hilfskraft Physik",
+    "description": "Experimental support in the lab.",
+    "expectedEmploymentTypes": [],
+    "expectedCategory": "assistant_role_uncertain",
+    "expectedConfident": false,
+    "expectedMatchedTerms": []
+  },
+  {
+    "id": "combined-hilfskraft-title",
+    "providerMetadata": null,
+    "title": "Studentische/wissenschaftliche Hilfskraft",
+    "description": "Support a research project.",
+    "expectedEmploymentTypes": [],
+    "expectedCategory": "assistant_role_uncertain",
+    "expectedConfident": false,
+    "expectedMatchedTerms": []
+  },
+  {
+    "id": "mandatory-full-time-internship",
+    "providerMetadata": null,
+    "title": "Praktikum Software Engineering (Vollzeit, Pflichtpraktikum)",
+    "description": "Pflichtpraktikum in Vollzeit für mindestens sechs Monate.",
+    "expectedEmploymentTypes": ["full_time", "internship"],
+    "expectedCategory": "none",
+    "expectedConfident": false,
+    "expectedMatchedTerms": []
+  },
+  {
+    "id": "explicit-praktikum-future-option",
+    "providerMetadata": null,
+    "title": "Founders Associate Growth Marketing, Praktikum (m/w/d)",
+    "description": "Praktikum in Vollzeit · Mindestens 10 Wochen · Klarer Pfad: Wer überzeugt, bekommt ein Angebot als Werkstudent oder für den Vollzeiteinstieg.",
+    "expectedEmploymentTypes": ["full_time", "internship"],
+    "expectedCategory": "body_only_uncertain",
+    "expectedConfident": false,
+    "expectedMatchedTerms": []
+  },
+  {
+    "id": "generic-teilzeit",
+    "providerMetadata": null,
+    "title": "Servicemitarbeiter:in in Teilzeit (m/w/d)",
+    "description": "Du liebst es, Gäste mit hervorragendem Service zu begeistern.",
+    "expectedEmploymentTypes": ["part_time"],
+    "expectedCategory": "none",
+    "expectedConfident": false,
+    "expectedMatchedTerms": []
+  },
+  {
+    "id": "alpine-eagle-embedded",
+    "providerMetadata": null,
+    "title": "(Junior) Embedded Software Engineer – Platform (m/w/d)",
+    "description": "A degree in computer science or a related field. First practical experience from internships, a working student job, your thesis or hobby projects with Linux or embedded boards. Professional experience is not required.",
+    "expectedEmploymentTypes": [],
+    "expectedCategory": "body_only_uncertain",
+    "expectedConfident": false,
+    "expectedMatchedTerms": []
+  },
+  {
+    "id": "alpine-eagle-devops",
+    "providerMetadata": null,
+    "title": "(Junior) DevOps Engineer – Software Infrastructure (m/w/d)",
+    "description": "A degree in computer science or a related field, or an apprenticeship as Fachinformatiker. First practical experience from internships, a working student job, your thesis or personal projects.",
+    "expectedEmploymentTypes": ["apprenticeship"],
+    "expectedCategory": "body_only_uncertain",
+    "expectedConfident": false,
+    "expectedMatchedTerms": []
+  },
+  {
+    "id": "alpine-eagle-flight-test",
+    "providerMetadata": null,
+    "title": "(Junior) Flight Test Engineer - Drones (m/w/d)",
+    "description": "Final-year students and recent graduates are very welcome. First practical experience from internships, a working student job, your thesis or a student team (e.g., UAV or rocketry teams).",
+    "expectedEmploymentTypes": [],
+    "expectedCategory": "body_only_uncertain",
+    "expectedConfident": false,
+    "expectedMatchedTerms": []
+  },
+  {
+    "id": "alpine-eagle-development-launch",
+    "providerMetadata": null,
+    "title": "(Junior) Development Engineer Launch Systems (m/w/d)",
+    "description": "First hands-on experience from internships, a working student job, your thesis or a student team (e.g., Formula Student, rocketry, UAV teams). Professional experience is not required.",
+    "expectedEmploymentTypes": [],
+    "expectedCategory": "body_only_uncertain",
+    "expectedConfident": false,
+    "expectedMatchedTerms": []
+  },
+  {
+    "id": "alpine-eagle-quality-compliance",
+    "providerMetadata": null,
+    "title": "(Junior) Quality & Compliance Engineer (m/w/d)",
+    "description": "First practical experience from internships, a working student job or your thesis, ideally in quality assurance. Professional experience is not required.",
+    "expectedEmploymentTypes": [],
+    "expectedCategory": "body_only_uncertain",
+    "expectedConfident": false,
+    "expectedMatchedTerms": []
+  },
+  {
+    "id": "junior-boilerplate-team-mention",
+    "providerMetadata": null,
+    "title": "Junior Frontend Developer",
+    "description": "You will build React interfaces alongside working students on the team and report to a senior engineer.",
+    "expectedEmploymentTypes": [],
+    "expectedCategory": "body_only_uncertain",
+    "expectedConfident": false,
+    "expectedMatchedTerms": []
+  },
+  {
+    "id": "provider-working-student-confirmed",
+    "providerMetadata": "Working Student",
+    "title": "Software Engineer",
+    "description": "Build React applications with the platform team.",
+    "expectedEmploymentTypes": ["working_student"],
+    "expectedCategory": "provider_metadata_confirmed",
+    "expectedConfident": true,
+    "expectedMatchedTerms": ["working_student_separated"]
+  },
+  {
+    "id": "provider-werkstudent-confirmed",
+    "providerMetadata": "Werkstudent",
+    "title": "Softwareentwickler",
+    "description": "Entwicklung von Webanwendungen.",
+    "expectedEmploymentTypes": ["working_student"],
+    "expectedCategory": "provider_metadata_confirmed",
+    "expectedConfident": true,
+    "expectedMatchedTerms": ["werkstudent_forms"]
+  },
+  {
+    "id": "provider-internship-only",
+    "providerMetadata": "Internship",
+    "title": "Software Developer",
+    "description": "Join our team for a practical internship.",
+    "expectedEmploymentTypes": ["internship"],
+    "expectedCategory": "none",
+    "expectedConfident": false,
+    "expectedMatchedTerms": []
+  },
+  {
+    "id": "provider-part-time-only",
+    "providerMetadata": "Part Time",
+    "title": "Office Assistant",
+    "description": "General office support.",
+    "expectedEmploymentTypes": ["part_time"],
+    "expectedCategory": "none",
+    "expectedConfident": false,
+    "expectedMatchedTerms": []
+  },
+  {
+    "id": "role-heading-confirmed",
+    "providerMetadata": null,
+    "title": "Software Developer",
+    "description": "# Werkstudent:in Frontend\nReact und TypeScript support.",
+    "expectedEmploymentTypes": ["working_student"],
+    "expectedCategory": "title_or_heading_confirmed",
+    "expectedConfident": true,
+    "expectedMatchedTerms": ["werkstudent_forms"]
+  },
+  {
+    "id": "labeled-role-field-confirmed",
+    "providerMetadata": null,
+    "title": "Software Developer",
+    "description": "Position: Working Student Backend\nSupport the API team.",
+    "expectedEmploymentTypes": ["working_student"],
+    "expectedCategory": "title_or_heading_confirmed",
+    "expectedConfident": true,
+    "expectedMatchedTerms": ["working_student_separated"]
+  },
+  {
+    "id": "provider-internship-title-working-student",
+    "providerMetadata": "Internship",
+    "title": "Working Student Frontend",
+    "description": "This is an internship.",
+    "expectedEmploymentTypes": ["working_student", "internship"],
+    "expectedCategory": "title_or_heading_confirmed",
+    "expectedConfident": true,
+    "expectedMatchedTerms": ["working_student_separated"]
+  },
+  {
+    "id": "body-only-with-full-time-provider",
+    "providerMetadata": "Full-time",
+    "title": "Junior Frontend Developer",
+    "description": "We collaborate with working students on the team.",
+    "expectedEmploymentTypes": ["full_time"],
+    "expectedCategory": "body_only_uncertain",
+    "expectedConfident": false,
+    "expectedMatchedTerms": []
+  },
+  {
+    "id": "werkstudent-asterisk-title",
+    "providerMetadata": null,
+    "title": "Werkstudent*in Promotion (m/w/d)",
+    "description": "Unterstützung des Promotion-Teams.",
+    "expectedEmploymentTypes": ["working_student"],
+    "expectedCategory": "title_or_heading_confirmed",
+    "expectedConfident": true,
+    "expectedMatchedTerms": ["werkstudent_forms"]
+  },
+  {
+    "id": "werkstudent-slash-title",
+    "providerMetadata": null,
+    "title": "Werkstudent/in im Bereich regulatorisches Transaktionsmeldewesen (m/w/d)",
+    "description": "Unterstützung regulatorischer Meldeprozesse.",
+    "expectedEmploymentTypes": ["working_student"],
+    "expectedCategory": "title_or_heading_confirmed",
+    "expectedConfident": true,
+    "expectedMatchedTerms": ["werkstudent_forms"]
+  }
+]

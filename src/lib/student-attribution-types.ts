@@ -1,4 +1,15 @@
+import type {
+  EmploymentEvidenceMatch,
+  EmploymentEvidenceSource,
+  WorkingStudentEvidenceCategory,
+} from "./employment-evidence";
 import type { JobEmploymentType, SeniorityLevel } from "./types";
+
+export type {
+  EmploymentEvidenceMatch,
+  EmploymentEvidenceSource,
+  WorkingStudentEvidenceCategory,
+} from "./employment-evidence";
 
 export const MATCH_GATE_ORDER = [
   "quick_required",
@@ -54,11 +65,23 @@ export type StudentEvidenceCategory =
   | "other_employment_type"
   | "missing_employment_types";
 
+export interface StudentWorkingStudentEvidence {
+  category: WorkingStudentEvidenceCategory;
+  confident: boolean;
+  source: EmploymentEvidenceSource | null;
+  storedTaggedWorkingStudent: boolean;
+  matches: EmploymentEvidenceMatch[];
+  bodyOnlyMatches: EmploymentEvidenceMatch[];
+  assistantRoleMatches: EmploymentEvidenceMatch[];
+  roleHeadings: string[];
+}
+
 export interface StudentEvidenceSnapshot {
   employmentTypes: JobEmploymentType[];
   taggedWorkingStudent: boolean;
   category: StudentEvidenceCategory;
   provenance: "raw_jobs.employment_types";
+  workingStudentEvidence: StudentWorkingStudentEvidence;
 }
 
 export interface JobAttribution {

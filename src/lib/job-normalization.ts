@@ -7,6 +7,7 @@ import {
   LOCATION_COUNTRY_ALIASES,
 } from "./country-data";
 import type { CityCountry } from "./country-data";
+import { classifyEmploymentEvidence } from "./employment-evidence";
 import type { JobEmploymentType } from "./types";
 
 export type WorkplaceType = "on_site" | "hybrid" | "remote" | "unknown";
@@ -171,21 +172,12 @@ export function inferWorkplaceType(
   return "unknown";
 }
 
-const EMPLOYMENT_PATTERNS: Array<[JobEmploymentType, RegExp]> = [
-  ["working_student", /\b(werkstudent(?:in)?|working student|student employee)\b/i],
-  ["part_time", /\b(part[ -]?time|teilzeit)\b/i],
-  ["full_time", /\b(full[ -]?time|vollzeit)\b/i],
-  ["internship", /\b(internship|intern|praktikum|praktikant(?:in)?)\b/i],
-  ["mini_job", /\b(mini[ -]?job|minijob)\b/i],
-  ["apprenticeship", /\b(apprentice(?:ship)?|ausbildung|trainee program)\b/i],
-  ["contract", /\b(contract(?:or)?|fixed[ -]term contract)\b/i],
-  ["temporary", /\b(temporary|befristet)\b/i],
-  ["freelance", /\b(freelance|freiberuflich)\b/i],
-];
-
-export function inferEmploymentTypes(...values: Array<string | undefined>): JobEmploymentType[] {
-  const text = values.filter(Boolean).join(" ");
-  return EMPLOYMENT_PATTERNS.filter(([, pattern]) => pattern.test(text)).map(([type]) => type);
+export function inferEmploymentTypes(
+  providerMetadata?: string,
+  title?: string,
+  description?: string,
+): JobEmploymentType[] {
+  return classifyEmploymentEvidence({ providerMetadata, title, description }).employmentTypes;
 }
 
 const LANGUAGE_NAMES: Array<[string, RegExp]> = [

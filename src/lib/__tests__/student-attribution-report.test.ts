@@ -81,9 +81,18 @@ describe("student attribution report structure and frozen fixture", () => {
       passed: 27,
     });
     expect(report.attribution.workingStudentTaggedCohort.total).toBe(97);
+    expect(report.attribution.workingStudentConfidentCohort.total).toBe(97);
+    expect(breakdown.byWorkingStudentEvidence).toEqual({
+      assistant_role_uncertain: 0,
+      body_only_uncertain: 0,
+      none: 3,
+      provider_metadata_confirmed: 1,
+      title_or_heading_confirmed: 481,
+    });
+    expect(sumRecord(breakdown.byWorkingStudentEvidence)).toBe(485);
     expect(report.evidenceProvenance).toEqual({
       studentEmploymentEvidence: "raw_jobs.employment_types",
-      studentConfidenceEvidence: null,
+      studentConfidenceEvidence: "employment-evidence.classifyStoredEmploymentEvidence",
     });
 
     const serialized = JSON.stringify(report);

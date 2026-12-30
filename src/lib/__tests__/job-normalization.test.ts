@@ -181,6 +181,29 @@ describe("posting attributes", () => {
     expect(inferEmploymentTypes("Teilzeit or Vollzeit")).toEqual(["part_time", "full_time"]);
   });
 
+  it("infers working-student labels from provider metadata or title, not body boilerplate", () => {
+    expect(
+      inferEmploymentTypes(undefined, "Werkstudentenstelle Data", "Support the team."),
+    ).toEqual(["working_student"]);
+    expect(inferEmploymentTypes("Working Student", "Software Engineer", "Build apps.")).toEqual([
+      "working_student",
+    ]);
+    expect(
+      inferEmploymentTypes(
+        undefined,
+        "(Junior) Embedded Software Engineer",
+        "First practical experience from internships, a working student job, your thesis or hobby projects.",
+      ),
+    ).toEqual([]);
+    expect(
+      inferEmploymentTypes(
+        undefined,
+        "Junior Frontend Developer",
+        "Work with working students on the team.",
+      ),
+    ).toEqual([]);
+  });
+
   it("retains unknown workplace type when the source is inconclusive", () => {
     expect(inferWorkplaceType("Erlangen, Germany", "Engineer", "Some responsibilities.")).toBe(
       "unknown",
