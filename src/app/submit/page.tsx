@@ -130,31 +130,7 @@ export default function SubmitPage() {
               />
             </div>
 
-            <fieldset className="mb-5 mt-[18px] border-0 p-0">
-              <legend className={LABEL_CLASS}>{t("submit.pipelinesLegend")}</legend>
-              <div className="mt-1.5 flex flex-col gap-2.5">
-                {[
-                  [
-                    "pipeline_local",
-                    t("submit.pipelineLocalLabel"),
-                    t("submit.pipelineLocalDescription"),
-                  ],
-                  [
-                    "pipeline_global",
-                    t("submit.pipelineGlobalLabel"),
-                    t("submit.pipelineGlobalDescription"),
-                  ],
-                ].map(([name, label, desc]) => (
-                  <label key={name} className="flex cursor-pointer items-start gap-2.5">
-                    <input type="checkbox" name={name} className="mt-0.5 accent-[var(--accent)]" />
-                    <div>
-                      <div className="text-sm text-ink">{label}</div>
-                      <div className="text-xs text-dim">{desc}</div>
-                    </div>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
+            <PipelineFieldset />
 
             <Field
               label={t("submit.emailLabel")}
@@ -176,6 +152,30 @@ export default function SubmitPage() {
         )}
       </div>
     </div>
+  );
+}
+
+function PipelineFieldset() {
+  const { t } = useI18n();
+  const options = [
+    ["pipeline_local", t("submit.pipelineLocalLabel"), t("submit.pipelineLocalDescription")],
+    ["pipeline_global", t("submit.pipelineGlobalLabel"), t("submit.pipelineGlobalDescription")],
+  ];
+  return (
+    <fieldset className="mb-5 mt-[18px] border-0 p-0">
+      <legend className={LABEL_CLASS}>{t("submit.pipelinesLegend")}</legend>
+      <div className="mt-1.5 flex flex-col gap-2.5">
+        {options.map(([name, label, desc]) => (
+          <label key={name} className="flex cursor-pointer items-start gap-2.5">
+            <input type="checkbox" name={name} className="mt-0.5 accent-[var(--accent)]" />
+            <div>
+              <div className="text-sm text-ink">{label}</div>
+              <div className="text-xs text-dim">{desc}</div>
+            </div>
+          </label>
+        ))}
+      </div>
+    </fieldset>
   );
 }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from "recharts";
 import type { TrackerEntry, TrackerStatus } from "@/lib/types";
 import type { MessageKey } from "@/lib/i18n";
@@ -30,7 +30,7 @@ export default function TrackerPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  async function load() {
+  const load = useCallback(async () => {
     setLoading(true);
     try {
       const res = await fetch("/api/tracker");
@@ -42,11 +42,11 @@ export default function TrackerPage() {
     } finally {
       setLoading(false);
     }
-  }
+  }, [t]);
 
   useEffect(() => {
     load();
-  }, []);
+  }, [load]);
 
   async function updateStatus(id: string, status: TrackerStatus) {
     await fetch(`/api/tracker/${id}`, {
