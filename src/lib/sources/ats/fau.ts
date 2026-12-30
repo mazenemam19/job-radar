@@ -170,23 +170,17 @@ function decodeEntities(value: string): string {
   });
 }
 
+function isValidXmlCodePoint(codePoint: number): boolean {
+  if (!Number.isFinite(codePoint) || codePoint <= 0 || codePoint > 0x10ffff) return false;
+  if (codePoint >= 0xd800 && codePoint <= 0xdfff) return false;
+  return codePoint >= 0x20 || codePoint === 0x09 || codePoint === 0x0a || codePoint === 0x0d;
+}
+
 function decodeNumericEntity(body: string, fallback: string): string {
   const isHex = body[1] === "x" || body[1] === "X";
   const codePoint = isHex ? parseInt(body.slice(2), 16) : parseInt(body.slice(1), 10);
-  if (
-    !Number.isFinite(codePoint) ||
-    codePoint <= 0 ||
-    codePoint > 0x10ffff ||
-    (codePoint >= 0xd800 && codePoint <= 0xdfff) ||
-    (codePoint < 0x20 && codePoint !== 0x09 && codePoint !== 0x0a && codePoint !== 0x0d)
-  ) {
-    return fallback;
-  }
-  try {
-    return String.fromCodePoint(codePoint);
-  } catch {
-    return fallback;
-  }
+  if (!isValidXmlCodePoint(codePoint)) return fallback;
+  return String.fromCodePoint(codePoint);
 }
 
 function dedupeByIdentity(items: ParsedItem[]): ParsedItem[] {
