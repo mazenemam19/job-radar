@@ -19,7 +19,7 @@ export default async function AdminIndexPage() {
     db.from("ats_submissions").select("*", { count: "exact", head: true }).eq("status", "pending"),
     db
       .from("cron_logs_v2")
-      .select("id, run_at, total_fetched, duration_ms, trigger, errors, warnings, source_health")
+      .select("id, run_at, run_id, total_fetched, duration_ms, trigger, errors, warnings, source_health")
       .order("run_at", { ascending: false })
       .limit(1)
       .single(),

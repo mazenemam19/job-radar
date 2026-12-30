@@ -35,6 +35,8 @@ export interface RawJobUpsertReport {
   nonPersistedIds: string[];
   /** False when RAW_JOB_LINEAGE_ENABLED bypassed the lineage RPC. */
   lineageEnabled: boolean;
+  /** Input job id to resolved raw_jobs.id when a legacy-prefixed row was found. */
+  inputIdToResolvedId?: Record<string, string>;
 }
 
 export type RawJobRowPayload = ReturnType<typeof toRawJobRow>;
@@ -281,10 +283,12 @@ export async function upsertRawJobsWithOutcomes(
     };
   }
 
-  const resolved: ResolvedJob[] = jobs.map((job) => ({
-    id: resolvedJobId(job, transition.ids),
-    job,
-  }));
+  const inputIdToResolvedId: Record<string, string> = {};
+  const resolved: ResolvedJob[] = jobs.map((job) => {
+    const id = resolvedJobId(job, transition.ids);
+    inputIdToResolvedId[job.id] = id;
+    return { id, job };
+  });
   const runId = options.runId?.trim() || undefined;
 
   for (let i = 0; i < resolved.length; i += CHUNK_SIZE) {
@@ -308,7 +312,7 @@ export async function upsertRawJobsWithOutcomes(
     }
   }
 
-  return { errors, outcomes, nonPersistedIds, lineageEnabled };
+  return { errors, outcomes, nonPersistedIds, lineageEnabled, inputIdToResolvedId };
 }
 
 /**

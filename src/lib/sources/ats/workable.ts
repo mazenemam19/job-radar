@@ -2,6 +2,7 @@ import type { ATSConfig, ATSRawInput, FetcherResult, WorkableJob, WorkableDetail
 import type { JobMode } from "@/lib/types";
 import { processJobs, stripHtml, pLimit } from "./job-processing";
 import { parseRetryAfterMs, parseJsonBody } from "./http";
+import { recordAtsCacheHitDetail, recordAtsRequestAttempt } from "./request-telemetry";
 import {
   trackDomainRequest,
   isWorkableBlocked,
@@ -58,7 +59,8 @@ function waitFor(ms: number, signal?: AbortSignal): Promise<boolean> {
 async function fetchWorkableUrl(
   url: string,
   slug: string,
-  signal?: AbortSignal,
+  signal: AbortSignal | undefined,
+  kind: "list" | "detail",
 ): Promise<Response | null> {
   trackDomainRequest(url);
   const t0 = Date.now();
@@ -77,7 +79,22 @@ async function fetchWorkableUrl(
       return null;
     }
 
-    const res = await queueWorkable(doFetch);
+    let attemptDurationMs = 0;
+    const res = await queueWorkable(async () => {
+      const attemptStarted = Date.now();
+      const response = await doFetch();
+      attemptDurationMs = Date.now() - attemptStarted;
+      return response;
+    });
+    recordAtsRequestAttempt({
+      url,
+      kind,
+      initial: attempt === 0,
+      retriedAfter429: attempt > 0,
+      status: res?.status ?? null,
+      aborted: signal?.aborted === true,
+      durationMs: attemptDurationMs,
+    });
     const elapsed = Date.now() - t0;
 
     if (!res) {
@@ -194,7 +211,7 @@ export async function fetchWorkable(
   incrementWorkableUsed(mode);
 
   const listUrl = `https://apply.workable.com/api/v1/widget/accounts/${c.slug}?details=true`;
-  const res = await fetchWorkableUrl(listUrl, c.slug, signal);
+  const res = await fetchWorkableUrl(listUrl, c.slug, signal, "list");
   const parsed = await parseJsonBody<{ jobs?: WorkableJob[] }>(res);
 
   if (!parsed.ok)
@@ -217,12 +234,13 @@ export async function fetchWorkable(
       const known = getKnownWorkableDescription(canonicalPostingId(c.ats, id, r.url));
       let description: string;
       if (known !== undefined) {
+        recordAtsCacheHitDetail();
         description = known;
       } else {
         const detailUrl = `https://apply.workable.com/api/v1/widget/accounts/${c.slug}/jobs/${r.shortcode}`;
         const dr = isWorkableBlocked(c.slug)
           ? null
-          : await fetchWorkableUrl(detailUrl, c.slug, signal);
+          : await fetchWorkableUrl(detailUrl, c.slug, signal, "detail");
         const resolved = await resolveJobDescription(dr, stripHtml(r.description || ""));
         description = resolved.description;
         if (resolved.detailFailed) {

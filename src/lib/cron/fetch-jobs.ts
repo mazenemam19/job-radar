@@ -1,5 +1,21 @@
+import { randomUUID } from "crypto";
 import { fetchCompany } from "../ats-bridge";
 import { WORKABLE_LANE_COUNT } from "../sources/ats/workable";
+import {
+  createAtsRequestTelemetryCollector,
+  runWithAtsRequestTelemetry,
+  type AtsRequestTelemetryCollector,
+} from "../sources/ats/request-telemetry";
+import {
+  createSourceFetchAttemptDraft,
+  markSourceFetchAttemptSkipped,
+  settleSourceFetchAttempt,
+} from "./source-fetch-attempts";
+import {
+  isSourceFetchTelemetryEnabled,
+  type CronRunTrigger,
+  type SourceFetchAttemptDraft,
+} from "./source-fetch-attempt-types";
 import {
   buildScheduledTasks,
   recordDispatchCursor,
@@ -36,13 +52,28 @@ export async function withConcurrencyLimit<T>(
   return results;
 }
 
-interface FetchTaskResult {
+interface CompanyFetchOutcome {
   company: string;
   mode: JobMode;
   jobs: RawJob[];
   error: string | null;
   warnings?: string[];
+  rawCount?: number;
+}
+
+interface FetchTaskResult extends CompanyFetchOutcome {
   completed: boolean;
+}
+
+interface AttemptTracking {
+  attempt: SourceFetchAttemptDraft | null;
+  collector: AtsRequestTelemetryCollector | null;
+}
+
+export interface FetchAllCompanyJobsOptions {
+  runId?: string;
+  trigger?: CronRunTrigger;
+  telemetryEnabled?: boolean;
 }
 
 export interface FetchAllCompanyJobsResult {
@@ -50,6 +81,67 @@ export interface FetchAllCompanyJobsResult {
   sourceHealth: CronRunResult["source_health"];
   errors: string[];
   warnings: string[];
+  attempts: SourceFetchAttemptDraft[];
+}
+
+interface ResolvedFetchOptions {
+  telemetryEnabled: boolean;
+  runId: string;
+  trigger: CronRunTrigger;
+}
+
+function resolveFetchOptions(options: FetchAllCompanyJobsOptions): ResolvedFetchOptions {
+  return {
+    telemetryEnabled: options.telemetryEnabled ?? isSourceFetchTelemetryEnabled(),
+    runId: options.runId?.trim() || randomUUID(),
+    trigger: options.trigger ?? "manual",
+  };
+}
+
+function createAttemptTracking(
+  task: ScheduledFetchTask,
+  resolved: ResolvedFetchOptions,
+  selectedAt: string,
+): AttemptTracking {
+  if (!resolved.telemetryEnabled) return { attempt: null, collector: null };
+  const collector = createAtsRequestTelemetryCollector();
+  return {
+    collector,
+    attempt: createSourceFetchAttemptDraft(
+      {
+        runId: resolved.runId,
+        trigger: resolved.trigger,
+        companyId: task.row.id,
+        companyName: task.row.name,
+        atsType: task.row.ats,
+        slug: task.row.slug,
+        mode: task.mode,
+        selectedAt,
+      },
+      collector.summary(),
+    ),
+  };
+}
+
+async function runFetchOutcome(
+  row: ATSCompanyRow,
+  mode: JobMode,
+  signal: AbortSignal,
+  tracking: AttemptTracking,
+): Promise<CompanyFetchOutcome> {
+  try {
+    return tracking.collector
+      ? await runWithAtsRequestTelemetry(tracking.collector, () => fetchCompany(row, mode, signal))
+      : await fetchCompany(row, mode, signal);
+  } catch (err) {
+    return {
+      company: row.name,
+      mode,
+      jobs: [],
+      error: err instanceof Error ? err.message : String(err),
+      rawCount: 0,
+    };
+  }
 }
 
 function makeFetchTask(
@@ -58,10 +150,12 @@ function makeFetchTask(
   signal: AbortSignal,
   onStart: (task: ScheduledFetchTask) => void,
   onSettle: (task: ScheduledFetchTask, result: FetchTaskResult) => void,
+  tracking: AttemptTracking = { attempt: null, collector: null },
 ): () => Promise<FetchTaskResult> {
   return async () => {
     const { row, mode } = task;
     if (signal.aborted || Date.now() >= deadline) {
+      if (tracking.attempt) markSourceFetchAttemptSkipped(tracking.attempt);
       const result: FetchTaskResult = {
         company: row.name,
         mode,
@@ -73,7 +167,12 @@ function makeFetchTask(
       return result;
     }
     onStart(task);
-    const result = await fetchCompany(row, mode, signal);
+    const startedAtMs = Date.now();
+    if (tracking.attempt) tracking.attempt.startedAt = new Date(startedAtMs).toISOString();
+    const result = await runFetchOutcome(row, mode, signal, tracking);
+    if (tracking.attempt && tracking.collector) {
+      settleSourceFetchAttempt(tracking.attempt, tracking.collector, result, signal.aborted, startedAtMs);
+    }
     const completed: FetchTaskResult = { ...result, completed: !signal.aborted };
     onSettle(task, completed);
     return completed;
@@ -88,14 +187,18 @@ export async function fetchAllCompanyJobs(
   deadline: number,
   hardCutoffAt: number,
   batchSize = taskBatchSize(),
+  options: FetchAllCompanyJobsOptions = {},
 ): Promise<FetchAllCompanyJobsResult> {
   const allJobs: RawJob[] = [];
   const sourceHealth: CronRunResult["source_health"] = {};
   const errors: string[] = [];
   const warnings: string[] = [];
+  const attempts: SourceFetchAttemptDraft[] = [];
   const controller = new AbortController();
   const selectedTasks = sortAndRotateTasks(buildScheduledTasks(companies)).slice(0, batchSize);
   const startedTaskKeys = new Set<string>();
+  const resolved = resolveFetchOptions(options);
+  const selectedAt = new Date().toISOString();
 
   function recordResult(task: ScheduledFetchTask, result: FetchTaskResult): void {
     const healthKey = `${result.company}:${result.mode}`;
@@ -113,12 +216,15 @@ export async function fetchAllCompanyJobs(
   const workableTasks: Array<() => Promise<FetchTaskResult>> = [];
   const otherTasks: Array<() => Promise<FetchTaskResult>> = [];
   for (const task of selectedTasks) {
+    const tracking = createAttemptTracking(task, resolved, selectedAt);
+    if (tracking.attempt) attempts.push(tracking.attempt);
     const fetchTask = makeFetchTask(
       task,
       deadline,
       controller.signal,
       (startedTask) => startedTaskKeys.add(`${startedTask.row.id}:${startedTask.mode}`),
       recordResult,
+      tracking,
     );
     (task.row.ats === "workable" ? workableTasks : otherTasks).push(fetchTask);
   }
@@ -140,5 +246,5 @@ export async function fetchAllCompanyJobs(
     await dispatchComplete;
   }
   recordDispatchCursor(selectedTasks, startedTaskKeys);
-  return { allJobs, sourceHealth, errors, warnings };
+  return { allJobs, sourceHealth, errors, warnings, attempts };
 }

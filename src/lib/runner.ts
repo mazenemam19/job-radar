@@ -16,6 +16,8 @@ import {
 } from "./sources/ats/known-jobs";
 import { resetSmartRecruitersDetailBudget } from "./sources/ats/smart-recruiters";
 import { loadDispatchCursorFromDB, flushDispatchCursorToDB } from "./cron/dispatch-cursor";
+import { recordSourceFetchAttemptsForRun } from "./cron/source-fetch-attempts-run";
+import { isSourceFetchTelemetryEnabled } from "./cron/source-fetch-attempt-types";
 import type { ATSCompanyRow, CronRunResult } from "./types";
 
 const FETCH_TIME_BUDGET_MS = 270_000;
@@ -57,6 +59,7 @@ export async function runCronJob(
   const db = createAdminClient();
   const startMs = Date.now();
   const runId = resolveRunId(options);
+  const telemetryEnabled = isSourceFetchTelemetryEnabled();
   console.log(`[cron] run started (trigger=${trigger}, run_id=${runId})`);
 
   const { data: companies, error: companiesError } = await db
@@ -98,11 +101,14 @@ export async function runCronJob(
     `[cron] fetch phase starting, deadline in ${deadline - Date.now()}ms, ` +
       `hard cutoff in ${hardCutoffAt - Date.now()}ms (+${Date.now() - startMs}ms)`,
   );
-  const { allJobs, sourceHealth, errors, warnings } = await fetchAllCompanyJobs(
+  const fetchResult = await fetchAllCompanyJobs(
     companies as ATSCompanyRow[],
     deadline,
     hardCutoffAt,
+    undefined,
+    { runId, trigger, telemetryEnabled },
   );
+  const { allJobs, sourceHealth, errors, warnings } = fetchResult;
   console.log(
     `[cron] fetch phase done: ${allJobs.length} jobs, ${errors.length} errors, ${warnings.length} warnings (+${Date.now() - startMs}ms)`,
   );
@@ -123,6 +129,15 @@ export async function runCronJob(
     : new Set(allJobs.map((job) => job.id).filter((id) => !nonPersistedIds.has(id)));
   const smartRecruitersFlushErrors = await flushSmartRecruitersHydrationsToDB({ persistedIds });
   errors.push(...smartRecruitersFlushErrors);
+
+  const sourceAttemptTelemetry = await recordSourceFetchAttemptsForRun({
+    db,
+    attempts: fetchResult.attempts,
+    upsertReport,
+    warnings,
+    enabled: telemetryEnabled,
+    startMs,
+  });
 
   const prune = await pruneStaleUntrackedRawJobs(db);
   if (!prune.ok) {
@@ -160,6 +175,7 @@ export async function runCronJob(
   const durationMs = Date.now() - startMs;
 
   const { error: logError } = await db.from("cron_logs_v2").insert({
+    run_id: runId,
     run_at: new Date().toISOString(),
     total_fetched: allJobs.length,
     duration_ms: durationMs,
@@ -193,6 +209,7 @@ export async function runCronJob(
     source_health: sourceHealth,
     trigger,
     email_results: emailResults,
+    source_attempt_telemetry: sourceAttemptTelemetry,
   };
 }
 

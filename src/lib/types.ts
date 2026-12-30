@@ -430,4 +430,11 @@ export interface CronRunResult {
   source_health: Record<string, { fetched: number; errors: number; company: string }>;
   trigger: "github_actions" | "vercel_cron" | "manual";
   email_results?: EmailSendResult[];
+  source_attempt_telemetry?: {
+    enabled: boolean;
+    attempt_count: number;
+    db_ms: number;
+    overhead_ms: number;
+    logging_ms: number;
+  };
 }
