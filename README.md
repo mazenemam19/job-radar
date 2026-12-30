@@ -185,6 +185,10 @@ Non-exhaustive — see ARCHITECTURE §13 for the full variable contract.
 
 - `pnpm run dev` / `build` / `start` / `lint` / `test`
 - `pnpm run cron` — run the scrape once, locally.
+- `pnpm exec ts-node -r tsconfig-paths/register --project tsconfig.scripts.json scripts/curate-student-sources.ts`
+  — dry-run focused student-source curation. Add `--apply` to soft-pause unrelated
+  active companies with a recovery backup. Use `--restore <backup-file>` to restore
+  them; a safety cap keeps at most 40 active sources.
 - `pnpm run salary-reminders` — run the monthly salary reminder check once, locally.
 - `pnpm gen:types` / `pnpm check:db-types` — regenerate or verify the committed
   Supabase types (the latter gates `git push`).

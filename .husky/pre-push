@@ -2,7 +2,7 @@
 set -e
 # .husky/pre-push
 
-npx vitest run
+pnpm exec vitest run
 
 # DB types drift gate: production's schema can be changed outside this repo
 # (dashboard SQL editor or a hand-run migration), so verify the committed

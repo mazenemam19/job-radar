@@ -6,6 +6,18 @@ All notable changes to this project are documented in this file.
 
 ### Added
 
+- Focused student-source curation: `scripts/curate-student-sources.ts` keeps active
+  the employers with stored working-student evidence plus the explicit study-focused
+  boards (`Arbeitnow` and `FAU Jobs`), with a hard maximum of 40 active sources.
+  The default dry run uses a pure, tested planner that avoids blank source names and
+  never reactivates previously paused companies. Evidence loads are paginated rather
+  than capped at 1,000 rows. Apply mode holds the existing cron lock while re-checking
+  catalog drift and updating `is_active`, stores a recoverable ID backup before writes,
+  and rolls back only database-confirmed pauses; original and rollback errors retain
+  the backup path, and backup UUIDs plus restore/apply arguments are validated before
+  writing. `--restore <backup-file>` reverses it without deleting any jobs,
+  companies, or profiles. See
+  `docs/solutions/features/2026-12-30-focused-student-acquisition.md`.
 - Shadow scheduler policy calculators and observational evidence tooling
   (#187): migration `20261230160000_source_schedule_shadow_observations.sql`
   adds additive standalone `public.source_schedule_shadow_observations` keyed
@@ -100,7 +112,7 @@ All notable changes to this project are documented in this file.
   Erlangen–Nürnberg canonical cities (`Erlangen`/`Nürnberg`/`Fürth`/
   `Buckenhof`), per-profile gate accounting through
   `fetched_window → effective_fresh → filters → quick_text → settings →
-  global_mode → pre_gemini → gemini_cached → scored → displayed` using
+global_mode → pre_gemini → gemini_cached → scored → displayed` using
   SQL-exact workplace/employment/source-country/location semantics
   (case-insensitive trimmed city equality, UK→GB, unknown workplace/empty
   employment/null source country/unresolved country visible, canonical aliases
@@ -375,11 +387,11 @@ All notable changes to this project are documented in this file.
   changing matching or gate order — independent failure bitset plus per-gate evaluations
   with meaningful matched terms (`getMeaningfulKeywordMatches` in `scoring.ts`, whole-word
   helper shared), first sequential failure (`quick_required → quick_skill →
-  exact_seniority → title_exclusions → meaningful_required → blacklist →
-  meaningful_skills → global_region`), location/student-evidence outcomes, cohort
+exact_seniority → title_exclusions → meaningful_required → blacklist →
+meaningful_skills → global_region`), location/student-evidence outcomes, cohort
   summaries keeping independent and sequential counters separate
   (`sequentialReconcilesTotal`), and a reproducible timestamped report (`fetched →
-  effective_fresh → resolved_de → location_stage → pre_gemini → gemini → scored_final`,
+effective_fresh → resolved_de → location_stage → pre_gemini → gemini → scored_final`,
   aggregated by ATS/source/country/student evidence/employment types; Gemini and
   scored-final stages are null with `unknownReason` unless decisions are supplied;
   settings arrays/keys/user identifiers excluded). Admin-only read-only
@@ -395,8 +407,8 @@ All notable changes to this project are documented in this file.
   constraint-enforced), `last_seen_at`, `last_seen_run_id`, `content_hash`,
   `revision_count` (default 0), `last_changed_at` — with pre-lineage rows kept honest
   (`first_seen_at` NULL / `legacy_baseline`, `last_seen_at = coalesce(fetched_at,
-  created_at)`, `content_hash` NULL). Atomic `public.jr_upsert_raw_jobs(p_rows jsonb,
-  p_run_id text)` RPC (hardening migration `20261230130000_lineage_hardening.sql`;
+created_at)`, `content_hash` NULL). Atomic `public.jr_upsert_raw_jobs(p_rows jsonb,
+p_run_id text)` RPC (hardening migration `20261230130000_lineage_hardening.sql`;
   EXECUTE only for `service_role`, lock loop ordered by id, NULL-hash guard,
   version-prefix re-baseline) returns per-row `inserted`/`changed`/`unchanged` outcomes
   and preserves `created_at`/`first_seen_*` on conflicts. `src/lib/cron/raw-job-lineage.ts`
@@ -532,7 +544,7 @@ All notable changes to this project are documented in this file.
   through `FetcherResult.warnings` carry
   `listed`/`hydrated`/`staleFallback`/`failed`/`deferred`/`blankInvalid` plus per-reason
   counts (`http`/`network`/`json`/`schema`/`blank`). Employment type objects (`{ id,
-  label }`) normalize via `.label`; first-page enumeration and request ceilings are
+label }`) normalize via `.label`; first-page enumeration and request ceilings are
   unchanged (no TTL cache/pagination). See
   `docs/solutions/bugs/2026-12-30-smartrecruiters-jobad-section-parsing.md`.
 - Workable's known-job description cache never hit for canonical rows (#169): `known-jobs.ts` keys the in-memory map by canonical `raw_jobs.id` (`workable_<40hex>`), while `workable.ts` queried it with the local `${mode}_workable_${slug}_${shortcode}` id before the bridge canonicalized, so every known posting still issued a detail request. `canonicalPostingId()` moved to the shared `src/lib/canonical-posting-id.ts` (no bridge import from the fetcher), `workable.ts` now looks up `canonicalPostingId(c.ats, id, r.url)` — the same identity the bridge persists — and tests use production-shaped canonical IDs asserting one list request + one detail request for a known+unseen pair.

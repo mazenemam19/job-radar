@@ -78,7 +78,7 @@ if (result.status !== 0 || !/^\s*export type/m.test(out)) {
   process.exit(1);
 }
 
-const formatted = spawnSync("npx", ["prettier", "--parser", "typescript"], {
+const formatted = spawnSync("pnpm", ["exec", "prettier", "--parser", "typescript"], {
   encoding: "utf8",
   input: out,
   shell: process.platform === "win32",
