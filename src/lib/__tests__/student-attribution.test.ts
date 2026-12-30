@@ -55,7 +55,7 @@ describe("student attribution API", () => {
     expect(result.independentFailures).toEqual({
       quick_required: true,
       quick_skill: false,
-      exact_seniority: true,
+      exact_seniority: false,
       title_exclusions: true,
       meaningful_required: true,
       blacklist: false,
@@ -64,14 +64,19 @@ describe("student attribution API", () => {
     });
     const expectedMask =
       MATCH_GATE_BITS.quick_required |
-      MATCH_GATE_BITS.exact_seniority |
       MATCH_GATE_BITS.title_exclusions |
       MATCH_GATE_BITS.meaningful_required |
       MATCH_GATE_BITS.meaningful_skills;
     expect(result.independentFailureMask).toBe(expectedMask);
     expect(result.matchedSkillTerms).toEqual(expect.arrayContaining(["Vite", "Vitest"]));
     expect(result.matchedRequiredTerms).toEqual([]);
-    expect(result.matchedSeniorityLevels).toContain("senior");
+    expect(result.matchedSeniorityLevels).toEqual([]);
+    expect(result.gates.exact_seniority).toMatchObject({
+      applicable: true,
+      passed: true,
+      failed: false,
+      matchedTerms: [],
+    });
     expect(result.descriptionEmpty).toBe(false);
     expect(result.location).toMatchObject({
       countryCode: "DE",
@@ -129,9 +134,12 @@ describe("student attribution API", () => {
     const selected41 = selectPreGeminiCandidates(cohort41, settings).map((job) => job.id);
     expect(selected41).toEqual([]);
 
+    const expectedPassedIds = [
+      ...Array.from({ length: 20 }, (_, index) => `fixture-job-${1456 + index}`),
+      ...Array.from({ length: 7 }, (_, index) => `fixture-job-${1479 + index}`),
+    ];
     const selected485 = selectPreGeminiCandidates(cohort485, settings).map((job) => job.id);
-    expect(selected485).toHaveLength(7);
-    expect(selected485).toEqual(cohort485.slice(-7).map((job) => job.id));
+    expect(selected485).toEqual(expectedPassedIds);
 
     const attributed485 = cohort485
       .filter((job) => evaluateJobAttribution(job, settings).passesPreGemini)
@@ -148,7 +156,7 @@ describe("frozen 41-row working-student cohort", () => {
     expect(summary.independentFailureCounts).toEqual({
       quick_required: 41,
       quick_skill: 39,
-      exact_seniority: 6,
+      exact_seniority: 0,
       title_exclusions: 11,
       meaningful_required: 41,
       blacklist: 0,
@@ -165,7 +173,7 @@ describe("frozen 41-row working-student cohort", () => {
       meaningful_skills: 41,
       global_region: 41,
     });
-    expect(summary.independentFailureTotal).toBe(179);
+    expect(summary.independentFailureTotal).toBe(173);
     expect(summary.independentFailureTotal).toBeGreaterThan(summary.total);
     expect(summary.sequentialFirstFailureCounts.quick_required).toBe(41);
     expect(summary.sequentialFirstFailureCounts.passed).toBe(0);
@@ -192,23 +200,27 @@ describe("frozen 485-row location cohort", () => {
     expect(summary.sequentialFirstFailureCounts).toEqual({
       quick_required: 451,
       quick_skill: 4,
-      exact_seniority: 20,
+      exact_seniority: 0,
       title_exclusions: 0,
       meaningful_required: 3,
       blacklist: 0,
       meaningful_skills: 0,
       global_region: 0,
-      passed: 7,
+      passed: 27,
     });
     const sequentialValues = Object.values(summary.sequentialFirstFailureCounts);
     expect(sequentialValues.reduce((sum, value) => sum + value, 0)).toBe(485);
-    expect(summary.sequentialFailureTotal).toBe(478);
+    expect(summary.sequentialFailureTotal).toBe(458);
     expect(summary.sequentialReconcilesTotal).toBe(true);
 
-    const passedJobs = cohort485.slice(-7);
-    expect(passedJobs.every((job) => evaluateJobAttribution(job, settings).passesPreGemini)).toBe(
-      true,
+    const expectedPassedIds = [
+      ...Array.from({ length: 20 }, (_, index) => `fixture-job-${1456 + index}`),
+      ...Array.from({ length: 7 }, (_, index) => `fixture-job-${1479 + index}`),
+    ];
+    const passedJobs = cohort485.filter(
+      (job) => evaluateJobAttribution(job, settings).passesPreGemini,
     );
+    expect(passedJobs.map((job) => job.id)).toEqual(expectedPassedIds);
     expect(summary.independentFailureTotal).toBeGreaterThan(summary.sequentialFailureTotal);
   });
 });

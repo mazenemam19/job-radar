@@ -154,6 +154,27 @@ describe("selectPreGeminiCandidates", () => {
 
     expect(result.map((job) => job.id)).toEqual(["clean"]);
   });
+
+  it("keeps working-student titles when only the description mentions senior roles", () => {
+    const result = selectPreGeminiCandidates(
+      [
+        makeJob({
+          id: "student",
+          title: "Working Student React Developer",
+          description:
+            "React and TypeScript role. You will report to a senior engineering manager and staff mentor.",
+        }),
+        makeJob({
+          id: "senior",
+          title: "Senior React Engineer",
+          description: "React and TypeScript role.",
+        }),
+      ],
+      makeSettings({ seniority_levels: ["junior", "mid"] }),
+    );
+
+    expect(result.map((job) => job.id)).toEqual(["student"]);
+  });
 });
 
 describe("buildFeed", () => {

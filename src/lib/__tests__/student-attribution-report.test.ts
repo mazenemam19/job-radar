@@ -48,7 +48,7 @@ describe("student attribution report structure and frozen fixture", () => {
     expect(getStage(report, "effective_fresh").count).toBe(485);
     expect(getStage(report, "resolved_de").count).toBe(485);
     expect(getStage(report, "location_stage").count).toBe(485);
-    expect(getStage(report, "pre_gemini").count).toBe(7);
+    expect(getStage(report, "pre_gemini").count).toBe(27);
     expect(getStage(report, "gemini")).toMatchObject({
       count: null,
       breakdowns: null,
@@ -76,9 +76,9 @@ describe("student attribution report structure and frozen fixture", () => {
     expect(report.attribution.locationStageCohort.sequentialFirstFailureCounts).toMatchObject({
       quick_required: 451,
       quick_skill: 4,
-      exact_seniority: 20,
+      exact_seniority: 0,
       meaningful_required: 3,
-      passed: 7,
+      passed: 27,
     });
     expect(report.attribution.workingStudentTaggedCohort.total).toBe(97);
     expect(report.evidenceProvenance).toEqual({
@@ -108,7 +108,7 @@ describe("student attribution report structure and frozen fixture", () => {
     expect(report.attribution.workingStudentTaggedCohort.independentFailureCounts).toEqual({
       quick_required: 41,
       quick_skill: 39,
-      exact_seniority: 6,
+      exact_seniority: 0,
       title_exclusions: 11,
       meaningful_required: 41,
       blacklist: 0,
