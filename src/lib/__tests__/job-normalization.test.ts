@@ -175,10 +175,35 @@ describe("posting attributes", () => {
   });
 
   it("recognizes common German employment categories", () => {
-    expect(inferEmploymentTypes("Werkstudent Frontend Developer")).toContain("working_student");
+    expect(inferEmploymentTypes(undefined, "Werkstudent Frontend Developer")).toContain(
+      "working_student",
+    );
     expect(inferEmploymentTypes("Contract")).toContain("contract");
     expect(inferEmploymentTypes("Contractor")).toContain("contract");
     expect(inferEmploymentTypes("Teilzeit or Vollzeit")).toEqual(["part_time", "full_time"]);
+  });
+
+  it("infers working-student labels from provider metadata or title, not body boilerplate", () => {
+    expect(
+      inferEmploymentTypes(undefined, "Werkstudentenstelle Data", "Support the team."),
+    ).toEqual(["working_student"]);
+    expect(inferEmploymentTypes("Working Student", "Software Engineer", "Build apps.")).toEqual([
+      "working_student",
+    ]);
+    expect(
+      inferEmploymentTypes(
+        undefined,
+        "(Junior) Embedded Software Engineer",
+        "First practical experience from internships, a working student job, your thesis or hobby projects.",
+      ),
+    ).toEqual([]);
+    expect(
+      inferEmploymentTypes(
+        undefined,
+        "Junior Frontend Developer",
+        "Work with working students on the team.",
+      ),
+    ).toEqual([]);
   });
 
   it("retains unknown workplace type when the source is inconclusive", () => {

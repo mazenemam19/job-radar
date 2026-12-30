@@ -1,3 +1,4 @@
+import { classifyStoredEmploymentEvidence } from "./employment-evidence";
 import { getQuickCandidateMatches, normalizeText } from "./quick-text-match";
 import {
   getMatchedLevels,
@@ -64,7 +65,9 @@ export function evaluateProfileLocationStage(
   return { applicable: true, passed };
 }
 
-export function getStudentEvidence(job: Pick<RawJob, "employment_types">): StudentEvidenceSnapshot {
+export function getStudentEvidence(
+  job: Pick<RawJob, "employment_types" | "title" | "description">,
+): StudentEvidenceSnapshot {
   const employmentTypes = Array.isArray(job.employment_types) ? [...job.employment_types] : [];
   const taggedWorkingStudent = employmentTypes.includes("working_student");
   const category: StudentEvidenceCategory = taggedWorkingStudent
@@ -72,11 +75,17 @@ export function getStudentEvidence(job: Pick<RawJob, "employment_types">): Stude
     : employmentTypes.length > 0
       ? "other_employment_type"
       : "missing_employment_types";
+  const classification = classifyStoredEmploymentEvidence({
+    title: job.title,
+    description: job.description,
+    employmentTypes,
+  });
   return {
     employmentTypes,
     taggedWorkingStudent,
     category,
     provenance: "raw_jobs.employment_types",
+    workingStudentEvidence: classification.evidence,
   };
 }
 

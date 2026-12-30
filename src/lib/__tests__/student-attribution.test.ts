@@ -90,6 +90,22 @@ describe("student attribution API", () => {
       taggedWorkingStudent: true,
       category: "tagged_working_student",
       provenance: "raw_jobs.employment_types",
+      workingStudentEvidence: {
+        category: "title_or_heading_confirmed",
+        confident: true,
+        source: "title_or_heading",
+        storedTaggedWorkingStudent: true,
+        matches: [
+          {
+            term: "working_student_separated",
+            matchedText: "Working Student",
+            source: "title_or_heading",
+          },
+        ],
+        bodyOnlyMatches: [],
+        assistantRoleMatches: [],
+        roleHeadings: [],
+      },
     });
   });
 

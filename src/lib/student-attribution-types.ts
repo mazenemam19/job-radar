@@ -1,4 +1,11 @@
+import type { WorkingStudentEvidence } from "./employment-evidence";
 import type { JobEmploymentType, SeniorityLevel } from "./types";
+
+export type {
+  EmploymentEvidenceMatch,
+  EmploymentEvidenceSource,
+  WorkingStudentEvidenceCategory,
+} from "./employment-evidence";
 
 export const MATCH_GATE_ORDER = [
   "quick_required",
@@ -54,11 +61,16 @@ export type StudentEvidenceCategory =
   | "other_employment_type"
   | "missing_employment_types";
 
+export interface StudentWorkingStudentEvidence extends WorkingStudentEvidence {
+  storedTaggedWorkingStudent: boolean;
+}
+
 export interface StudentEvidenceSnapshot {
   employmentTypes: JobEmploymentType[];
   taggedWorkingStudent: boolean;
   category: StudentEvidenceCategory;
   provenance: "raw_jobs.employment_types";
+  workingStudentEvidence: StudentWorkingStudentEvidence;
 }
 
 export interface JobAttribution {

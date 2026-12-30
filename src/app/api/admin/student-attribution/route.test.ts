@@ -82,6 +82,13 @@ describe("/api/admin/student-attribution read-only report", () => {
     expect(mockOrder).toHaveBeenCalledWith("fetched_at", { ascending: false });
     expect(mockLimit).toHaveBeenCalledWith(2001);
     expect(body.data.profile.label).toBe("germany_pilot_defaults");
+    expect(body.data.attribution.workingStudentConfidentCohort.total).toBe(41);
+    expect(body.data.evidenceProvenance.studentConfidenceEvidence).toBe(
+      "employment-evidence.classifyStoredEmploymentEvidence",
+    );
+    expect(body.data.stages[0].breakdowns.byWorkingStudentEvidence.title_or_heading_confirmed).toBe(
+      41,
+    );
     expect(body.data.query).toEqual({ jobLimit: 2000, truncated: false });
     expect(mockUpdate).not.toHaveBeenCalled();
     expect(mockInsert).not.toHaveBeenCalled();
