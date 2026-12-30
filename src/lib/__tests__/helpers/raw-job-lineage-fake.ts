@@ -27,6 +27,7 @@ export interface FakeLineageDbOptions {
 
 function hasSubstantiveChange(existing: StoredRawJobRow, row: RawJobLineageRowPayload): boolean {
   if (existing.content_hash === null || row.content_hash === null) return false;
+  if (existing.content_hash.split(":")[0] !== row.content_hash.split(":")[0]) return false;
   return existing.content_hash !== row.content_hash;
 }
 

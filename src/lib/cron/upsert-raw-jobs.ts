@@ -1,7 +1,11 @@
 import type { createAdminClient } from "../supabase/admin";
 import type { Json } from "../database.types";
 import type { RawJob } from "../types";
-import { computeRawJobContentHash, type RawJobUpsertOutcome } from "./raw-job-lineage";
+import {
+  computeRawJobContentHash,
+  resolveWorkAuthorizationStatus,
+  type RawJobUpsertOutcome,
+} from "./raw-job-lineage";
 
 const CHUNK_SIZE = 500;
 
@@ -53,12 +57,6 @@ export function isRawJobLineageEnabled(
   const normalized = value?.trim().toLowerCase();
   if (!normalized) return true;
   return !LINEAGE_DISABLED_VALUES.has(normalized);
-}
-
-function resolveWorkAuthorizationStatus(
-  j: RawJob,
-): NonNullable<RawJob["work_authorization_status"]> {
-  return j.work_authorization_status ?? (j.visa_sponsorship ? "sponsorship_available" : "unclear");
 }
 
 function toRawJobRow(j: RawJob, id: string) {

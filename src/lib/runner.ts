@@ -37,8 +37,8 @@ function resolveRunId(options?: { runId?: string | null }): string {
  * Runs the global cron job:
  *  1. Fetches one bounded, rotating batch of active companies
  *  2. Calls ATS fetchers in parallel (concurrency-limited)
- *  3. Upserts all fetched jobs into public.raw_jobs
- *     (INSERT ... ON CONFLICT (id) DO UPDATE SET fetched_at = NOW())
+ *  3. Upserts all fetched jobs into public.raw_jobs via the lineage RPC
+ *     (jr_upsert_raw_jobs; plain upsert when RAW_JOB_LINEAGE_ENABLED disables it)
  *  4. Prunes untracked jobs unseen for 90 days
  *  5. Bumps app_config.last_cron_at → invalidates all user caches
  *  6. Logs the run in public.cron_logs_v2

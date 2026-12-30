@@ -3,6 +3,14 @@ import type { RawJob } from "../types";
 
 export const RAW_JOB_CONTENT_HASH_VERSION = 1;
 
+export function resolveWorkAuthorizationStatus(
+  job: Pick<RawJob, "work_authorization_status" | "visa_sponsorship">,
+): NonNullable<RawJob["work_authorization_status"]> {
+  return (
+    job.work_authorization_status ?? (job.visa_sponsorship ? "sponsorship_available" : "unclear")
+  );
+}
+
 export type RawJobLineageBasis = "observed" | "legacy_baseline";
 
 export type RawJobUpsertOutcome = "inserted" | "changed" | "unchanged";
@@ -48,6 +56,10 @@ function normalizeStringSet(values: readonly string[] | null | undefined): strin
   return Array.from(new Set(normalized)).sort();
 }
 
+function compareCodeUnits(left: string, right: string): number {
+  return left < right ? -1 : left > right ? 1 : 0;
+}
+
 function canonicalizeUrl(raw: string | null | undefined): string {
   const trimmed = normalizeText(raw);
   if (!trimmed) return "";
@@ -58,8 +70,8 @@ function canonicalizeUrl(raw: string | null | undefined): string {
       .filter(([key]) => !TRACKING_QUERY_PARAM.test(key))
       .sort(([leftKey, leftValue], [rightKey, rightValue]) =>
         leftKey === rightKey
-          ? leftValue.localeCompare(rightValue)
-          : leftKey.localeCompare(rightKey),
+          ? compareCodeUnits(leftValue, rightValue)
+          : compareCodeUnits(leftKey, rightKey),
       );
     url.search = "";
     for (const [key, value] of kept) url.searchParams.append(key, value);
@@ -95,9 +107,7 @@ export function rawJobContentFingerprint(job: RawJob): RawJobContentFingerprint 
     is_remote: Boolean(job.is_remote),
     salary: normalizeText(job.salary),
     visa_sponsorship: Boolean(job.visa_sponsorship),
-    work_authorization_status: normalizeText(
-      job.work_authorization_status ?? "unclear",
-    ).toLowerCase(),
+    work_authorization_status: normalizeText(resolveWorkAuthorizationStatus(job)).toLowerCase(),
     work_authorization_evidence: normalizeText(job.work_authorization_evidence),
     language_requirements: normalizeStringSet(job.language_requirements),
     language_evidence: normalizeText(job.language_evidence),
@@ -109,5 +119,6 @@ export function rawJobContentFingerprint(job: RawJob): RawJobContentFingerprint 
 
 export function computeRawJobContentHash(job: RawJob): string {
   const fingerprint = rawJobContentFingerprint(job);
-  return createHash("sha256").update(JSON.stringify(fingerprint)).digest("hex");
+  const digest = createHash("sha256").update(JSON.stringify(fingerprint)).digest("hex");
+  return `v${RAW_JOB_CONTENT_HASH_VERSION}:${digest}`;
 }

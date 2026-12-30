@@ -44,7 +44,7 @@ describe("computeRawJobContentHash", () => {
   it("is deterministic sha256 hex and includes the hash schema version", () => {
     const job = makeRawJob();
     const hash = computeRawJobContentHash(job);
-    expect(hash).toMatch(/^[0-9a-f]{64}$/);
+    expect(hash).toMatch(new RegExp(`^v${RAW_JOB_CONTENT_HASH_VERSION}:[0-9a-f]{64}$`));
     expect(computeRawJobContentHash(makeRawJob())).toBe(hash);
     expect(rawJobContentFingerprint(job).hash_version).toBe(RAW_JOB_CONTENT_HASH_VERSION);
   });
@@ -87,6 +87,18 @@ describe("computeRawJobContentHash", () => {
 
     expect(computeRawJobContentHash(offset)).toBe(computeRawJobContentHash(utc));
     expect(computeRawJobContentHash(later)).not.toBe(computeRawJobContentHash(utc));
+  });
+
+  it("hashes the resolved work-authorization default and prefixes the hash version", () => {
+    const implicit = makeRawJob({ visa_sponsorship: true, work_authorization_status: undefined });
+    const explicit = makeRawJob({
+      visa_sponsorship: true,
+      work_authorization_status: "sponsorship_available",
+    });
+    expect(computeRawJobContentHash(implicit)).toBe(computeRawJobContentHash(explicit));
+    expect(computeRawJobContentHash(implicit).startsWith(`v${RAW_JOB_CONTENT_HASH_VERSION}:`)).toBe(
+      true,
+    );
   });
 
   it("normalizes whitespace but detects substantive text edits", () => {
