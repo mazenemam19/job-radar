@@ -153,7 +153,7 @@ describe("structured Greenhouse location parsing", () => {
     expect(postal.city).not.toBe("Fürth");
 
     expect(normalizePostingLocation(emptyLocality)).toMatchObject({
-      city: "Bratislava",
+      city: null,
       countryCode: "SK",
     });
   });
@@ -175,5 +175,50 @@ describe("structured Greenhouse location parsing", () => {
       expect(job.countryCode).toBe("DE");
       expect(job.workplaceType).toBe(expected);
     }
+  });
+});
+
+describe("city identity review hardening", () => {
+  it("keeps unknown distinct cities distinct while reviewed aliases resolve", () => {
+    expect(cityIdentityKey("M\u00fcnster")).not.toBe(cityIdentityKey("Munster"));
+  });
+
+  it("resolves reviewed bare aliases to canonical city and country", () => {
+    expect(normalizePostingLocation("Wien")).toMatchObject({ city: "Vienna", countryCode: "AT" });
+    expect(normalizePostingLocation("Milano")).toMatchObject({ city: "Milan", countryCode: "IT" });
+    expect(normalizePostingLocation("F\u00fcrth")).toMatchObject({
+      city: "F\u00fcrth",
+      countryCode: "DE",
+    });
+  });
+
+  it("rejects malformed or multi-location pipe strings without inventing a city", () => {
+    const invalidPostal = normalizePostingLocation(
+      "DE Test 1|Street 1|not-a-postal|F\u00fcrth|Germany|Bavaria",
+    );
+    expect(invalidPostal.city).toBeNull();
+    expect(invalidPostal.countryCode).toBe("DE");
+
+    const multi = normalizePostingLocation(
+      "DE F\u00fcrth 320|Street|90765|F\u00fcrth|Germany|Bavaria; DE Berlin 10115|St|10115|Berlin|Germany|Berlin",
+    );
+    expect(multi.city).toBeNull();
+    expect(multi.countryCode).toBe("DE");
+  });
+
+  it("accepts letter-leading postcodes and city-state structured localities", () => {
+    expect(
+      normalizePostingLocation("GB Cambridge 123|High St|CB2 1TN|Cambridge|UK|"),
+    ).toMatchObject({ city: "Cambridge", countryCode: "GB" });
+    expect(
+      normalizePostingLocation("CA Toronto 1|1 King St|M5V 2T6|Toronto|Canada|Ontario"),
+    ).toMatchObject({ city: "Toronto", countryCode: "CA" });
+    expect(
+      normalizePostingLocation("SG Singapore 10|1 Road|123456|Singapore|Singapore|"),
+    ).toMatchObject({ city: "Singapore", countryCode: "SG" });
+    expect(normalizePostingLocation("MC Monaco 1|1 Road|98000|Monaco|Monaco|")).toMatchObject({
+      city: "Monaco",
+      countryCode: "MC",
+    });
   });
 });

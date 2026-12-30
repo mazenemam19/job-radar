@@ -43,6 +43,7 @@ interface RepairPlan {
   buckets: Map<string, PlannedRepair>;
   samples: string[];
   countryTransitions: Map<string, number>;
+  cityTransitions: Map<string, number>;
 }
 
 async function fetchBatch(db: Db, cursor: string): Promise<SelectedRow[]> {
@@ -62,6 +63,8 @@ function recordRepair(plan: RepairPlan, row: SelectedRow, payload: LocationIdent
   plan.affected += 1;
   const transition = `${row.country_code ?? "∅"} -> ${payload.country_code ?? "∅"}`;
   plan.countryTransitions.set(transition, (plan.countryTransitions.get(transition) ?? 0) + 1);
+  const cityTransition = `${row.city ?? "∅"} -> ${payload.city ?? "∅"}`;
+  plan.cityTransitions.set(cityTransition, (plan.cityTransitions.get(cityTransition) ?? 0) + 1);
   if (plan.samples.length < SAMPLE_LIMIT) {
     plan.samples.push(formatLocationRepairSample(row, payload));
   }
@@ -78,6 +81,7 @@ async function buildPlan(db: Db): Promise<RepairPlan> {
     buckets: new Map(),
     samples: [],
     countryTransitions: new Map(),
+    cityTransitions: new Map(),
   };
 
   let cursor = "";
@@ -130,6 +134,11 @@ function printPlan(plan: RepairPlan, dryRun: boolean): void {
     a.localeCompare(b),
   )) {
     console.log(`country transition ${transition}: ${count}`);
+  }
+  for (const [transition, count] of [...plan.cityTransitions.entries()].sort(([a], [b]) =>
+    a.localeCompare(b),
+  )) {
+    console.log(`city transition ${transition}: ${count}`);
   }
 
   if (plan.samples.length > 0) {

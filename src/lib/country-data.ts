@@ -745,6 +745,11 @@ export const CANONICAL_CITY_ALIASES: Readonly<Record<string, string>> = {
   venezia: "Venice",
 };
 
+export const ALIAS_CITY_COUNTRIES: Readonly<Record<string, CityCountry>> = {
+  Fürth: { city: "Fürth", country: "Germany", code: "DE" },
+  Antwerp: { city: "Antwerp", country: "Belgium", code: "BE" },
+};
+
 /**
  * US state abbreviations that collide with ISO country codes. A bare
  * two-letter token like the one in "Atlanta, GA" or "Savannah, GA" must not
