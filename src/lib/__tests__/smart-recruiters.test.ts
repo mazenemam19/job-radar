@@ -113,6 +113,7 @@ describe("fetchSmartRecruiters list handling", () => {
     expect(result.jobs).toHaveLength(1);
     expect(result.jobs[0].description).toContain("Job Description\n");
     expect(result.jobs[0].description).toContain("Build React and TypeScript products.");
+    expect(result.jobs[0].employmentTypes).toContain("full_time");
     expect(result.jobs[0].description.indexOf("Company Description\n")).toBeGreaterThan(
       result.jobs[0].description.indexOf("Qualifications\n"),
     );

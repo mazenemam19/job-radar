@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { resetKnownSmartRecruitersDescriptions } from "../sources/ats/known-jobs";
 import {
   ADVANCE_MS,
   baseCompany,
@@ -12,6 +13,7 @@ import {
 describe("fetchSmartRecruiters stale fallback", () => {
   beforeEach(() => {
     vi.useFakeTimers();
+    resetKnownSmartRecruitersDescriptions();
   });
 
   afterEach(() => {

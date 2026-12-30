@@ -1,3 +1,5 @@
+import { canonicalPostingId } from "@/lib/canonical-posting-id";
+
 let knownWorkableJobs = new Map<string, string>();
 
 /**
@@ -30,4 +32,39 @@ export async function loadKnownWorkableJobsFromDB(): Promise<void> {
  */
 export function getKnownWorkableDescription(canonicalId: string): string | undefined {
   return knownWorkableJobs.get(canonicalId);
+}
+
+const MAX_KNOWN_SMART_RECRUITERS = 5000;
+let knownSmartRecruitersJobs = new Map<string, string>();
+
+/**
+ * Canonical raw_jobs.id for a SmartRecruiters posting, matching the identity
+ * the bridge persists for the same provider slug/id.
+ */
+export function smartRecruitersDescriptionKey(
+  slug: string,
+  providerId: string,
+  url: string,
+): string {
+  return canonicalPostingId("smartrecruiters", `sr_${slug}_${providerId}`, url);
+}
+
+export function rememberSmartRecruitersDescription(canonicalId: string, description: string): void {
+  if (!description.trim()) return;
+  if (
+    !knownSmartRecruitersJobs.has(canonicalId) &&
+    knownSmartRecruitersJobs.size >= MAX_KNOWN_SMART_RECRUITERS
+  ) {
+    const oldest = knownSmartRecruitersJobs.keys().next().value;
+    if (oldest !== undefined) knownSmartRecruitersJobs.delete(oldest);
+  }
+  knownSmartRecruitersJobs.set(canonicalId, description);
+}
+
+export function getKnownSmartRecruitersDescription(canonicalId: string): string | undefined {
+  return knownSmartRecruitersJobs.get(canonicalId);
+}
+
+export function resetKnownSmartRecruitersDescriptions(): void {
+  knownSmartRecruitersJobs = new Map();
 }

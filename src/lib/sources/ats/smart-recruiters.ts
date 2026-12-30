@@ -2,6 +2,11 @@ import type { ATSConfig, ATSRawInput, FetcherResult, SRJob } from "@/types";
 import type { JobMode } from "@/lib/types";
 import { parseJsonBody, safeFetch, safeFetchJson } from "./http";
 import { processJobs, stripHtml, pLimit } from "./job-processing";
+import {
+  getKnownSmartRecruitersDescription,
+  rememberSmartRecruitersDescription,
+  smartRecruitersDescriptionKey,
+} from "./known-jobs";
 
 const SECTION_PRIORITY = [
   { key: "jobDescription", defaultLabel: "Job Description" },
@@ -12,7 +17,7 @@ const SECTION_PRIORITY = [
 
 type DetailFailureReason = "network" | "http" | "json" | "schema" | "blank";
 
-export interface SmartRecruitersHydrationCounts {
+interface SmartRecruitersHydrationCounts {
   listed: number;
   hydrated: number;
   staleFallback: number;
@@ -29,8 +34,6 @@ type ResolvedJobOutcome =
   | { kind: "usable"; description: string; stale: boolean; reason?: DetailFailureReason }
   | { kind: "deferred"; reason: DetailFailureReason };
 
-const knownDescriptions = new Map<string, string>();
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -41,6 +44,13 @@ export type SmartRecruitersDetailParseResult =
 
 function stringOrNull(value: unknown): string | null {
   return typeof value === "string" ? value : null;
+}
+
+function employmentLabel(value: unknown): string | null {
+  if (typeof value === "string" && value.trim()) return value.trim();
+  if (isRecord(value) && typeof value.label === "string" && value.label.trim())
+    return value.label.trim();
+  return null;
 }
 
 function optionalString(record: Record<string, unknown>, key: string): string | null | undefined {
@@ -98,7 +108,7 @@ function normalizeListItem(item: unknown): SRJob | null {
     ref,
     location: { fullLocation },
     releasedDate: stringOrNull(item.releasedDate) ?? "",
-    typeOfEmployment: stringOrNull(item.typeOfEmployment),
+    typeOfEmployment: employmentLabel(item.typeOfEmployment),
     employmentType: stringOrNull(item.employmentType),
     workplaceType: stringOrNull(item.workplaceType),
   };
@@ -126,7 +136,7 @@ async function fetchDetail(r: SRJob, signal?: AbortSignal): Promise<DetailOutcom
     if (!extracted.ok) return { kind: "failed", reason: extracted.reason };
     return { kind: "hydrated", description: extracted.description };
   } catch {
-    return { kind: "failed", reason: "json" };
+    return { kind: "failed", reason: signal?.aborted ? "network" : "json" };
   }
 }
 
@@ -135,12 +145,14 @@ async function resolveJobOutcome(
   r: SRJob,
   signal?: AbortSignal,
 ): Promise<ResolvedJobOutcome> {
+  const listingUrl = `https://jobs.smartrecruiters.com/${c.slug}/${r.id}`;
+  const knownKey = smartRecruitersDescriptionKey(c.slug, r.id, listingUrl);
   const detail = await fetchDetail(r, signal);
   if (detail.kind === "hydrated") {
-    knownDescriptions.set(`${c.slug}:${r.id}`, detail.description);
+    rememberSmartRecruitersDescription(knownKey, detail.description);
     return { kind: "usable", description: detail.description, stale: false };
   }
-  const prior = knownDescriptions.get(`${c.slug}:${r.id}`);
+  const prior = getKnownSmartRecruitersDescription(knownKey);
   if (prior && prior.trim().length > 0) {
     return { kind: "usable", description: prior, stale: true, reason: detail.reason };
   }
@@ -183,7 +195,7 @@ function toRawInput(r: SRJob, c: ATSConfig, mode: JobMode, description: string):
     url: `https://jobs.smartrecruiters.com/${c.slug}/${r.id}`,
     postedAt: r.releasedDate,
     description,
-    employmentType: r.typeOfEmployment ?? r.employmentType ?? undefined,
+    employmentType: employmentLabel(r.typeOfEmployment) ?? r.employmentType ?? undefined,
     workplaceType: r.workplaceType ?? undefined,
   };
 }
