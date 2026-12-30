@@ -130,6 +130,34 @@ describe("SmartRecruiters list safety: malformed pages and aborts", () => {
     await vi.advanceTimersByTimeAsync(ADVANCE_MS);
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
+
+  it("classifies an in-flight aborted list request as aborted without further requests", async () => {
+    const controller = new AbortController();
+    const listUrls: string[] = [];
+    const detailCalls: string[] = [];
+    const fetchMock = vi.fn().mockImplementation((url: string) => {
+      if (!url.includes("/postings/")) {
+        listUrls.push(url);
+        controller.abort();
+        return Promise.reject(new Error("aborted"));
+      }
+      detailCalls.push(url);
+      return Promise.resolve(jsonResponse(liveShapedDetail()));
+    });
+
+    const result = await runFetchLong(fetchMock, controller.signal);
+
+    expect(result.ok).toBe(false);
+    expect(result.jobs).toEqual([]);
+    expect(result.error).toBe("Network/Timeout");
+    expect(detailCalls).toEqual([]);
+    expect(listUrls).toHaveLength(1);
+    expect(result.warnings?.[0]).toContain(
+      "listed=0 returned=0 total=0 pages=1 state=partial reason=aborted",
+    );
+    await vi.advanceTimersByTimeAsync(ADVANCE_MS);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("SmartRecruiters list safety: cap and enumeration failure", () => {

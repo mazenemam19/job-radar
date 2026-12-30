@@ -62,13 +62,10 @@ export {
   SMARTRECRUITERS_MAX_DETAIL_REQUESTS_PER_RUN,
 };
 
-interface HydrationStats {
-  detailRequests: number;
-  due: number;
-  dueNew: number;
-  dueStale: number;
-  ageStarved: number;
-}
+type HydrationStats = Pick<
+  HydrationCounts,
+  "detailRequests" | "due" | "dueNew" | "dueStale" | "ageStarved"
+>;
 
 function walkNeedsWarning(walk: SmartRecruitersWalkResult): boolean {
   return walk.state !== "complete" || walk.pages > 1 || walk.returned !== walk.listed;
