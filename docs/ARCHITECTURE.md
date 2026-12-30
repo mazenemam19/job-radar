@@ -45,7 +45,7 @@ flowchart TB
     subgraph Lib["src/lib"]
         Runner["runner.ts"]
         AtsBridge["ats-bridge.ts"]
-        AtsUtils["sources/ats/<br/>14 ATS fetchers"]
+        AtsUtils["sources/ats/<br/>15 ATS fetchers"]
         SettingsLib["settings.ts"]
         Scoring["scoring.ts"]
         GeminiLib["gemini*.ts"]
@@ -68,7 +68,7 @@ flowchart TB
         tracker_entries
     end
 
-    ExternalATS["Greenhouse / Lever / Ashby / Workable /<br/>Teamtailor / Breezy / SmartRecruiters /<br/>BambooHR"]
+    ExternalATS["Greenhouse / Lever / Ashby / Workable /<br/>Teamtailor / Breezy / SmartRecruiters /<br/>BambooHR / job boards / FAU Jobs RSS"]
     GeminiAPI["Gemini API (per-user key)"]
     SMTP["SMTP"]
 
@@ -146,7 +146,7 @@ they aren't visible from the TypeScript types alone.
 | `default_settings`                      | Single-row (`id = 1`) global fallback for every field above. Admin-editable.                                                                                        | Same shape as `user_settings`, minus `user_id`/`uses_defaults`                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `ats_companies`                         | Source-of-truth company list scraped by the cron job.                                                                                                               | `id`, `name`, `ats`, `slug`, `country`, `country_flag`, `city`, `pipeline_local/global`, `is_active`, `is_featured`                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `ats_submissions`                       | Public-facing inbox of company suggestions awaiting admin review.                                                                                                   | `company_name`, `ats_type`, `slug`, `country`, `status`, `test_result` (jsonb), `reviewed_by`                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `raw_jobs`                              | Shared pool of scraped jobs, deduped by `id` (a hash of the job URL).                                                                                               | `id`, `title`, `company`, `location`, `country`, `url`, `description`, `posted_at`, `fetched_at`, `date_unknown`, `is_remote`, `salary`, `mode` (`local`/`global`), `visa_sponsorship`, `source_name`, `ats_type`, posting-level normalization: `source_location`, `country_code` (posting location), `city`, `workplace_type`, `employment_types[]`, `work_authorization_status/evidence`, `language_requirements[]/evidence`, `source_country_code` (employer's ATS-source country, from the catalog flag — NULL for country-less sources) |
+| `raw_jobs`                              | Shared pool of scraped jobs, deduped by `id` (a hash of the job URL). Acquisition lineage columns track first sight, last observation, and substantive revisions.       | `id`, `title`, `company`, `location`, `country`, `url`, `description`, `posted_at`, `fetched_at`, `date_unknown`, `is_remote`, `salary`, `mode` (`local`/`global`), `visa_sponsorship`, `source_name`, `ats_type`, posting-level normalization: `source_location`, `country_code` (posting location), `city`, `workplace_type`, `employment_types[]`, `work_authorization_status/evidence`, `language_requirements[]/evidence`, `source_country_code` (employer's ATS-source country, from the catalog flag — NULL for country-less sources); lineage: `first_seen_at`, `first_seen_basis` (`observed` \| `legacy_baseline`), `last_seen_at`, `last_seen_run_id`, `content_hash`, `revision_count`, `last_changed_at` |
 | `user_emailed_job_candidates`           | Per-user record of jobs already listed in a job-alert email — the at-most-once dedupe for the candidate email (#138). Service-role only (RLS enabled, no policies). | `user_id`, `job_id` (PK pair), `emailed_at`; FKs cascade with `user_profiles`/`raw_jobs`                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `user_jobs_cache`                       | One row per user: their fully filtered/scored/Gemini-passed job list, ready to render.                                                                              | `user_id`, `jobs` (jsonb array of `ScoredJob`), `cached_at`, `raw_pool_version`, `pipeline_log` (jsonb)                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `app_config`                            | Singleton (`id = 1`) global state: last cron timestamp + Workable rate-limit state.                                                                                 | `last_cron_at`, `workable_blocked` (jsonb), `workable_budget` (jsonb), `dispatch_cursor` (jsonb)                                                                                                                                                                                                                                                                                                                                                                                                                                             |
@@ -190,9 +190,14 @@ GitHub Actions (cron.yml, 07:00 + 16:00 UTC)
           HARD_FETCH_CUTOFF_MS (250s) ceilings how long the phase is waited
           for before moving on with whatever's been fetched
        5. fetchCompany() [ats-bridge.ts] dispatches to the right ATS
-          fetcher in sources/ats/ (14 ATS types), normalizes
+          fetcher in sources/ats/ (15 ATS types), normalizes
           the result into RawJob, and flags date_unknown jobs
-       6. Upsert all jobs into raw_jobs (chunks of 500, ON CONFLICT id)
+       6. Upsert all jobs into raw_jobs in chunks of 500 through the atomic
+          jr_upsert_raw_jobs(p_rows, p_run_id) RPC (src/lib/cron/raw-job-lineage.ts
+          hashes substantive content as v1:<sha256>; upsert-raw-jobs.ts reports
+          inserted/changed/unchanged and nonPersistedIds; runId is the /api/cron
+          lock token; RAW_JOB_LINEAGE_ENABLED=false/0/off/no falls back to the
+          plain raw_jobs upsert)
        7. Bump app_config.last_cron_at → invalidates every user's cache
        8. Persist any newly-detected Workable 429s back to app_config
        9. Insert one row into cron_logs_v2 (duration, errors, per-source health)
@@ -319,6 +324,14 @@ All `/api/admin/*` routes share a `requireAdmin()` guard (looks up
   is enforced as immutable from the app layer at every entry point (auth callback,
   `/api/settings`, this route) and is additionally backed by an RLS policy — the only way
   to grant `admin` is direct database access with the service-role key.
+- `GET /api/admin/student-attribution` — admin-only, read-only student-matching
+  attribution report. Resolves `default_settings` through `resolveReportSettings`
+  (`settings.ts`) with `GERMANY_PILOT_SEARCH_PROFILE` and labels the report
+  `germany_pilot_defaults`; queries `raw_jobs` for enabled pipeline modes with the
+  effective-date fresh cutoff applied in SQL (`date_unknown` → `fetched_at`, otherwise
+  `posted_at ?? fetched_at`), requests `limit(2001)` to detect truncation, slices to
+  2,000 rows, and returns `query: { jobLimit, truncated }` alongside the report. It
+  never calls ATS connectors, Gemini, cron, email, or any RPC/write.
 
 ---
 
@@ -380,41 +393,89 @@ survived the free stages:
 5. **Merge/dedupe** (`mergeJobs`) — drops any job with `total_score ≤ 0`, dedupes by job
    `id`, keeps the newer `fetched_at` on conflict, sorts descending by score.
 
+### 6.1 Gate attribution and read-only report
+
+The same gate definitions also power a pure diagnostic API (matching behavior and gate
+order are unchanged):
+
+- `src/lib/quick-text-match.ts` holds the shared quick-text helpers imported by
+  `dashboard-route.ts`; `scoring.ts` exports the whole-word matcher and
+  `getMeaningfulKeywordMatches` (the boilerplate-window/breadth rule).
+- `student-attribution-types.ts` defines `MATCH_GATE_ORDER`
+  (`quick_required → quick_skill → exact_seniority → title_exclusions →
+  meaningful_required → blacklist → meaningful_skills → global_region`) and the typed
+  attribution shapes.
+- `student-attribution.ts` exposes `evaluateJobAttribution(job, settings, options?)`:
+  independent failure bitset plus per-gate `applicable/passed/failed/matchedTerms`,
+  first sequential failure (or `null` when all gates pass), location outcome, and
+  `studentEvidence` from persisted `raw_jobs.employment_types` provenance.
+- `student-attribution-cohort.ts` aggregates a cohort with independent failure counts and
+  sequential first-failure counts kept separate (`sequentialReconcilesTotal`); the two
+  counter families are never summed.
+- `student-attribution-report.ts` builds a reproducible timestamped report
+  (`fetched → effective_fresh → resolved_de → location_stage → pre_gemini → gemini →
+  scored_final`, aggregated by ATS/source/country/student evidence/employment types).
+  `scoreJob` accepts an optional frozen `now` so saved reports do not drift with later
+  ingestion; the Gemini and scored-final stages stay `null` with `unknownReason` unless
+  decisions are supplied. Report JSON excludes settings arrays, Gemini keys, and user or
+  profile identifiers.
+
+The admin route in §5.5 is the only delivery path for this report today.
+
 ---
 
 ## 7. ATS ingestion layer
 
-Fourteen independent ATS fetchers live in `src/lib/sources/ats/` — Greenhouse,
+Fifteen independent ATS fetchers live in `src/lib/sources/ats/` — Greenhouse,
 Lever, Ashby, Workable, Teamtailor, Breezy, SmartRecruiters, BambooHR,
-Remotive, RemoteOK, Himalayas, Arbeitnow, WeWorkRemotely, and Working Nomads —
-each returning a normalized `Job[]`; `ats-utils.ts` re-exports them as the
-stable facade. Remotive, RemoteOK, Himalayas, Arbeitnow, WeWorkRemotely, and
-Working Nomads are job boards
-rather than per-company ATSes: one catalog row each (Worldwide `🌍` flag, so
-`source_country_code` stays NULL and board listings never get an HQ chip or
-source-country toggle) dispatches the whole public feed, each listing's own
-company becomes the job's `company`, and `source_name` stays the board name —
-the source mention the feeds' terms require, alongside the listing URL linking
-back to it. RemoteOK's feed starts with a legal-notice element that the fetcher
-filters out, and its listings carry region strings handled by the normalizer's
-region guards. Himalayas' feed is cursor-paginated, so the fetcher walks at
-most five pages (the 100 most recently updated listings) with 300 ms pacing
-between pages, dedupes by `guid`, drops listings past `expiryDate`, keeps
-`applicationLink` verbatim (including `utm_source=api`) as the apply URL, and
-derives a compact slug-based id from the guid URL. Arbeitnow's feed is
-page-numbered (300/page), so the fetcher walks at most three pages (the 900
-newest listings) with 300 ms pacing, dedupes by slug (fallback url), skips
-malformed entries, and maps `job_types` through the employment-type
-normalizer. WeWorkRemotely serves one all-jobs RSS feed (~100 items, TTL 60):
-the fetcher caps the body at 2 MB, scans items/tags linearly without an XML
-dependency, decodes entities/CDATA, drops expired items, splits the
-`Company: Role` title, maps an unrestricted `Anywhere in the World` region to
-"Worldwide" (ignoring the company-HQ state field) and restricted regions to
+Remotive, RemoteOK, Himalayas, Arbeitnow, WeWorkRemotely, Working Nomads, and
+FAU Jobs — each returning a normalized `Job[]`; `ats-utils.ts` re-exports them
+as the stable facade. Remotive, RemoteOK, Himalayas, Arbeitnow, WeWorkRemotely,
+and Working Nomads are job boards rather than per-company ATSes: one catalog
+row each (Worldwide `🌍` flag, so `source_country_code` stays NULL and board
+listings never get an HQ chip or source-country toggle) dispatches the whole
+public feed, each listing's own company becomes the job's `company`, and
+`source_name` stays the board name — the source mention the feeds' terms
+require, alongside the listing URL linking back to it. RemoteOK's feed starts
+with a legal-notice element that the fetcher filters out, and its listings carry
+region strings handled by the normalizer's region guards. Himalayas' feed is
+cursor-paginated, so the fetcher walks at most five pages (the 100 most recently
+updated listings) with 300 ms pacing between pages, dedupes by `guid`, drops
+listings past `expiryDate`, keeps `applicationLink` verbatim (including
+`utm_source=api`) as the apply URL, and derives a compact slug-based id from the
+guid URL. Arbeitnow's feed is page-numbered (300/page), so the fetcher walks at
+most three pages (the 900 newest listings) with 300 ms pacing, dedupes by slug
+(fallback url), skips malformed entries, and maps `job_types` through the
+employment-type normalizer. WeWorkRemotely serves one all-jobs RSS feed (~100
+items, TTL 60): the fetcher caps the body at 2 MB, scans items/tags linearly
+without an XML dependency, decodes entities/CDATA, drops expired items, splits
+the `Company: Role` title, maps an unrestricted `Anywhere in the World` region
+to "Worldwide" (ignoring the company-HQ state field) and restricted regions to
 region + country, and derives compact slug ids from `weworkremotely.com` guids.
 Working Nomads serves its full exposed list (~35 entries) in one JSON response:
 the fetcher makes one bounded request, skips malformed entries, dedupes by the
 numeric id in the `/job/go/<id>/` url, and appends `Category:`/`Tags:` lines to
-the stripped description.
+the stripped description. FAU Jobs is a single-employer feed source with one
+catalog row (`FAU Jobs`, Germany / DE flag, global pipeline): its fetcher pulls
+`GET https://www.jobs.fau.de/jobs/feed/` (public WordPress RSS 2.0, ~32 items,
+single page, 2 MB cap) once per cron run and is deliberately **feed-only** —
+items carry only title, link, guid, and `pubDate` (company "FAU", `source_name`
+"FAU Jobs", location empty → "Unknown location", empty description, no
+workplace/employment/salary guess, no HTML detail-page fetch and no wp-json /
+anti-bot bypass), so matching is title-only and older feed items are included.
+SmartRecruiters hydrates each posting's description from the detail endpoint's
+strict `JobAdSection` `{ title, text }` contract in priority order
+(jobDescription → qualifications → additionalInformation → companyDescription),
+preserving section labels and stripping HTML; list/detail payloads are strictly
+validated, and detail failures classify as `network`/`http`/`json`/`schema`/
+`blank`. Valid nonblank text is kept in-process via `known-jobs.ts`
+(`smartRecruitersDescriptionKey` using the shared canonical posting id); a failed
+detail falls back to prior nonblank text with current list metadata (counted
+`staleFallback`) or defers the posting, blank output never replaces known text,
+and a batch with nothing hydrated or stale returns `ok:false`. Per-batch
+hydration counts (`listed`, `hydrated`, `staleFallback`, `failed`, `deferred`,
+`blankInvalid`, plus per-reason counts) surface through
+`FetcherResult.warnings`.
 Shared concerns handled across these files:
 
 - **Relative date parsing** (`parseRelativeDate`) and **posting-level normalization**
@@ -431,9 +492,9 @@ Shared concerns handled across these files:
   type instead of each fetcher repeating (and drifting on) the same three failure
   modes; `safeFetchJson` wraps `safeFetch` + `parseJsonBody` for the common case,
   and `workable.ts` calls `parseJsonBody` directly on the `Response` its own queued
-  fetch already produced. All 14 fetchers route their list-call through `safeFetch`
-  (the JSON fetchers via `safeFetchJson`/`parseJsonBody`; WeWorkRemotely reads the
-  RSS text via `safeFetch` and rejects oversized bodies before parsing).
+  fetch already produced. All 15 fetchers route their list-call through `safeFetch`
+  (the JSON fetchers via `safeFetchJson`/`parseJsonBody`; WeWorkRemotely and FAU Jobs read
+  their RSS text via `safeFetch` and reject oversized bodies before parsing).
   Two fetchers' per-job detail-fetch fan-out (`workable.ts`, `bamboohr.ts`) are left
   on their own inline `res.ok`/`try-catch` handling by design — a bad detail
   response there already degrades gracefully (falls back to the list description)
@@ -443,8 +504,10 @@ Shared concerns handled across these files:
   200 response whose body is valid JSON but missing the expected field, which is
   what actually crashed on a live board (Yodo1) — see
   `docs/solutions/bugs/issue-52-429-404-followup-part3.md`. The same shape-trust
-  gap exists in `greenhouse.ts`, `lever.ts`, and `smart-recruiters.ts` with no live
-  evidence of it firing there; noted in each file rather than speculatively fixed.
+  gap exists in `greenhouse.ts` and `lever.ts` with no live evidence of it firing
+  there; noted in each file rather than speculatively fixed. SmartRecruiters validates
+  its list and detail payload shapes explicitly (`Invalid SmartRecruiters list response
+  shape` prevents detail fetches).
 - **Concurrency limiting** (`pLimit`) for fan-out within a single ATS call, separate from
   the cross-company limiter in `runner.ts`.
 - **Per-host lane pools** (`src/lib/sources/ats/http.ts`'s `queueByHost`,
@@ -481,8 +544,11 @@ Shared concerns handled across these files:
   with 300 ms pacing; WeWorkRemotely is a public RSS feed with no numeric limit,
   served by one bounded pull per run honoring its 60-second TTL; Working Nomads
   documents no numeric limit and exposes no written terms page (noted as a caveat
-  in its header), served by one bounded request per run — all recorded in each
-  module header; the cron's twice-daily fetch sits inside the Remotive policy.
+  in its header), served by one bounded request per run; FAU Jobs documents no numeric
+  limit, served by one bounded RSS pull per run with stored posting links and
+  `source_name` attribution, and its feed-only decision/no-detail-fetch caveat is
+  recorded in the module header — all recorded in each module header; the cron's
+  twice-daily fetch sits inside the Remotive policy.
 - **Logging**: `safeFetch`/`fetchWorkableUrl` (per request: host/slug, attempt,
   status, elapsed ms), `fetch-jobs.ts` (per company+mode: dispatch start, done, or
   skipped-past-deadline), and `runner.ts` (per phase: companies loaded, workable
@@ -597,16 +663,21 @@ src/
 │       ├── submit/                     # Public company submission intake
 │       ├── salary/                      # Salary aggregate + submission
 │       ├── tracker/, tracker/[id]/       # Tracker entry CRUD
-│       ├── admin/                         # companies, defaults, submissions, users, test-ats
+│       ├── admin/                         # companies, defaults, submissions, users, test-ats, student-attribution (read-only report)
 │       └── test/e2e-login/                # Secret-gated Playwright login (dev/CI only)
 ├── components/                    # admin/, dashboard/, layout/, onboarding/,
 │                                   # pipeline/, salary/, settings/, tracker/
 ├── lib/
-│   ├── runner.ts                  # Cron orchestrator (companies → raw_jobs)
+│   ├── runner.ts                  # Cron orchestrator (companies → raw_jobs via lineage RPC)
+│   ├── cron/
+│   │   ├── raw-job-lineage.ts     # Versioned content hash + work-auth resolution (v1:<sha256>)
+│   │   └── upsert-raw-jobs.ts     # Chunked jr_upsert_raw_jobs RPC writer, outcomes, kill switch
 │   ├── ats-bridge.ts              # DB row → ATS fetcher adapter
-│   ├── canonical-posting-id.ts    # Shared canonical raw_jobs.id helper (bridge + Workable cache)
-│   ├── sources/ats-utils.ts       # Stable facade over sources/ats/ (14 fetchers + shared utilities)
-│   ├── settings.ts                # Default ⊕ user settings resolution
+│   ├── canonical-posting-id.ts    # Shared canonical raw_jobs.id helper (bridge + known-jobs caches)
+│   ├── quick-text-match.ts        # Shared quick-text matching helpers (dashboard + attribution)
+│   ├── student-attribution*.ts    # Gate attribution API, cohort summary, reproducible report
+│   ├── sources/ats-utils.ts       # Stable facade over sources/ats/ (15 fetchers + shared utilities)
+│   ├── settings.ts                # Default ⊕ user settings resolution (+ resolveReportSettings)
 │   ├── scoring.ts                 # Date/settings gates + scoring + merge/dedupe
 │   ├── gemini.ts                  # Per-user Gemini filtering + strategy (fallback/batch/review-cache in sibling files)
 │   ├── email.ts                   # Job alert + salary reminder emails
@@ -677,6 +748,7 @@ REMIND_AFTER_DAYS=                # salary-reminder staleness threshold (default
 E2E_TEST_SECRET=                  # gates /api/test/e2e-login (test environments only)
 TEST_USER_EMAIL=                  # the account e2e-login signs in as
 SUPABASE_ACCESS_TOKEN=            # local only — pnpm gen:types / pre-push drift check / supabase db push
+RAW_JOB_LINEAGE_ENABLED=          # optional; default on — 0/false/off/no disables the lineage RPC (plain raw_jobs upsert)
 ```
 
 GitHub Actions additionally requires `VERCEL_PRODUCTION_URL` as a repo secret (target
