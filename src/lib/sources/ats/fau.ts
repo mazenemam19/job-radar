@@ -36,13 +36,13 @@ const SAFE_SLUG_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/;
  * assumed to be Erlangen/Nürnberg/Bamberg/Fürth, so matching is title-only.
  * Older feed items are included; the feed currently holds ~32 items. Duplicate
  * guid/link values collapse to one entry, malformed entries (missing title,
- * or both guid and link) are skipped, and a response without `<rss>`/
+ * or missing both guid and link) are skipped, and a response without `<rss>`/
  * `<channel>` or any `<item>` is reported as a wrong feed shape.
  *
  * The feed is flat RSS 2.0, so items and tags are scanned with linear,
  * non-backtracking patterns plus CDATA/entity decoding (rejecting NUL and
  * surrogate numeric references) rather than adding an XML dependency, and
- * response bodies over 2 MB are rejected before parsing. The listing URL is a
+ * response bodies over 2,000,000 characters are rejected before parsing. The listing URL is a
  * full URL, so the id uses its last path segment when it is a safe token,
  * falling back to a short content hash to keep provider ids compact.
  */
@@ -177,7 +177,8 @@ function decodeNumericEntity(body: string, fallback: string): string {
     !Number.isFinite(codePoint) ||
     codePoint <= 0 ||
     codePoint > 0x10ffff ||
-    (codePoint >= 0xd800 && codePoint <= 0xdfff)
+    (codePoint >= 0xd800 && codePoint <= 0xdfff) ||
+    (codePoint < 0x20 && codePoint !== 0x09 && codePoint !== 0x0a && codePoint !== 0x0d)
   ) {
     return fallback;
   }
@@ -234,6 +235,9 @@ function slugFromUrl(identity: string): string | null {
   }
   const host = url.hostname.toLowerCase().replace(/^www\./, "");
   if (host !== "jobs.fau.de") return null;
-  const slug = url.pathname.split("/").filter(Boolean).pop() ?? "";
+  const parts = url.pathname.split("/").filter(Boolean);
+  const jobsIndex = parts.indexOf("jobs");
+  if (jobsIndex < 0) return null;
+  const slug = parts[jobsIndex + 1] ?? "";
   return SAFE_SLUG_PATTERN.test(slug) ? slug : null;
 }

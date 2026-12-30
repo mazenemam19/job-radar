@@ -277,7 +277,7 @@ describe("fetchFau errors and wrong shapes", () => {
     expect(result.ok).toBe(false);
     expect(result.jobs).toEqual([]);
     expect(result.rawCount).toBe(0);
-    expect(result.error).toContain("shape");
+    expect(result.error).toContain("too large");
   });
 
   it("reports a non-ok HTTP status without jobs", async () => {
