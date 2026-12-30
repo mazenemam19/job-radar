@@ -283,14 +283,18 @@ export interface SRJob {
   workplaceType?: string | null;
 }
 
+export type SRJobAdSection = { title: string; text: string };
+
+export interface SRJobAdSections {
+  jobDescription?: SRJobAdSection;
+  qualifications?: SRJobAdSection;
+  additionalInformation?: SRJobAdSection;
+  companyDescription?: SRJobAdSection;
+  videos?: { title: string; urls: string[] };
+}
+
 export interface SRDetail {
-  jobAd?: {
-    sections?: {
-      jobDescription?: {
-        content?: string;
-      };
-    };
-  };
+  jobAd?: { sections?: SRJobAdSections };
 }
 
 export interface BambooJob {
