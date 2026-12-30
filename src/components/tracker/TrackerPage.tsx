@@ -38,11 +38,11 @@ export default function TrackerPage() {
       if (data.ok) setEntries(data.data);
       else setError(data.error);
     } catch {
-      setError(t("tracker.loadError"));
+      setError("tracker.loadError");
     } finally {
       setLoading(false);
     }
-  }, [t]);
+  }, []);
 
   useEffect(() => {
     load();
@@ -81,7 +81,9 @@ export default function TrackerPage() {
   });
 
   if (loading) return <LoadingState />;
-  if (error) return <ErrorState message={error} />;
+  if (error) {
+    return <ErrorState message={error === "tracker.loadError" ? t("tracker.loadError") : error} />;
+  }
 
   return (
     <div className="p-8">

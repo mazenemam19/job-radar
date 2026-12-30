@@ -1,6 +1,16 @@
 import { describe, it, expect } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { commonEn } from "../i18n/messages/common";
+import { dashboardEn } from "../i18n/messages/dashboard";
+import { trackerEn } from "../i18n/messages/tracker";
+import { salaryEn } from "../i18n/messages/salary";
+import { pipelineEn } from "../i18n/messages/pipeline";
+import { onboardingEn } from "../i18n/messages/onboarding";
+import { submitEn } from "../i18n/messages/submit";
+import { settingsEn } from "../i18n/messages/settings";
+import { searchProfileEn } from "../i18n/messages/search-profile";
+import { accountEn } from "../i18n/messages/account";
 import LocaleProvider, { useI18n } from "@/components/i18n/LocaleProvider";
 import {
   DEFAULT_LOCALE,
@@ -35,9 +45,30 @@ describe("message dictionaries", () => {
   });
 
   it("contains no duplicate keys across message modules", () => {
-    const keys = Object.keys(enMessages);
-    expect(new Set(keys).size).toBe(keys.length);
+    const modules = [
+      commonEn,
+      dashboardEn,
+      trackerEn,
+      salaryEn,
+      pipelineEn,
+      onboardingEn,
+      submitEn,
+      settingsEn,
+      searchProfileEn,
+      accountEn,
+    ];
+    const moduleKeyCount = modules.reduce((total, mod) => total + Object.keys(mod).length, 0);
+    expect(Object.keys(enMessages).length).toBe(moduleKeyCount);
     expect(MESSAGES.de).toBe(deMessages);
+  });
+});
+
+describe("Accept-Language parsing edge cases", () => {
+  it("rejects malformed or out-of-range q values", () => {
+    expect(resolveLocale("de;q=abc")).toBe("en");
+    expect(resolveLocale("de;q=1.5")).toBe("en");
+    expect(resolveLocale("de;q=-1")).toBe("en");
+    expect(resolveLocale("de;q=0.5, en;q=0.9")).toBe("en");
   });
 });
 
@@ -182,11 +213,7 @@ describe("LocaleProvider", () => {
 
   it("renders German messages inside a German provider", () => {
     const html = renderToStaticMarkup(
-      createElement(
-        LocaleProvider,
-        { locale: "de", messages: deMessages },
-        createElement(Consumer),
-      ),
+      createElement(LocaleProvider, { locale: "de" }, createElement(Consumer)),
     );
     expect(html).toBe('<span data-locale="de">Einstellungen</span>');
   });

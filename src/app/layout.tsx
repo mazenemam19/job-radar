@@ -2,7 +2,7 @@ import React from "react";
 import type { Metadata, Viewport } from "next";
 import { cookies, headers } from "next/headers";
 import LocaleProvider from "@/components/i18n/LocaleProvider";
-import { getMessages, LOCALE_COOKIE, resolveRequestLocale } from "@/lib/i18n";
+import { LOCALE_COOKIE, resolveRequestLocale } from "@/lib/i18n";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -25,9 +25,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang={locale}>
       <body>
-        <LocaleProvider locale={locale} messages={getMessages(locale)}>
-          {children}
-        </LocaleProvider>
+        <LocaleProvider locale={locale}>{children}</LocaleProvider>
       </body>
     </html>
   );

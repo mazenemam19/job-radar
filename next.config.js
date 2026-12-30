@@ -44,6 +44,9 @@ const connectSrc = [
 // have: the only place user content reaches the DOM as HTML
 // (job/[id]/page.tsx's dangerouslySetInnerHTML) already goes through
 // DOMPurify, which strips <script> tags regardless of what CSP allows.
+// Note: the root layout now reads cookies()/headers() for locale detection
+// (#71), so the route table renders dynamically at request time; the
+// 'unsafe-inline' tradeoff below still stands for the same reasons.
 // Given that, 'unsafe-inline' here is a deliberate, documented tradeoff,
 // not a gap — script-src still blocks every *other* origin, which is what
 // actually matters for this app's threat model (no third-party scripts,

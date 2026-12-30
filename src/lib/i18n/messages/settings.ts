@@ -101,7 +101,7 @@ export const settingsDe: Record<keyof typeof settingsEn, string> = {
   "settings.salaryReminders.label": "Monatliche Erinnerung zur Gehaltsaktualisierung",
   "settings.salaryReminders.description":
     "Ein Hinweis, deinen Gehaltsbericht aktuell zu halten, einmal im Monat",
-  "settings.section.jobAgeLimit": "Job-Altersgrenze — {days} Tage",
+  "settings.section.jobAgeLimit": "Job-Altersgrenze — {days} Tag(e)",
   "settings.jobAge.min": "1 Tag",
   "settings.jobAge.max": "60 Tage",
   "settings.expertSkills.title": "Experten-Skills (×3 Gewichtung)",

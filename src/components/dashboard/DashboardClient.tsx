@@ -9,27 +9,8 @@ import DashboardErrorState from "./DashboardErrorState";
 import FilterTabs from "./FilterTabs";
 import { useI18n } from "@/components/i18n/LocaleProvider";
 import { useDashboardFeed } from "@/hooks/useDashboardFeed";
-import { computeModeCounts, filterJobsByMode } from "@/lib/dashboard-client";
-import { COUNTRY_FLAGS } from "@/lib/constants";
-import type { ScoredJob, FilterMode, SearchLocationPreference } from "@/lib/types";
-
-function localizedTabLabels(
-  locations: SearchLocationPreference[],
-  t: ReturnType<typeof useI18n>["t"],
-): { local: string; global: string } {
-  if (locations.length === 0) {
-    return { local: t("dashboard.tab.regional"), global: t("dashboard.tab.worldwide") };
-  }
-  if (locations.length === 1) {
-    const [only] = locations;
-    const flag = COUNTRY_FLAGS[only.country_code] ?? "";
-    return {
-      local: flag ? `${flag} ${only.country_name}` : only.country_name,
-      global: t("dashboard.tab.elsewhere"),
-    };
-  }
-  return { local: t("dashboard.tab.local"), global: t("dashboard.tab.elsewhere") };
-}
+import { computeModeCounts, filterJobsByMode, tabLabels } from "@/lib/dashboard-client";
+import type { ScoredJob, FilterMode } from "@/lib/types";
 
 export default function DashboardClient() {
   const { t } = useI18n();
@@ -62,7 +43,7 @@ export default function DashboardClient() {
   const grouping = { targetCountryCodes };
   const filtered = filterJobsByMode(confirmedJobs, filter, grouping);
   const modeCounts = computeModeCounts(confirmedJobs, grouping);
-  const labels = localizedTabLabels(settings?.search_profile?.locations ?? [], t);
+  const labels = tabLabels(settings?.search_profile?.locations ?? [], t);
 
   return (
     <div className="px-8 py-7">

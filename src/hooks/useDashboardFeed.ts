@@ -32,7 +32,7 @@ export function useDashboardFeed() {
 
       if (!data.data.from_cache) setRebuilding(false);
     } catch {
-      setError("Failed to load jobs. Check your network connection.");
+      setError("common.networkErrorRetry");
     } finally {
       setLoading(false);
     }

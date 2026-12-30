@@ -22,7 +22,8 @@ const SHORT_LABELS: Record<Locale, string> = {
 };
 
 function persistLocaleCookie(next: Locale) {
-  document.cookie = `${LOCALE_COOKIE}=${next}; path=/; max-age=${LOCALE_COOKIE_MAX_AGE}; SameSite=Lax`;
+  const secure = window.location.protocol === "https:" ? "; Secure" : "";
+  document.cookie = `${LOCALE_COOKIE}=${next}; path=/; max-age=${LOCALE_COOKIE_MAX_AGE}; SameSite=Lax${secure}`;
 }
 
 export default function LocaleToggle() {
@@ -31,7 +32,7 @@ export default function LocaleToggle() {
   const [isPending, startTransition] = useTransition();
 
   function selectLocale(next: Locale) {
-    if (next === locale) return;
+    if (isPending || next === locale) return;
     persistLocaleCookie(next);
     startTransition(() => {
       router.refresh();
@@ -55,7 +56,8 @@ export default function LocaleToggle() {
             aria-pressed={active}
             aria-label={t(LOCALE_LABEL_KEYS[code])}
             title={t(LOCALE_LABEL_KEYS[code])}
-            className={`cursor-pointer rounded px-2 py-0.5 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+            disabled={isPending}
+            className={`min-h-6 cursor-pointer rounded px-2.5 py-1 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-wait ${
               active ? "bg-accent/15 text-accent-soft" : "text-dim hover:text-muted"
             }`}
           >

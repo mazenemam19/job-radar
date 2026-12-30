@@ -1,4 +1,5 @@
 import type { ScoredJob, FilterMode, SearchLocationPreference } from "@/lib/types";
+import type { MessageKey } from "@/lib/i18n";
 import { COUNTRY_FLAGS } from "@/lib/constants";
 
 export interface ModeGrouping {
@@ -52,18 +53,23 @@ export function filterJobsByMode(
  * complement as "Elsewhere"; without targets the legacy pipeline grouping keeps
  * the same wording as the job-card mode badges.
  */
-export function tabLabels(locations: SearchLocationPreference[]): {
+export function tabLabels(
+  locations: SearchLocationPreference[],
+  t: (key: MessageKey) => string,
+): {
   local: string;
   global: string;
 } {
-  if (locations.length === 0) return { local: "🏠 Regional", global: "🌐 Worldwide" };
+  if (locations.length === 0) {
+    return { local: t("dashboard.tab.regional"), global: t("dashboard.tab.worldwide") };
+  }
   if (locations.length === 1) {
     const [only] = locations;
     const flag = COUNTRY_FLAGS[only.country_code] ?? "";
     return {
       local: flag ? `${flag} ${only.country_name}` : only.country_name,
-      global: "🌐 Elsewhere",
+      global: t("dashboard.tab.elsewhere"),
     };
   }
-  return { local: "🌍 Local", global: "🌐 Elsewhere" };
+  return { local: t("dashboard.tab.local"), global: t("dashboard.tab.elsewhere") };
 }

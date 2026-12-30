@@ -37,7 +37,7 @@ function parseLanguageRanges(header: string): LanguageRange[] {
         const [name, rawValue] = param.split("=");
         if (name?.trim().toLowerCase() !== "q") continue;
         const parsed = Number.parseFloat((rawValue ?? "").trim());
-        if (Number.isFinite(parsed)) quality = parsed;
+        quality = Number.isFinite(parsed) && parsed >= 0 && parsed <= 1 ? parsed : 0;
       }
       return { tag, quality, index };
     })
@@ -81,7 +81,7 @@ function lookup(locale: string | null | undefined, key: string): string | undefi
   if (!isLocale(locale)) return undefined;
   const messages: Record<string, string | undefined> = MESSAGES[locale];
   const value = messages[key];
-  return typeof value === "string" && value.length > 0 ? value : undefined;
+  return typeof value === "string" && value.trim().length > 0 ? value : undefined;
 }
 
 function interpolate(template: string, vars?: MessageVars): string {
