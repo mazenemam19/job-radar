@@ -2,8 +2,10 @@ import { createHash } from "node:crypto";
 
 /**
  * Derives the stable raw_jobs.id for a posting from its ATS, provider source
- * id, and URL. Provider ids keep their identity (lowercased, legacy pipeline
- * prefix stripped); a missing provider id falls back to the normalized URL.
+ * id, and URL. Legacy pipeline prefixes are stripped from provider ids; non-URL
+ * identities are lowercased, URL identities are normalized (hostname
+ * lowercased, fragment and trailing slashes stripped), and a missing provider
+ * id falls back to the normalized URL.
  */
 export function canonicalPostingId(ats: string, sourceId: string, url: string): string {
   let identity = sourceId.trim().replace(/^(?:local|global|visa)_/, "") || url.trim();

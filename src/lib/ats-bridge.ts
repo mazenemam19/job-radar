@@ -15,8 +15,6 @@ import {
 } from "@/lib/sources/ats-utils";
 import { canonicalPostingId } from "./canonical-posting-id";
 
-export { canonicalPostingId };
-
 import type { ATSCompanyRow, RawJob, JobMode } from "./types";
 import { sourceCountryCodeFromFlag } from "./constants";
 import type { Job } from "@/types";
