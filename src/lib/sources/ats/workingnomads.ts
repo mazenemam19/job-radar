@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
-import type { ATSConfig, FetcherResult } from "@/types";
+import type { ATSConfig, FetcherResult, WorkingNomadsJob } from "@/types";
+import { locationHasNoPlaceContent } from "@/lib/job-normalization";
 import type { JobMode } from "@/lib/types";
 import { safeFetchJson } from "./http";
 import { processJobs, stripHtml } from "./job-processing";
@@ -53,11 +54,12 @@ export async function fetchWorkingNomads(
   const processed = processJobs(
     entries.map((r) => {
       const url = r.url.trim();
+      const location = trimmedString(r.location);
       return {
         id: `${mode}_workingnomads_${sourceKey(url)}`,
         title: r.title,
         company: trimmedString(r.company_name),
-        location: trimmedString(r.location) ?? "",
+        location: location && !locationHasNoPlaceContent(location) ? location : "",
         url,
         postedAt: toIsoTimestamp(r.pub_date),
         description: withBoardMetadata(
@@ -79,17 +81,6 @@ export async function fetchWorkingNomads(
     durationMs: Date.now() - t0,
     ok: true,
   };
-}
-
-interface WorkingNomadsJob {
-  url: string;
-  title: string;
-  description?: unknown;
-  company_name?: unknown;
-  category_name?: unknown;
-  tags?: unknown;
-  location?: unknown;
-  pub_date?: unknown;
 }
 
 function failed(error: string, t0: number): FetcherResult {
@@ -133,13 +124,15 @@ function dedupeKey(rawUrl: string): string {
 }
 
 function numericIdFromUrl(rawUrl: string): string | null {
-  let pathname: string;
+  let url: URL;
   try {
-    pathname = new URL(rawUrl).pathname;
+    url = new URL(rawUrl);
   } catch {
-    pathname = rawUrl;
+    return null;
   }
-  const match = pathname.match(/\/job\/go\/(\d+)\/?$/);
+  const host = url.hostname.toLowerCase();
+  if (host !== "workingnomads.com" && !host.endsWith(".workingnomads.com")) return null;
+  const match = url.pathname.match(/\/job\/go\/(\d+)\/?$/);
   return match ? match[1] : null;
 }
 
@@ -149,7 +142,10 @@ function numericIdFromUrl(rawUrl: string): string | null {
  * lookup query strings. Non-numeric URLs fall back to a short content hash.
  */
 function sourceKey(url: string): string {
-  return numericIdFromUrl(url) ?? createHash("sha256").update(url).digest("hex").slice(0, 16);
+  return (
+    numericIdFromUrl(url) ??
+    createHash("sha256").update(url.trim().toLowerCase()).digest("hex").slice(0, 16)
+  );
 }
 
 function trimmedString(value: unknown): string | undefined {

@@ -197,6 +197,29 @@ describe("fetchWorkingNomads guards and identity", () => {
     expect(result.error).toContain("shape");
   });
 
+  it("reports a network failure without jobs", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("boom")));
+
+    const { fetchWorkingNomads } = await import("../sources/ats/workingnomads");
+    const result = await fetchWorkingNomads(company, "global");
+
+    expect(result.ok).toBe(false);
+    expect(result.jobs).toEqual([]);
+    expect(result.rawCount).toBe(0);
+    expect(result.error).toBeTruthy();
+  });
+
+  it("does not treat a foreign host /job/go/ path as the numeric listing id", async () => {
+    mockFeed([
+      makeFeedJob({ url: "https://other.example/job/go/123/", title: "Foreign Host Job" }),
+    ]);
+
+    const { fetchWorkingNomads } = await import("../sources/ats/workingnomads");
+    const result = await fetchWorkingNomads(company, "global");
+
+    expect(result.jobs[0].id).toMatch(/^global_workingnomads_[0-9a-f]{16}$/);
+  });
+
   it("reports a failed feed fetch without jobs", async () => {
     mockFeed({ error: "unavailable" }, 503);
 

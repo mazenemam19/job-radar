@@ -74,7 +74,11 @@ function cleanCityCandidate(value: string): string | null {
     // make the RPC's city predicate demand a literal match no city has.
     /^(worldwide|global|multiple locations|anywhere|unknown|europe|emea|asia|africa|middle east|north america|south america|latam|apac)$/i.test(
       candidate,
-    )
+    ) ||
+    // Timezone windows ("CET (+/- 3 hours)") describe availability, not a place.
+    /\btime\s*zone\b/i.test(candidate) ||
+    /\b(?:cet|cest|eet|eest|utc|gmt|pst|pdt|mst|mdt|cst|cdt|est|edt|ist|jst)\b/i.test(candidate) ||
+    /\d+\s*hours?\b/i.test(candidate)
   ) {
     return null;
   }
