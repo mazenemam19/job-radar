@@ -479,15 +479,15 @@ export const CITY_COUNTRIES: Record<string, CityCountry> = {
   bremen: { city: "Bremen", country: "Germany", code: "DE" },
   hamburg: { city: "Hamburg", country: "Germany", code: "DE" },
   munich: { city: "Munich", country: "Germany", code: "DE" },
-  münchen: { city: "München", country: "Germany", code: "DE" },
-  nuremberg: { city: "Nuremberg", country: "Germany", code: "DE" },
+  münchen: { city: "Munich", country: "Germany", code: "DE" },
+  nuremberg: { city: "Nürnberg", country: "Germany", code: "DE" },
   nürnberg: { city: "Nürnberg", country: "Germany", code: "DE" },
   erlangen: { city: "Erlangen", country: "Germany", code: "DE" },
   buckenhof: { city: "Buckenhof", country: "Germany", code: "DE" },
   frankfurt: { city: "Frankfurt", country: "Germany", code: "DE" },
   stuttgart: { city: "Stuttgart", country: "Germany", code: "DE" },
   cologne: { city: "Cologne", country: "Germany", code: "DE" },
-  köln: { city: "Köln", country: "Germany", code: "DE" },
+  köln: { city: "Cologne", country: "Germany", code: "DE" },
   cairo: { city: "Cairo", country: "Egypt", code: "EG" },
   giza: { city: "Giza", country: "Egypt", code: "EG" },
   alexandria: { city: "Alexandria", country: "Egypt", code: "EG" },
@@ -516,12 +516,12 @@ export const CITY_COUNTRIES: Record<string, CityCountry> = {
   "mexico city": { city: "Mexico City", country: "Mexico", code: "MX" },
   "buenos aires": { city: "Buenos Aires", country: "Argentina", code: "AR" },
   "são paulo": { city: "São Paulo", country: "Brazil", code: "BR" },
-  "sao paulo": { city: "Sao Paulo", country: "Brazil", code: "BR" },
+  "sao paulo": { city: "São Paulo", country: "Brazil", code: "BR" },
   "rio de janeiro": { city: "Rio de Janeiro", country: "Brazil", code: "BR" },
   mumbai: { city: "Mumbai", country: "India", code: "IN" },
   delhi: { city: "Delhi", country: "India", code: "IN" },
   bengaluru: { city: "Bengaluru", country: "India", code: "IN" },
-  bangalore: { city: "Bangalore", country: "India", code: "IN" },
+  bangalore: { city: "Bengaluru", country: "India", code: "IN" },
   jakarta: { city: "Jakarta", country: "Indonesia", code: "ID" },
   "san francisco": { city: "San Francisco", country: "USA", code: "US" },
   "new york": { city: "New York", country: "USA", code: "US" },
@@ -695,6 +695,59 @@ export const CITY_COUNTRIES: Record<string, CityCountry> = {
   melbourne: { city: "Melbourne", country: "Australia", code: "AU" },
   brisbane: { city: "Brisbane", country: "Australia", code: "AU" },
   auckland: { city: "Auckland", country: "New Zealand", code: "NZ" },
+};
+
+/**
+ * Reviewed city-alias groups keyed by diacritic-folded, lowercased,
+ * whitespace-collapsed city name. Each group covers spelling, transliteration,
+ * and endonym/exonym variants that identify the same city; values are the
+ * canonical display identity stored on postings and saved search profiles.
+ * CITY_COUNTRIES already provides canonical identities for its keys; this
+ * table adds non-key transliterations and resolves identity duplicates.
+ */
+export const CANONICAL_CITY_ALIASES: Readonly<Record<string, string>> = {
+  nuremberg: "Nürnberg",
+  nurnberg: "Nürnberg",
+  nuernberg: "Nürnberg",
+  furth: "Fürth",
+  fuerth: "Fürth",
+  munich: "Munich",
+  munchen: "Munich",
+  muenchen: "Munich",
+  cologne: "Cologne",
+  koln: "Cologne",
+  koeln: "Cologne",
+  dusseldorf: "Düsseldorf",
+  duesseldorf: "Düsseldorf",
+  poznan: "Poznań",
+  medellin: "Medellín",
+  bogota: "Bogotá",
+  "sao paulo": "São Paulo",
+  bangalore: "Bengaluru",
+  bengaluru: "Bengaluru",
+  kyiv: "Kyiv",
+  kiev: "Kyiv",
+  mecca: "Mecca",
+  mekkah: "Mecca",
+  makkah: "Mecca",
+  "new york": "New York",
+  nyc: "New York",
+  wien: "Vienna",
+  milano: "Milan",
+  bucuresti: "Bucharest",
+  warszawa: "Warsaw",
+  praha: "Prague",
+  antwerp: "Antwerp",
+  antwerpen: "Antwerp",
+  roma: "Rome",
+  firenze: "Florence",
+  torino: "Turin",
+  venezia: "Venice",
+};
+
+export const ALIAS_CITY_COUNTRIES: Readonly<Record<string, CityCountry>> = {
+  Fürth: { city: "Fürth", country: "Germany", code: "DE" },
+  Antwerp: { city: "Antwerp", country: "Belgium", code: "BE" },
 };
 
 /**

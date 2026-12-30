@@ -1,3 +1,4 @@
+import { canonicalizeCityName, resolveKnownCityCountry } from "./city-normalization";
 import { COUNTRY_FLAGS, countryFlagFromCode } from "./constants";
 import {
   AMBIGUOUS_BARE_COUNTRY_CODES,
@@ -111,35 +112,127 @@ function isRegionalOrUnspecifiedLocation(location: string): boolean {
   );
 }
 
+const STRUCTURED_POSTAL_PATTERN = /^(?=.*\d)[A-Z0-9][A-Z0-9\s-]{2,11}$/i;
+const STRUCTURED_LOCATION_FIELD_COUNT = 6;
+
+interface StructuredLocation {
+  city: string;
+  country: string;
+  code: string;
+}
+
+interface CountryResolution {
+  country: string;
+  code: string;
+}
+
+function hasStructuredAddressEvidence(parts: string[]): boolean {
+  const [, street, postalCode, locality, countryName] = parts;
+  if (!parts[0] || !locality || !countryName) return false;
+  if (!street && !postalCode) return false;
+  return !postalCode || STRUCTURED_POSTAL_PATTERN.test(postalCode);
+}
+
+function resolveStructuredCity(locality: string, countryCode: string): string | null {
+  const cityCandidate = cleanCityCandidate(locality);
+  if (!cityCandidate) return null;
+  if (STRUCTURED_POSTAL_PATTERN.test(cityCandidate)) return null;
+  const localityCountry = matchCountry(cityCandidate) ?? matchLocationCountry(cityCandidate);
+  if (localityCountry && localityCountry.code !== countryCode) return null;
+  const knownCity = matchKnownCity(cityCandidate);
+  return canonicalizeCityName(knownCity?.city ?? cityCandidate) || null;
+}
+
+/**
+ * Greenhouse boards use a six-field pipe-delimited address form:
+ * office/label | street | postal code | locality | country | region.
+ * Only a single well-formed record with address evidence, a plausible
+ * locality, and a resolvable structured country is accepted. Region and
+ * postal fields are never used as the city, and malformed, multi-location,
+ * or unknown-country records return no city while preserving country/text
+ * fallback behavior.
+ */
+function parseStructuredGreenhouseLocation(location: string): StructuredLocation | null {
+  if (location.includes(";")) return null;
+  const parts = location.split("|").map((part) => part.trim());
+  if (parts.length !== STRUCTURED_LOCATION_FIELD_COUNT) return null;
+  if (!hasStructuredAddressEvidence(parts)) return null;
+  const country = matchCountry(parts[4]);
+  if (!country) return null;
+  const city = resolveStructuredCity(parts[3], country.code);
+  if (!city) return null;
+  return { city, country: country.country, code: country.code };
+}
+
+export function isStructuredGreenhouseLocation(location: string): boolean {
+  return parseStructuredGreenhouseLocation(location.trim()) !== null;
+}
+
+function resolveFallbackCity(
+  cityCandidate: string | null,
+  cityCountry: CityCountry | null,
+): string | null {
+  if (cityCountry) return canonicalizeCityName(cityCountry.city) || null;
+  if (!cityCandidate) return null;
+  if (matchCountry(cityCandidate) || matchLocationCountry(cityCandidate)) return null;
+  return canonicalizeCityName(cityCandidate) || null;
+}
+
+function resolvePostingCountry(
+  sourceLocation: string,
+  title: string,
+  sourceCountry: CountryResolution | null,
+  cityCountry: CityCountry | null,
+): CountryResolution | null {
+  const sourceResolved = sourceCountry ?? cityCountry ?? matchLocationCountry(sourceLocation);
+  if (sourceResolved) return sourceResolved;
+  if (!isRegionalOrUnspecifiedLocation(sourceLocation)) return null;
+  return matchCountry(title);
+}
+
+function buildNormalizedLocation(
+  sourceLocation: string,
+  city: string | null,
+  resolved: CountryResolution | null,
+): NormalizedPostingLocation {
+  const countryCode = resolved?.code ?? null;
+  const countryFlag = resolved
+    ? (COUNTRY_FLAGS[resolved.code] ?? countryFlagFromCode(resolved.code) ?? "🌍")
+    : "🌍";
+  return {
+    sourceLocation,
+    city,
+    country: resolved?.country ?? "Unknown",
+    countryCode,
+    countryFlag,
+  };
+}
+
 export function normalizePostingLocation(
   rawLocation: string,
   title = "",
 ): NormalizedPostingLocation {
   const sourceLocation = rawLocation.trim();
+  const structuredLocation = parseStructuredGreenhouseLocation(sourceLocation);
+  if (structuredLocation) {
+    return buildNormalizedLocation(sourceLocation, structuredLocation.city, {
+      country: structuredLocation.country,
+      code: structuredLocation.code,
+    });
+  }
+
   const sourceCountry = matchCountry(sourceLocation);
+  if (sourceLocation.includes("|")) {
+    const resolved = resolvePostingCountry(sourceLocation, title, sourceCountry, null);
+    return buildNormalizedLocation(sourceLocation, null, resolved);
+  }
   const firstPart = sourceLocation.split(/[;,|]/, 1)[0] ?? "";
   const cityCandidate = cleanCityCandidate(firstPart);
   const cityCountry = matchKnownCity(sourceLocation);
-  const city =
-    cityCountry?.city ??
-    (cityCandidate && !matchCountry(cityCandidate) && !matchLocationCountry(cityCandidate)
-      ? cityCandidate
-      : null);
-  const sourceResolved =
-    sourceCountry ?? cityCountry ?? matchLocationCountry(sourceLocation) ?? null;
-  const titleCountry =
-    !sourceResolved && isRegionalOrUnspecifiedLocation(sourceLocation) ? matchCountry(title) : null;
-  const resolved = sourceResolved ?? titleCountry;
-
-  return {
-    sourceLocation,
-    city,
-    country: resolved?.country ?? "Unknown",
-    countryCode: resolved?.code ?? null,
-    countryFlag: resolved
-      ? (COUNTRY_FLAGS[resolved.code] ?? countryFlagFromCode(resolved.code) ?? "🌍")
-      : "🌍",
-  };
+  const aliasCityCountry = cityCountry ?? resolveKnownCityCountry(cityCandidate ?? "");
+  const city = resolveFallbackCity(cityCandidate, aliasCityCountry);
+  const resolved = resolvePostingCountry(sourceLocation, title, sourceCountry, aliasCityCountry);
+  return buildNormalizedLocation(sourceLocation, city, resolved);
 }
 
 export function inferWorkplaceType(
