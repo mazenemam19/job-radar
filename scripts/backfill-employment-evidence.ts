@@ -1,3 +1,5 @@
+// Usage: ts-node scripts/backfill-employment-evidence.ts [--apply]
+// Dry run by default; --apply writes reconciled employment_types.
 import * as dotenv from "dotenv";
 dotenv.config({ path: ".env.local" });
 
@@ -34,6 +36,8 @@ interface RunStats {
   changed: number;
   removedWorkingStudent: number;
   addedWorkingStudent: number;
+  skippedUnknown: number;
+  categoryCounts: Map<string, number>;
   buckets: Map<string, ChangedBucket>;
   samples: string[];
 }
@@ -57,20 +61,29 @@ async function fetchBatch(db: Db, cursor: string): Promise<SelectedRow[]> {
   return (data ?? []) as SelectedRow[];
 }
 
-function evaluateRow(row: SelectedRow): RowChange | null {
-  const employmentTypes = toEmploymentTypes(row.employment_types ?? []);
+function evaluateRow(row: SelectedRow, stats: RunStats): RowChange | null {
+  const rawEmploymentTypes = row.employment_types ?? [];
+  if (rawEmploymentTypes.some((value) => !isJobEmploymentType(value))) {
+    stats.skippedUnknown += 1;
+    return null;
+  }
+  const employmentTypes = toEmploymentTypes(rawEmploymentTypes);
   const result = classifyStoredEmploymentEvidence({
     title: row.title ?? undefined,
     description: row.description ?? undefined,
     employmentTypes,
   });
+  stats.categoryCounts.set(
+    result.evidence.category,
+    (stats.categoryCounts.get(result.evidence.category) ?? 0) + 1,
+  );
   if (!result.reconciliation.changed) return null;
   return {
     id: row.id,
     nextEmploymentTypes: result.reconciliation.nextEmploymentTypes,
     removedWorkingStudent: result.reconciliation.removedWorkingStudent,
     addedWorkingStudent: result.reconciliation.addedWorkingStudent,
-    sample: `${row.id}: ${employmentTypes.join("+") || "none"} -> ${
+    sample: `${row.id} [${result.evidence.category}]: ${employmentTypes.join("+") || "none"} -> ${
       result.reconciliation.nextEmploymentTypes.join("+") || "none"
     }`,
   };
@@ -111,7 +124,7 @@ async function applyBatch(
   stats: RunStats,
 ): Promise<void> {
   for (const row of rows) {
-    const change = evaluateRow(row);
+    const change = evaluateRow(row, stats);
     if (change) recordChange(stats, change, dryRun);
   }
   if (dryRun || stats.buckets.size === 0) return;
@@ -134,6 +147,8 @@ async function main() {
     changed: 0,
     removedWorkingStudent: 0,
     addedWorkingStudent: 0,
+    skippedUnknown: 0,
+    categoryCounts: new Map(),
     buckets: new Map(),
     samples: [],
   };
@@ -152,6 +167,12 @@ async function main() {
   console.log(`changed ${stats.changed}`);
   console.log(`removed working_student ${stats.removedWorkingStudent}`);
   console.log(`added working_student ${stats.addedWorkingStudent}`);
+  console.log(`skipped unknown employment types ${stats.skippedUnknown}`);
+  for (const [category, count] of [...stats.categoryCounts.entries()].sort(([a], [b]) =>
+    a.localeCompare(b),
+  )) {
+    console.log(`category ${category} ${count}`);
+  }
   if (stats.samples.length > 0) {
     console.log("sample changes:");
     for (const sample of stats.samples) console.log(`  ${sample}`);

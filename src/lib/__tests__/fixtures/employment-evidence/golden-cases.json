@@ -298,5 +298,95 @@
     "expectedCategory": "title_or_heading_confirmed",
     "expectedConfident": true,
     "expectedMatchedTerms": ["werkstudent_forms"]
+  },
+  {
+    "id": "heading-benefits-negative",
+    "providerMetadata": null,
+    "title": "Software Engineer",
+    "description": "## Benefits for working students\nFree lunch and gym membership.",
+    "expectedEmploymentTypes": [],
+    "expectedCategory": "body_only_uncertain",
+    "expectedConfident": false,
+    "expectedMatchedTerms": ["working_student_separated"]
+  },
+  {
+    "id": "heading-team-mention-negative",
+    "providerMetadata": null,
+    "title": "Software Engineer",
+    "description": "## Working students on our team\nThey build great products.",
+    "expectedEmploymentTypes": [],
+    "expectedCategory": "body_only_uncertain",
+    "expectedConfident": false,
+    "expectedMatchedTerms": ["working_student_separated"]
+  },
+  {
+    "id": "label-sentence-negative",
+    "providerMetadata": null,
+    "title": "Software Engineer",
+    "description": "Role: You will work with working students\nBuild products together.",
+    "expectedEmploymentTypes": [],
+    "expectedCategory": "body_only_uncertain",
+    "expectedConfident": false,
+    "expectedMatchedTerms": ["working_student_separated"]
+  },
+  {
+    "id": "taetigkeit-label-negative",
+    "providerMetadata": null,
+    "title": "Software Engineer",
+    "description": "Tätigkeit: Betreuung von Werkstudent:innen\nSupport the team.",
+    "expectedEmploymentTypes": [],
+    "expectedCategory": "body_only_uncertain",
+    "expectedConfident": false,
+    "expectedMatchedTerms": ["werkstudent_forms"]
+  },
+  {
+    "id": "student-employee-title",
+    "providerMetadata": null,
+    "title": "Student Employee Operations",
+    "description": "Office and logistics support.",
+    "expectedEmploymentTypes": ["working_student"],
+    "expectedCategory": "title_or_heading_confirmed",
+    "expectedConfident": true,
+    "expectedMatchedTerms": ["student_employee"]
+  },
+  {
+    "id": "working-student-underscore-title",
+    "providerMetadata": null,
+    "title": "working_student developer",
+    "description": "Support the API team.",
+    "expectedEmploymentTypes": ["working_student"],
+    "expectedCategory": "title_or_heading_confirmed",
+    "expectedConfident": true,
+    "expectedMatchedTerms": ["working_student_separated"]
+  },
+  {
+    "id": "hiwi-title",
+    "providerMetadata": null,
+    "title": "HiWi Research Assistant",
+    "description": "Literature review support.",
+    "expectedEmploymentTypes": [],
+    "expectedCategory": "assistant_role_uncertain",
+    "expectedConfident": false,
+    "expectedMatchedTerms": []
+  },
+  {
+    "id": "werkstudierender-title",
+    "providerMetadata": null,
+    "title": "Werkstudierender Data",
+    "description": "Support the data team.",
+    "expectedEmploymentTypes": ["working_student"],
+    "expectedCategory": "title_or_heading_confirmed",
+    "expectedConfident": true,
+    "expectedMatchedTerms": ["werkstudierende_forms"]
+  },
+  {
+    "id": "studentische-oder-wissenschaftliche-hilfskraft",
+    "providerMetadata": null,
+    "title": "Studentische oder wissenschaftliche Hilfskraft",
+    "description": "Research project support.",
+    "expectedEmploymentTypes": [],
+    "expectedCategory": "assistant_role_uncertain",
+    "expectedConfident": false,
+    "expectedMatchedTerms": []
   }
 ]

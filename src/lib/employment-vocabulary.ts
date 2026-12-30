@@ -43,11 +43,13 @@ export const WORKING_STUDENT_VOCABULARY: readonly VocabularyRule[] = [
 export const UNCERTAIN_ASSISTANT_VOCABULARY: readonly VocabularyRule[] = [
   {
     term: "studentische_hilfskraft",
-    pattern: /\bstudentisch\w*\s*(?:\/\s*wissenschaftlich\w*\s*)?hilfskr(?:a|ä)ft\w*/iu,
+    pattern:
+      /\bstudentisch\w*\s*(?:(?:\/|\s+oder\s+)\s*wissenschaftlich\w*\s+)?hilfskr(?:a|ä)ft\w*/iu,
   },
   {
     term: "wissenschaftliche_hilfskraft",
-    pattern: /\bwissenschaftlich\w*\s*(?:\/\s*studentisch\w*\s*)?hilfskr(?:a|ä)ft\w*/iu,
+    pattern:
+      /\bwissenschaftlich\w*\s*(?:(?:\/|\s+oder\s+)\s*studentisch\w*\s+)?hilfskr(?:a|ä)ft\w*/iu,
   },
   {
     term: "hiwi",
@@ -111,10 +113,14 @@ export const EMPLOYMENT_TYPE_ORDER: readonly JobEmploymentType[] = [
 ];
 
 const ROLE_LABEL_PATTERN =
-  /^\s*(?:position|role|job\s*title|title|stelle|stellenbezeichnung|stellenangebot|berufsbezeichnung|tätigkeit)\s*[:\-–—]\s*(.+)$/i;
+  /^\s*(?:position|role|job\s*title|title|stellenbezeichnung|berufsbezeichnung)\s*[:\-–—]\s*(.+)$/i;
 
 const MARKDOWN_HEADING_PATTERN = /^#{1,6}\s+(.+)$/;
 const HTML_HEADING_PATTERN = /<h[1-6][^>]*>([\s\S]*?)<\/h[1-6]>/gi;
+const ROLE_LABEL_MAX_LINE_INDEX = 12;
+const MAX_ROLE_HEADING_CHARS = 90;
+const NON_ROLE_HEADING_PATTERN =
+  /\b(?:you|your|we|our|us|will|would|can|could|should|must|are|is|am|be|been|being|have|has|had|join|looking|benefits?|perks?|about|responsibilities|requirements?|qualifications|tasks|what|who|why|how|wir|uns|unser\w*|euer\w*|dein\w*|deine\w*|du|dich|dir|werden|wird|sind|ist|haben|hat|bekommst|bietest|suchst|betreuung|unterstützung)\b/i;
 
 function cleanHeadingText(value: string): string {
   return value
@@ -123,9 +129,15 @@ function cleanHeadingText(value: string): string {
     .trim();
 }
 
+function isPlausibleRoleHeading(text: string): boolean {
+  if (!text || text.length > MAX_ROLE_HEADING_CHARS) return false;
+  if (/[.!?;]/.test(text)) return false;
+  return !NON_ROLE_HEADING_PATTERN.test(text);
+}
+
 function addHeading(headings: Set<string>, value: string | undefined): boolean {
   const text = cleanHeadingText(value ?? "");
-  if (!text) return false;
+  if (!isPlausibleRoleHeading(text)) return false;
   headings.add(text);
   return true;
 }
@@ -137,14 +149,16 @@ function collectHtmlHeadings(description: string, headings: Set<string>): void {
 }
 
 function collectLineHeadings(description: string, headings: Set<string>): void {
-  for (const rawLine of description.split(/\r?\n/)) {
-    const line = cleanHeadingText(rawLine);
+  const lines = description.split(/\r?\n/);
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = cleanHeadingText(lines[index]);
     if (!line) continue;
     const markdown = line.match(MARKDOWN_HEADING_PATTERN);
     if (markdown?.[1]) {
       addHeading(headings, markdown[1]);
       continue;
     }
+    if (index > ROLE_LABEL_MAX_LINE_INDEX) continue;
     const labeled = line.match(ROLE_LABEL_PATTERN);
     if (labeled?.[1]) addHeading(headings, labeled[1]);
   }
@@ -156,4 +170,27 @@ export function extractRoleHeadings(description: string): string[] {
   collectHtmlHeadings(description, headings);
   collectLineHeadings(description, headings);
   return [...headings];
+}
+
+export function stripExtractedRoleHeadings(description: string, roleHeadings: string[]): string {
+  if (!description || roleHeadings.length === 0) return description;
+  const accepted = new Set(roleHeadings);
+  const keptLines: string[] = [];
+  for (const rawLine of description.split(/\r?\n/)) {
+    const line = cleanHeadingText(rawLine);
+    const markdown = line.match(MARKDOWN_HEADING_PATTERN);
+    const labeled = line.match(ROLE_LABEL_PATTERN);
+    const headingValue = markdown?.[1]
+      ? cleanHeadingText(markdown[1])
+      : labeled?.[1]
+        ? cleanHeadingText(labeled[1])
+        : null;
+    if (headingValue && accepted.has(headingValue)) continue;
+    keptLines.push(rawLine);
+  }
+  return keptLines
+    .join("\n")
+    .replace(HTML_HEADING_PATTERN, (full, inner: string) =>
+      accepted.has(cleanHeadingText(inner)) ? " " : full,
+    );
 }

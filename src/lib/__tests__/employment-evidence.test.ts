@@ -57,9 +57,18 @@ describe("employment evidence golden cases", () => {
     }
   });
 
-  it("covers all working-student evidence categories in the golden fixture", () => {
+  it("covers all working-student evidence categories across direct and stored classification", () => {
     const categories = new Set(goldenCases.map((testCase) => testCase.expectedCategory));
+    const storedOnly = classifyStoredEmploymentEvidence({
+      title: "React Trainee",
+      description: "Office coordination.",
+      employmentTypes: ["working_student"],
+    });
     for (const category of WORKING_STUDENT_EVIDENCE_CATEGORIES) {
+      if (category === "stored_tag_provider_presumed") {
+        expect(storedOnly.evidence.category).toBe(category);
+        continue;
+      }
       expect(categories.has(category)).toBe(true);
     }
   });
@@ -178,9 +187,9 @@ describe("stored employment evidence classification and reconciliation", () => {
       employmentTypes: ["working_student"],
     });
     expect(providerOnly.evidence).toMatchObject({
-      category: "provider_metadata_confirmed",
+      category: "stored_tag_provider_presumed",
       confident: true,
-      source: "provider_metadata",
+      source: null,
       storedTaggedWorkingStudent: true,
     });
     expect(providerOnly.reconciliation.changed).toBe(false);

@@ -86,7 +86,8 @@ describe("student attribution report structure and frozen fixture", () => {
       assistant_role_uncertain: 0,
       body_only_uncertain: 0,
       none: 3,
-      provider_metadata_confirmed: 1,
+      provider_metadata_confirmed: 0,
+      stored_tag_provider_presumed: 1,
       title_or_heading_confirmed: 481,
     });
     expect(sumRecord(breakdown.byWorkingStudentEvidence)).toBe(485);

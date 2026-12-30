@@ -4,6 +4,7 @@ import {
   UNCERTAIN_ASSISTANT_VOCABULARY,
   WORKING_STUDENT_VOCABULARY,
   extractRoleHeadings,
+  stripExtractedRoleHeadings,
 } from "./employment-vocabulary";
 import type { VocabularyRule } from "./employment-vocabulary";
 import type { JobEmploymentType } from "./types";
@@ -15,6 +16,7 @@ export type EmploymentEvidenceSource = "provider_metadata" | "title_or_heading" 
 export type WorkingStudentEvidenceCategory =
   | "provider_metadata_confirmed"
   | "title_or_heading_confirmed"
+  | "stored_tag_provider_presumed"
   | "body_only_uncertain"
   | "assistant_role_uncertain"
   | "none";
@@ -22,6 +24,7 @@ export type WorkingStudentEvidenceCategory =
 export const WORKING_STUDENT_EVIDENCE_CATEGORIES: readonly WorkingStudentEvidenceCategory[] = [
   "provider_metadata_confirmed",
   "title_or_heading_confirmed",
+  "stored_tag_provider_presumed",
   "body_only_uncertain",
   "assistant_role_uncertain",
   "none",
@@ -110,7 +113,7 @@ function sourcesFor(input: EmploymentEvidenceInput): {
     sources: [
       { source: "provider_metadata", text: input.providerMetadata ?? "" },
       { source: "title_or_heading", text: titleText },
-      { source: "body", text: description },
+      { source: "body", text: stripExtractedRoleHeadings(description, roleHeadings) },
     ],
   };
 }
@@ -202,7 +205,7 @@ function resolveStoredCategory(
   if (localEvidence.category === "assistant_role_uncertain") {
     return { category: "assistant_role_uncertain", source: localEvidence.source };
   }
-  return { category: "provider_metadata_confirmed", source: "provider_metadata" };
+  return { category: "stored_tag_provider_presumed", source: null };
 }
 
 function reconcileWorkingStudentTag(
@@ -247,7 +250,9 @@ export function classifyStoredEmploymentEvidence(
     local.workingStudent,
   );
   const confident =
-    category === "provider_metadata_confirmed" || category === "title_or_heading_confirmed";
+    category === "provider_metadata_confirmed" ||
+    category === "title_or_heading_confirmed" ||
+    category === "stored_tag_provider_presumed";
   const reconciliation = reconcileWorkingStudentTag(
     input.employmentTypes,
     storedTaggedWorkingStudent,

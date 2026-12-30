@@ -1,8 +1,4 @@
-import type {
-  EmploymentEvidenceMatch,
-  EmploymentEvidenceSource,
-  WorkingStudentEvidenceCategory,
-} from "./employment-evidence";
+import type { WorkingStudentEvidence } from "./employment-evidence";
 import type { JobEmploymentType, SeniorityLevel } from "./types";
 
 export type {
@@ -65,15 +61,8 @@ export type StudentEvidenceCategory =
   | "other_employment_type"
   | "missing_employment_types";
 
-export interface StudentWorkingStudentEvidence {
-  category: WorkingStudentEvidenceCategory;
-  confident: boolean;
-  source: EmploymentEvidenceSource | null;
+export interface StudentWorkingStudentEvidence extends WorkingStudentEvidence {
   storedTaggedWorkingStudent: boolean;
-  matches: EmploymentEvidenceMatch[];
-  bodyOnlyMatches: EmploymentEvidenceMatch[];
-  assistantRoleMatches: EmploymentEvidenceMatch[];
-  roleHeadings: string[];
 }
 
 export interface StudentEvidenceSnapshot {
