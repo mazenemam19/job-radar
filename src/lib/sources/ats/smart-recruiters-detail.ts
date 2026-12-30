@@ -74,10 +74,24 @@ export function parseSmartRecruitersDetail(payload: unknown): SmartRecruitersDet
   return { ok: true, description: parts.join("\n\n") };
 }
 
+function isAllowedDetailRef(raw: string): boolean {
+  try {
+    const url = new URL(raw);
+    return (
+      url.protocol === "https:" &&
+      url.hostname === "api.smartrecruiters.com" &&
+      url.pathname.startsWith("/v1/companies/")
+    );
+  } catch {
+    return false;
+  }
+}
+
 export async function fetchSmartRecruitersDetail(
   r: SRJob,
   signal?: AbortSignal,
 ): Promise<DetailOutcome> {
+  if (!isAllowedDetailRef(r.ref)) return { kind: "failed", reason: "schema" };
   try {
     const res = await safeFetch(r.ref, undefined, undefined, signal);
     if (!res) return { kind: "failed", reason: "network" };

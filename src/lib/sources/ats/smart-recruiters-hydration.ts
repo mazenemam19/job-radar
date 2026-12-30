@@ -88,6 +88,19 @@ function hydratedAtMsOf(known: KnownSmartRecruitersJob | undefined): number {
   return Number.isFinite(parsed) ? parsed : Number.NaN;
 }
 
+function isFreshKnownAge(ageMs: number, reuseEnabled: boolean): boolean {
+  return (
+    reuseEnabled &&
+    Number.isFinite(ageMs) &&
+    ageMs >= 0 &&
+    ageMs < SMARTRECRUITERS_DESCRIPTION_TTL_MS
+  );
+}
+
+function isExpiredKnownAge(ageMs: number): boolean {
+  return Number.isFinite(ageMs) && ageMs >= SMARTRECRUITERS_DESCRIPTION_TTL_MS;
+}
+
 function releasedAtMs(r: SRJob): number {
   const parsed = Date.parse(r.releasedDate);
   return Number.isFinite(parsed) ? parsed : Number.NEGATIVE_INFINITY;
@@ -124,27 +137,19 @@ export function planSmartRecruitersHydration(
     const knownEntry = getKnownSmartRecruitersJob(knownKey);
     const knownNonblank = isKnownNonblank(knownEntry) ? knownEntry : undefined;
     const hydratedAtMs = hydratedAtMsOf(knownNonblank);
-    const hasAge = Number.isFinite(hydratedAtMs);
-    const isFresh =
-      reuseEnabled &&
-      Boolean(knownNonblank) &&
-      hasAge &&
-      nowMs - hydratedAtMs < SMARTRECRUITERS_DESCRIPTION_TTL_MS;
-    if (isFresh && knownNonblank) {
+    const ageMs = nowMs - hydratedAtMs;
+    if (knownNonblank && isFreshKnownAge(ageMs, reuseEnabled)) {
       outcomes[index] = { kind: "reused", description: knownNonblank.description };
       return;
     }
-    const expired =
-      Boolean(knownNonblank) &&
-      hasAge &&
-      nowMs - hydratedAtMs >= SMARTRECRUITERS_DESCRIPTION_TTL_MS;
+    const expired = Boolean(knownNonblank) && isExpiredKnownAge(ageMs);
     due.push({
       job: r,
       index,
       knownKey,
       known: knownNonblank,
       expired,
-      expiredAtMs: hasAge ? hydratedAtMs : Number.NaN,
+      expiredAtMs: hydratedAtMs,
     });
   });
 

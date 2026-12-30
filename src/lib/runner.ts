@@ -117,7 +117,12 @@ export async function runCronJob(
       `non_persisted=${upsertReport.nonPersistedIds.length} lineage=${upsertReport.lineageEnabled} ` +
       `(+${Date.now() - startMs}ms)`,
   );
-  await flushSmartRecruitersHydrationsToDB();
+  const nonPersistedIds = new Set(upsertReport.nonPersistedIds);
+  const persistedIds = upsertReport.lineageEnabled
+    ? new Set(upsertReport.outcomes.map((row) => row.id))
+    : new Set(allJobs.map((job) => job.id).filter((id) => !nonPersistedIds.has(id)));
+  const smartRecruitersFlushErrors = await flushSmartRecruitersHydrationsToDB({ persistedIds });
+  errors.push(...smartRecruitersFlushErrors);
 
   const prune = await pruneStaleUntrackedRawJobs(db);
   if (!prune.ok) {

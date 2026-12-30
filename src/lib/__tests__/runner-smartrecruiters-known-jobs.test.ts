@@ -27,6 +27,14 @@ vi.mock("../ats-bridge", () => ({
   fetchCompany: vi.fn(),
 }));
 
+const upsertMocks = vi.hoisted(() => ({
+  upsertRawJobsWithOutcomes: vi.fn(),
+}));
+
+vi.mock("../cron/upsert-raw-jobs", () => ({
+  upsertRawJobsWithOutcomes: upsertMocks.upsertRawJobsWithOutcomes,
+}));
+
 vi.mock("../cron/prune-raw-jobs", () => ({
   pruneStaleUntrackedRawJobs: vi.fn().mockResolvedValue({
     ok: true,
@@ -84,8 +92,17 @@ describe("runCronJob SmartRecruiters known-jobs integration", () => {
     vi.clearAllMocks();
     knownMocks.loadKnownWorkableJobsFromDB.mockResolvedValue(undefined);
     knownMocks.loadKnownSmartRecruitersJobsFromDB.mockResolvedValue(undefined);
-    knownMocks.flushSmartRecruitersHydrationsToDB.mockResolvedValue(undefined);
+    knownMocks.flushSmartRecruitersHydrationsToDB.mockResolvedValue([]);
     knownMocks.resetSmartRecruitersDetailBudget.mockReturnValue(undefined);
+    upsertMocks.upsertRawJobsWithOutcomes.mockResolvedValue({
+      errors: [],
+      outcomes: [
+        { id: "persisted-id", outcome: "changed" },
+        { id: "missing-outcome-id", outcome: "unchanged" },
+      ],
+      nonPersistedIds: ["failed-id"],
+      lineageEnabled: true,
+    });
     vi.mocked(fetchCompany).mockResolvedValue({
       company: "Lendi Group",
       mode: "global",
@@ -107,6 +124,9 @@ describe("runCronJob SmartRecruiters known-jobs integration", () => {
     expect(knownMocks.loadKnownSmartRecruitersJobsFromDB).toHaveBeenCalledTimes(1);
     expect(knownMocks.resetSmartRecruitersDetailBudget).toHaveBeenCalledTimes(1);
     expect(knownMocks.flushSmartRecruitersHydrationsToDB).toHaveBeenCalledTimes(1);
+    expect(knownMocks.flushSmartRecruitersHydrationsToDB).toHaveBeenCalledWith({
+      persistedIds: new Set(["persisted-id", "missing-outcome-id"]),
+    });
     expect(vi.mocked(fetchCompany)).toHaveBeenCalledTimes(1);
 
     const loadOrder = knownMocks.loadKnownSmartRecruitersJobsFromDB.mock.invocationCallOrder[0];

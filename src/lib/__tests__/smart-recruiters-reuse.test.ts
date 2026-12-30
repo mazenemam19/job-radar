@@ -251,3 +251,55 @@ it("advances the timestamp only for validated nonempty text and preserves prior 
   expect(refreshed?.description).toContain("Job Description\n");
   expect(Date.parse(refreshed?.hydratedAt ?? "")).toBeGreaterThan(Date.parse(staleAt));
 });
+
+it("treats future hydration timestamps as due instead of fresh", async () => {
+  await seedKnown(mockDb, [
+    {
+      id: knownKey("1"),
+      description: "Stored known description",
+      description_hydrated_at: isoOffset(24 * 60 * 60 * 1000),
+    },
+  ]);
+  const detailCalls: string[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockImplementation((url: string) => {
+      if (!url.includes("/postings/")) return Promise.resolve(listResponse([listing("1")]));
+      detailCalls.push(url);
+      return Promise.resolve(jsonResponse(liveShapedDetail()));
+    }),
+  );
+
+  const { fetchSmartRecruiters } = await import("../sources/ats/smart-recruiters");
+  const pending = fetchSmartRecruiters({ ...baseCompany }, "global");
+  await vi.advanceTimersByTimeAsync(ADVANCE_MS);
+  const result = await pending;
+
+  expect(result.ok).toBe(true);
+  expect(detailCalls).toHaveLength(1);
+  expect(result.jobs[0].description).toContain("Job Description\n");
+});
+
+it("rejects detail refs outside the SmartRecruiters API origin without fetching", async () => {
+  const fetchedUrls: string[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockImplementation((url: string) => {
+      fetchedUrls.push(url);
+      return Promise.resolve(
+        listResponse([
+          listing("1", { ref: "https://evil.example/v1/companies/LendiGroup1/postings/1" }),
+        ]),
+      );
+    }),
+  );
+
+  const { fetchSmartRecruiters } = await import("../sources/ats/smart-recruiters");
+  const pending = fetchSmartRecruiters({ ...baseCompany }, "global");
+  await vi.advanceTimersByTimeAsync(ADVANCE_MS);
+  const result = await pending;
+
+  expect(result.ok).toBe(false);
+  expect(fetchedUrls).toHaveLength(1);
+  expect(result.warnings?.[0]).toContain("schema=1");
+});

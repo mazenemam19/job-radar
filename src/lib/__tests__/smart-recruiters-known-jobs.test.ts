@@ -247,4 +247,81 @@ describe("SmartRecruiters hydration flush", () => {
     expect(updates).toHaveLength(2);
     consoleErrorSpy.mockRestore();
   });
+
+  it("drops pending ids that the raw-job upsert did not confirm persisted", async () => {
+    const updates: string[][] = [];
+    mockDb.from.mockImplementation(() =>
+      makeUpdateChain(async (_payload, ids) => {
+        updates.push(ids);
+        return { error: null };
+      }),
+    );
+    const { flushSmartRecruitersHydrationsToDB, rememberSmartRecruitersDescription } =
+      await import("../sources/ats/known-jobs");
+
+    rememberSmartRecruitersDescription("id_persisted_a", "desc a", "2026-12-30T12:00:00.000Z");
+    rememberSmartRecruitersDescription("id_failed", "desc b", "2026-12-30T12:00:00.000Z");
+    rememberSmartRecruitersDescription("id_persisted_c", "desc c", "2026-12-30T12:00:00.000Z");
+
+    const errors = await flushSmartRecruitersHydrationsToDB({
+      persistedIds: new Set(["id_persisted_a", "id_persisted_c"]),
+    });
+    expect(errors).toEqual([]);
+    expect(updates).toEqual([["id_persisted_a", "id_persisted_c"]]);
+
+    await flushSmartRecruitersHydrationsToDB();
+    expect(updates).toHaveLength(1);
+  });
+
+  it("chunks long id lists under the query-character budget", async () => {
+    const updates: string[][] = [];
+    mockDb.from.mockImplementation(() =>
+      makeUpdateChain(async (_payload, ids) => {
+        updates.push(ids);
+        return { error: null };
+      }),
+    );
+    const { flushSmartRecruitersHydrationsToDB, rememberSmartRecruitersDescription } =
+      await import("../sources/ats/known-jobs");
+
+    const ids = Array.from(
+      { length: 120 },
+      (_, index) => `smartrecruiters_${"a".repeat(45)}_${String(index).padStart(3, "0")}`,
+    );
+    for (const id of ids) {
+      rememberSmartRecruitersDescription(id, "desc", "2026-12-30T12:00:00.000Z");
+    }
+
+    await flushSmartRecruitersHydrationsToDB();
+    expect(updates.length).toBeGreaterThan(1);
+    expect(updates.flat()).toEqual(ids);
+    for (const chunk of updates) {
+      const chars = chunk.reduce((total, id) => total + encodeURIComponent(id).length + 4, 0);
+      expect(chars).toBeLessThanOrEqual(5600);
+    }
+  });
+
+  it("returns thrown flush errors and keeps pending ids for a later retry", async () => {
+    const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    mockDb.from.mockImplementation(() => {
+      throw new Error("offline");
+    });
+    const { flushSmartRecruitersHydrationsToDB, rememberSmartRecruitersDescription } =
+      await import("../sources/ats/known-jobs");
+
+    rememberSmartRecruitersDescription("id_throw", "desc", "2026-12-30T12:00:00.000Z");
+    const errors = await flushSmartRecruitersHydrationsToDB();
+    expect(errors).toEqual(["SmartRecruiters hydrated-timestamp update failed: offline"]);
+
+    const updates: string[][] = [];
+    mockDb.from.mockImplementation(() =>
+      makeUpdateChain(async (_payload, ids) => {
+        updates.push(ids);
+        return { error: null };
+      }),
+    );
+    expect(await flushSmartRecruitersHydrationsToDB()).toEqual([]);
+    expect(updates).toEqual([["id_throw"]]);
+    consoleErrorSpy.mockRestore();
+  });
 });

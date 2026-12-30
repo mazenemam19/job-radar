@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdmin } from "@/lib/auth";
 import { fetchCompany } from "@/lib/ats-bridge";
+import { resetSmartRecruitersDetailBudget } from "@/lib/sources/ats/smart-recruiters";
 import type { ATSCompanyRow, ATSTestResult, ATSType } from "@/lib/types";
 import type { Json } from "@/lib/database.types";
 
@@ -50,6 +51,7 @@ export async function POST(request: NextRequest) {
 
   const mode = sub.pipeline_local ? "local" : "global";
 
+  resetSmartRecruitersDetailBudget();
   const result = await fetchCompany(mockRow, mode);
 
   const testResult: ATSTestResult = {
