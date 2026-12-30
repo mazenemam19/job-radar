@@ -63,6 +63,7 @@ flowchart TB
         app_config
         user_profiles
         cron_logs_v2
+        source_fetch_attempts
         ats_submissions
         salary_reports
         tracker_entries
@@ -146,11 +147,12 @@ they aren't visible from the TypeScript types alone.
 | `default_settings`                      | Single-row (`id = 1`) global fallback for every field above. Admin-editable.                                                                                        | Same shape as `user_settings`, minus `user_id`/`uses_defaults`                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `ats_companies`                         | Source-of-truth company list scraped by the cron job.                                                                                                               | `id`, `name`, `ats`, `slug`, `country`, `country_flag`, `city`, `pipeline_local/global`, `is_active`, `is_featured`                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `ats_submissions`                       | Public-facing inbox of company suggestions awaiting admin review.                                                                                                   | `company_name`, `ats_type`, `slug`, `country`, `status`, `test_result` (jsonb), `reviewed_by`                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `raw_jobs`                              | Shared pool of scraped jobs, deduped by `id` (a hash of the job URL). Acquisition lineage columns track first sight, last observation, and substantive revisions.       | `id`, `title`, `company`, `location`, `country`, `url`, `description`, `posted_at`, `fetched_at`, `date_unknown`, `is_remote`, `salary`, `mode` (`local`/`global`), `visa_sponsorship`, `source_name`, `ats_type`, posting-level normalization: `source_location`, `country_code` (posting location), `city`, `workplace_type`, `employment_types[]`, `work_authorization_status/evidence`, `language_requirements[]/evidence`, `source_country_code` (employer's ATS-source country, from the catalog flag — NULL for country-less sources); lineage: `first_seen_at`, `first_seen_basis` (`observed` \| `legacy_baseline`), `last_seen_at`, `last_seen_run_id`, `content_hash`, `revision_count`, `last_changed_at` |
+| `raw_jobs`                              | Shared pool of scraped jobs, deduped by `id` (a hash of the job URL). Acquisition lineage columns track first sight, last observation, and substantive revisions; `description_hydrated_at` tracks the last validated SmartRecruiters detail hydration. | `id`, `title`, `company`, `location`, `country`, `url`, `description`, `posted_at`, `fetched_at`, `date_unknown`, `is_remote`, `salary`, `mode` (`local`/`global`), `visa_sponsorship`, `source_name`, `ats_type`, posting-level normalization: `source_location`, `country_code` (posting location), `city`, `workplace_type`, `employment_types[]`, `work_authorization_status/evidence`, `language_requirements[]/evidence`, `source_country_code` (employer's ATS-source country, from the catalog flag — NULL for country-less sources); lineage: `first_seen_at`, `first_seen_basis` (`observed` \| `legacy_baseline`), `last_seen_at`, `last_seen_run_id`, `content_hash`, `revision_count`, `last_changed_at`; hydration: `description_hydrated_at` (nullable; advanced only after a 2xx SmartRecruiters detail with validated nonempty text) |
 | `user_emailed_job_candidates`           | Per-user record of jobs already listed in a job-alert email — the at-most-once dedupe for the candidate email (#138). Service-role only (RLS enabled, no policies). | `user_id`, `job_id` (PK pair), `emailed_at`; FKs cascade with `user_profiles`/`raw_jobs`                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `user_jobs_cache`                       | One row per user: their fully filtered/scored/Gemini-passed job list, ready to render.                                                                              | `user_id`, `jobs` (jsonb array of `ScoredJob`), `cached_at`, `raw_pool_version`, `pipeline_log` (jsonb)                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `app_config`                            | Singleton (`id = 1`) global state: last cron timestamp + Workable rate-limit state.                                                                                 | `last_cron_at`, `workable_blocked` (jsonb), `workable_budget` (jsonb), `dispatch_cursor` (jsonb)                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `cron_logs_v2`                          | Append-only audit log of each cron run.                                                                                                                             | `run_at`, `total_fetched`, `duration_ms`, `errors[]`, `warnings[]`, `source_health` (jsonb), `trigger`                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `cron_logs_v2`                          | Append-only audit log of each cron run.                                                                                                                             | `run_id` (nullable; shared identity with `source_fetch_attempts`), `run_at`, `total_fetched`, `duration_ms`, `errors[]`, `warnings[]`, `source_health` (jsonb), `trigger`                                                                                                                                                                                                                                                                                                                                                                      |
+| `source_fetch_attempts`                 | One immutable fact per selected company×mode fetch task per cron run (#183). Service-role only (RLS enabled, no policies; `select`/`insert` granted to `service_role`, revoked from `public`/`anon`/`authenticated`). | PK `(run_id, company_id, mode)`; `trigger`, `company_name`, `ats_type`, `slug`, `state` (`selected`/`skipped`/`succeeded`/`empty`/`failed`/`persist-failed`), `selected_at`/`started_at`/`completed_at`, `duration_ms`, `error_class`/`error_message`, `cooldown_blocked`/`budget_exceeded`, `provider_raw_count`/`normalized_count`/`valid_empty_count`, `request_attempts`/`initial_request_count`/`retry_count`/`retry_after_429_count`/`list_request_count`/`page_request_count`/`detail_request_count`/`cache_hit_detail_count`/`request_duration_ms`/`status_class_counts`, `persisted_count`/`upsert_failure_count`/`lineage_enabled`/`new_count`/`changed_count`/`unchanged_count`/`new_de_count`/`new_student_count`/`new_de_student_count`/`partial_persist`/`new_job_ids`/`unpersisted_job_ids`; check constraints enforce state/valid-empty, request/retry parity, id-list parity, facet bounds, partial-persist, and lineage reconciliation |
 | `salary_reports`                        | Anonymized community-sourced salary data points.                                                                                                                    | `user_id`, `role_title`, `years_experience`, `amount`/`original_amount`/`currency`/`usd_amount` (+ legacy `salary_egp`/`salary_usd`), `pipeline`, `reminder_sent_at` — mid-redesign, tracked in #147 (reminder hardening) and #148 (data-model redesign)                                                                                                                                                                                                                                                                                     |
 | `tracker_entries`                       | Per-user kanban-style application tracker.                                                                                                                          | `user_id`, `job_id`, `job_snapshot` (jsonb), `status`, `notes`, `applied_at`, unique on `(user_id, job_id)`                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `user_job_gemini_reviews`               | Persistent per-decision Gemini filter cache — a job already judged under the same prompt is never re-sent.                                                          | `user_id`, `job_id`, `gemini_pass`, `gemini_reason`, prompt-hash scoping (editing `gemini_filter_prompt` invalidates old decisions), unique on `(user_id, job_id)`                                                                                                                                                                                                                                                                                                                                                                           |
@@ -179,28 +181,43 @@ GitHub Actions (cron.yml, 07:00 + 16:00 UTC)
   → POST /api/cron  (Authorization: Bearer CRON_SECRET)
     → runCronJob() [src/lib/runner.ts]
        1. Load active companies from ats_companies
-       2. Load persisted Workable rate-limit state from app_config
-       3. Build one fetch task per (company × enabled pipeline)
+       2. Load persisted Workable rate-limit state, known Workable descriptions,
+          known SmartRecruiters descriptions (paginated raw_jobs read) + reset
+          the per-run SmartRecruiters detail budget, and the dispatch cursor
+       3. Build one fetch task per (company × enabled pipeline); when
+          SOURCE_FETCH_TELEMETRY_ENABLED is on, create one
+          source_fetch_attempts draft per selected task and wrap each fetch in
+          an AsyncLocalStorage request-telemetry scope
        4. Run tasks against a 270s deadline (fetchAllCompanyJobs) through two
           pools dispatched via Promise.all — Workable companies capped at
           WORKABLE_LANE_COUNT (2), everything else at 8, so a long Workable
           fetch can no longer starve the other ATS types. Tasks not yet
           dispatched when the deadline passes are recorded as skipped instead
-          of run — already-in-flight fetches are left to finish, not cancelled;
-          HARD_FETCH_CUTOFF_MS (250s) ceilings how long the phase is waited
-          for before moving on with whatever's been fetched
+          of run; HARD_FETCH_CUTOFF_MS (250s) ceilings how long the phase is
+          waited for before aborting in-flight work and moving on with
+          whatever's been fetched
        5. fetchCompany() [ats-bridge.ts] dispatches to the right ATS
           fetcher in sources/ats/ (15 ATS types), normalizes
-          the result into RawJob, and flags date_unknown jobs
+          the result into RawJob, exposes rawCount, and flags date_unknown jobs
        6. Upsert all jobs into raw_jobs in chunks of 500 through the atomic
           jr_upsert_raw_jobs(p_rows, p_run_id) RPC (src/lib/cron/raw-job-lineage.ts
           hashes substantive content as v1:<sha256>; upsert-raw-jobs.ts reports
-          inserted/changed/unchanged and nonPersistedIds; runId is the /api/cron
-          lock token; RAW_JOB_LINEAGE_ENABLED=false/0/off/no falls back to the
-          plain raw_jobs upsert)
-       7. Bump app_config.last_cron_at → invalidates every user's cache
-       8. Persist any newly-detected Workable 429s back to app_config
-       9. Insert one row into cron_logs_v2 (duration, errors, per-source health)
+          inserted/changed/unchanged, nonPersistedIds, and inputIdToResolvedId;
+          runId is the /api/cron lock token; RAW_JOB_LINEAGE_ENABLED=false/0/off/no
+          falls back to the plain raw_jobs upsert)
+       7. Flush SmartRecruiters description_hydrated_at timestamps only for
+          upsert-confirmed persisted ids (char-bounded chunks; non-throwing
+          errors appended to run errors)
+       8. Reconcile source_fetch_attempts against the upsert report (outcome
+          counts, unpersisted ids, new DE/student/DE-student facets), insert the
+          attempt facts, and log measured telemetry overhead; telemetry/flush
+          failures become warnings/errors without aborting the run
+       9. Prune stale raw_jobs unseen for 90 days
+      10. Bump app_config.last_cron_at → invalidates every user's cache
+      11. Persist Workable 429s, domain counts, and the dispatch cursor
+      12. Insert one row into cron_logs_v2 (run_id, duration, errors, warnings,
+          per-source health)
+      13. Send scan-notification emails (bounded by the email-phase deadline)
 ```
 
 `/api/cron` accepts both `GET` (Vercel Cron, secret as query param) and `POST` (GitHub
@@ -315,7 +332,8 @@ All `/api/admin/*` routes share a `requireAdmin()` guard (looks up
   into `ats_companies` (using the submission's data, or an admin-edited name/slug/ATS
   type) in addition to updating the submission's own `status`/`reviewed_at`/`reviewed_by`.
 - `POST /api/admin/test-ats` — live-tests a candidate company's ATS slug via the same
-  `fetchCompany()` bridge used by the cron job, without writing to `raw_jobs`.
+  `fetchCompany()` bridge used by the cron job, without writing to `raw_jobs`; resets the
+  SmartRecruiters per-run detail budget per caller before fetching.
 - `GET/PUT /api/admin/defaults` — read/update the single `default_settings` row; a
   successful `PUT` force-expires **every** user's cache.
 - `GET /api/admin/users`, `PATCH /api/admin/users/[id]` — list users and toggle
@@ -331,7 +349,62 @@ All `/api/admin/*` routes share a `requireAdmin()` guard (looks up
   effective-date fresh cutoff applied in SQL (`date_unknown` → `fetched_at`, otherwise
   `posted_at ?? fetched_at`), requests `limit(2001)` to detect truncation, slices to
   2,000 rows, and returns `query: { jobLimit, truncated }` alongside the report. It
-  never calls ATS connectors, Gemini, cron, email, or any RPC/write.
+  never calls ATS connectors, Gemini, cron, email, or any RPC/write. Report
+  breakdowns also include working-student evidence categories and a confident-cohort
+  view (§6.2).
+- `GET /api/admin/source-yield` — admin-only, read-only frozen source fetch yield report
+  from `source_fetch_attempts`. Reads every attempt in the 28-day window in deterministic
+  order (`selected_at desc, run_id, company_id, mode`) via `.range` pages of 1,000,
+  loads `raw_jobs` posting facts in chunks of 150 for provider-posted-to-first-seen
+  latency, and returns the report plus
+  `query: { pageSize, attemptsLoaded, truncated: false }`. It makes no writes and is not
+  consumed by scheduling or ranking.
+
+### 5.6 Source fetch attempt telemetry
+
+When `SOURCE_FETCH_TELEMETRY_ENABLED` is on (default; `0`/`false`/`off`/`no` disables),
+every selected company×mode task gets one `source_fetch_attempts` fact keyed
+`(run_id, company_id, mode)`. `runId` is shared with `cron_logs_v2.run_id`.
+
+- **Lifecycle/state:** drafts start `selected`; tasks skipped by the time budget are
+  `skipped` (`duration_ms` null, `budget_exceeded = true`, `error_class =
+  skipped_time_budget`); started tasks settle as `failed` (classified `error_class`,
+  including `aborted` for signal aborts), `empty` (`valid_empty_count = 1`, never treated
+  as failure/abort), or `succeeded`, and after the upsert a `succeeded` row with
+  unpersisted jobs becomes `persist-failed` (with `partial_persist` when some rows
+  persisted).
+- **Reconciliation:** for lineage-enabled writes, `new + changed + unchanged =
+  persisted` (constraint-enforced); outcomes resolve through
+  `inputIdToResolvedId` for legacy IDs, cross-chunk duplicates prefer `inserted` over
+  `changed` over `unchanged`, and a canonical posting shared across tasks is counted new
+  once (other tasks count it persisted/unchanged). Jobs returned but not persisted are
+  excluded from new yield and listed in `unpersisted_job_ids`; `upsert_failure_count`
+  equals that list length. Lineage-disabled runs keep `lineage_enabled = false` without
+  fabricated outcome/facet counts.
+- **Facets:** `new_de_count`, `new_student_count`, and `new_de_student_count` are
+  computed from persisted `inserted` rows using `country_code = DE` and the existing
+  student-evidence classifier (no live Gemini or per-user filtering). Response
+  `fetched` remains response volume; new yield means persisted new rows.
+- **Request telemetry:** `request-telemetry.ts` uses an `AsyncLocalStorage` collector
+  scoped per company×mode task. Shared `safeFetch` and Workable's separate wrapper
+  record every actual attempt (initial + 429 retries) with request kind (`list`, `page`
+  via `page > 1` / `cursor` / `offset > 0`, `detail` via SmartRecruiters/BambooHR/Workable
+  URL shapes, or explicit Workable kind), status class
+  (`2xx`/`3xx`/`4xx`/`5xx`/`429`/`network`/`aborted`), and attempt duration; cache-hit
+  detail counts cover Workable known descriptions and SmartRecruiters reused fresh
+  descriptions. Constraints enforce `request_attempts = initial + retry = list + page +
+  detail` and `retry_after_429_count <= retry_count`.
+- **Report:** `source-fetch-telemetry-report*.ts` freezes rolling 7/28-day windows at a
+  snapshot timestamp, reporting per-task and summary yields (new relevant rows per
+  attempt/request), last attempt, trailing empty/error streaks, started-task duration
+  summary, and provider-posted-to-first-seen latency (excluding `date_unknown` and
+  missing timestamps with counts). `GET /api/admin/source-yield` (§5.5) is the only
+  delivery path; no scheduler or ranking consumes it.
+- **Failure handling/rollback:** telemetry flush failures are caught and surfaced as
+  warnings/`source_attempt_telemetry` metrics (`enabled`, `attempt_count`, `db_ms`,
+  `overhead_ms`, `logging_ms`) without breaking scraping. Migration headers document
+  rollback: drop the standalone `source_fetch_attempts` table without affecting scraping
+  or cursor state; `cron_logs_v2.run_id` may remain or be dropped.
 
 ---
 
@@ -351,7 +424,10 @@ survived the free stages:
    resolved settings, never hardcoded:
    - **Seniority gate**: checks if the job's title matches any seniority
      keyword (junior/mid/senior/staff) and whether that level is in the user's
-     selected `seniority_levels`. Unlabelled titles pass through. The user
+     selected `seniority_levels`. Matching is title-only — description mentions of
+     `senior`/`staff`/`lead`/`architect`/managers never veto a title; unlabelled
+     titles pass through, genuine unselected seniority titles fail, and the display
+     badge and attribution evidence use the same title-level matches. The user
      selects which levels they want in `/settings`.
    - **Excluded keywords** — reject if the title matches any (word-boundary regex).
    - **Required keywords** — reject unless title+description+location matches at least
@@ -408,19 +484,65 @@ order are unchanged):
 - `student-attribution.ts` exposes `evaluateJobAttribution(job, settings, options?)`:
   independent failure bitset plus per-gate `applicable/passed/failed/matchedTerms`,
   first sequential failure (or `null` when all gates pass), location outcome, and
-  `studentEvidence` from persisted `raw_jobs.employment_types` provenance.
+  `studentEvidence` from persisted `raw_jobs.employment_types` provenance plus
+  `workingStudentEvidence` evidence classification (§6.2). Seniority evidence
+  (`matchedSeniorityLevels`, `exact_seniority.matchedTerms`) is title-derived (§6).
 - `student-attribution-cohort.ts` aggregates a cohort with independent failure counts and
   sequential first-failure counts kept separate (`sequentialReconcilesTotal`); the two
   counter families are never summed.
 - `student-attribution-report.ts` builds a reproducible timestamped report
   (`fetched → effective_fresh → resolved_de → location_stage → pre_gemini → gemini →
-  scored_final`, aggregated by ATS/source/country/student evidence/employment types).
+  scored_final`, aggregated by ATS/source/country/student evidence/working-student
+  evidence/employment types, plus `workingStudentConfidentCohort` and
+  `evidenceProvenance.studentConfidenceEvidence =
+  "employment-evidence.classifyStoredEmploymentEvidence"`).
   `scoreJob` accepts an optional frozen `now` so saved reports do not drift with later
   ingestion; the Gemini and scored-final stages stay `null` with `unknownReason` unless
   decisions are supplied. Report JSON excludes settings arrays, Gemini keys, and user or
   profile identifiers.
 
 The admin route in §5.5 is the only delivery path for this report today.
+
+### 6.2 Employment evidence and working-student confidence
+
+`src/lib/employment-vocabulary.ts` holds the table-driven vocabulary;
+`employment-evidence.ts` classifies each posting from three separate sources — provider
+ATS metadata, title/role-heading evidence, and body text:
+
+- **Heading extraction:** title plus markdown/HTML headings and role labels
+  (`Position`/`Role`/`Job Title`/`Title`/`Stellenbezeichnung`/`Berufsbezeichnung` in the
+  first 12 lines). Candidate headings must be ≤ 90 characters, contain no `.!?;`, and
+  not be sentence/clause text (English/German non-role words rejected); accepted
+  headings are stripped from the body source so a heading match is not double-counted
+  as body evidence.
+- **Vocabulary:** `Werkstudent` forms (`:in`, `/in`, `*in`, `en`),
+  `Werkstudentenstelle`/`Werkstudententätigkeit`, `Werkstudierende:r`,
+  `working student`/`working-student`/`working_student`, `Workingstudent`,
+  `student worker`, `student employee`; uncertain assistant terms (`studentische`/
+  `wissenschaftliche Hilfskraft`, combined slash/oder form, `HiWi`). Other employment
+  types (`part_time`, `full_time`, `internship`, `mini_job`, `apprenticeship`,
+  `contract`, `temporary`, `freelance`) use table-driven rules across all sources, with
+  `working_student` ordered first in the multi-label result.
+- **Evidence categories:** `provider_metadata_confirmed` and
+  `title_or_heading_confirmed` are confident and tag `working_student`;
+  `body_only_uncertain` records body mentions without promoting a generic junior role;
+  `assistant_role_uncertain` keeps Hilfskraft/HiWi roles untagged unless contract status
+  is explicit; `stored_tag_provider_presumed` is the stored-tag reconciliation view of
+  an existing `working_student` tag with no local title/body signal (confident so the
+  stored tag is preserved); `none` otherwise. Body-only mentions never promote
+  `working_student`; `Praktikum` alone and generic Teilzeit do not become working-student
+  evidence.
+- **Writing/reporting/repair:** `job-normalization.ts` `inferEmploymentTypes(
+  providerMetadata?, title?, description?)` delegates to
+  `classifyEmploymentEvidence`. `student-attribution.ts` exposes
+  `workingStudentEvidence` (including `storedTaggedWorkingStudent`, matches,
+  body-only/assistant matches, role headings) and the report aggregates
+  `byWorkingStudentEvidence` / `workingStudentConfidentCohort` /
+  `studentConfidenceEvidence`. `scripts/backfill-employment-evidence.ts`
+  (`pnpm run backfill-employment-evidence`) reuses `classifyStoredEmploymentEvidence`,
+  defaults to dry run, requires `--apply` to write reconciled `employment_types`,
+  skips rows with unknown employment-type strings, and reports category counts — no
+  duplicated SQL term list exists.
 
 ---
 
@@ -463,19 +585,67 @@ items carry only title, link, guid, and `pubDate` (company "FAU", `source_name`
 "FAU Jobs", location empty → "Unknown location", empty description, no
 workplace/employment/salary guess, no HTML detail-page fetch and no wp-json /
 anti-bot bypass), so matching is title-only and older feed items are included.
-SmartRecruiters hydrates each posting's description from the detail endpoint's
-strict `JobAdSection` `{ title, text }` contract in priority order
-(jobDescription → qualifications → additionalInformation → companyDescription),
-preserving section labels and stripping HTML; list/detail payloads are strictly
-validated, and detail failures classify as `network`/`http`/`json`/`schema`/
-`blank`. Valid nonblank text is kept in-process via `known-jobs.ts`
-(`smartRecruitersDescriptionKey` using the shared canonical posting id); a failed
-detail falls back to prior nonblank text with current list metadata (counted
-`staleFallback`) or defers the posting, blank output never replaces known text,
-and a batch with nothing hydrated or stale returns `ok:false`. Per-batch
-hydration counts (`listed`, `hydrated`, `staleFallback`, `failed`, `deferred`,
-`blankInvalid`, plus per-reason counts) surface through
-`FetcherResult.warnings`.
+SmartRecruiters (`smart-recruiters-detail.ts`, `smart-recruiters-hydration.ts`,
+`smart-recruiters.ts`, `known-jobs.ts`) enumerates the postings endpoint
+`GET https://api.smartrecruiters.com/v1/companies/{slug}/postings` (documented
+`ListResult` contract; the live API caps pages at 100 items) with a guarded offset
+walk and hydrates descriptions from detail refs under
+`https://api.smartrecruiters.com/v1/companies/` (other origins rejected as `schema`
+without a request):
+
+- **List walk (#188):** every page requests `limit=100` and `offset=<cursor>`;
+  `totalFound`/`limit`/`offset` must be strict integers and every `content` entry must
+  carry string `id`/`name`/`ref` (otherwise malformed page). The walk advances by the
+  server-confirmed returned count (never requested limit), dedupes provider IDs, tracks
+  unique `listed` vs raw `returned`, and stops at 100 pages (10,000 postings). States are
+  `complete`, `deferred` (`reason=paging-disabled` when rollback stops after page one),
+  or `partial` with reason; any malformed page, empty page before `totalFound`,
+  cursor mismatch/non-advancing, changing `totalFound`, overshoot, duplicate/no-progress
+  page (zero new IDs), abort/deadline, or page cap returns `ok:false`, `jobs: []`, no
+  detail requests, and leaves known data untouched — enumeration failure stays distinct
+  from hydration failure. Rollback `SMARTRECRUITERS_PAGING_DISABLED` (`1`/`true`/`on`/
+  `yes`, parsed at call time) returns to first-page enumeration while preserving parsing,
+  reuse, timestamps, stale fallback, and budgets.
+- **Hydration parsing (#178):** strict `JobAdSection` `{ title, text }` contract in
+  priority order (jobDescription → qualifications → additionalInformation →
+  companyDescription), preserving section labels and stripping HTML. List/detail payloads
+  are strictly validated; detail failures classify as `network`/`http`/`json`/`schema`/
+  `blank`. Employment type objects (`{ id, label }`) normalize via label/id;
+  `location.remote`/`location.hybrid` map to `workplaceType` when no explicit
+  `workplaceType` exists (fresh-description reuse depends only on
+  `description_hydrated_at`, not these metadata fields).
+- **Freshness/reuse (#185):** `raw_jobs.description_hydrated_at` advances only after a
+  2xx detail with validated nonempty text and is preserved on reuse/failure/blank. A
+  stored description is fresh iff nonblank with a valid non-future age under 7 days;
+  the exact 7-day boundary, future/expired/null/invalid age, blank, unseen, and
+  failed-hydration postings hydrate. Reuse still rebuilds raw input from current list
+  metadata before `processJobs`. Due jobs order unseen/blank newest-first by
+  `releasedDate`, then expired oldest-first by hydration timestamp (provider-id
+  tiebreak). Detail requests are bounded at `min(listed, 100)` per company and 100 per
+  run with concurrency 5 and 500 ms inter-batch pacing, preserving `safeFetch` host-lane/
+  stagger/abort semantics; overflow defers unseen jobs or keeps known nonblank text as
+  explicit stale fallback (`ageStarved` counts expired jobs left stale without a failure
+  reason). Blank output never replaces known text and a batch with nothing hydrated/reused/
+  stale returns `ok:false`. Known state loads from `raw_jobs` in 1,000-row pages ordered
+  by `id`, keyed by canonical `raw_jobs.id` (`smartRecruitersDescriptionKey` via
+  `canonicalPostingId`); a failed page clears the cache to fail safe by hydrating.
+  The runner resets the per-run detail budget and flushes timestamps only for
+  upsert-confirmed persisted IDs in char-bounded (5,600 encoded characters) `.in()`
+  chunks; failed chunks stay pending for retry and errors are appended to run errors
+  without aborting. Rollback `SMARTRECRUITERS_REUSE_DISABLED` (`1`/`true`/`on`/`yes`)
+  disables reuse skipping while preserving parsing, timestamps, stale fallback, and
+  nonblank safeguards.
+- **Warnings/health:** `FetcherResult.warnings` carries list walk
+  `listed`/`returned`/`total`/`pages`/`state`/`reason` plus hydration `listed`/
+  `hydrated`/`staleFallback`/`failed`/`deferred`/`blankInvalid`/`cacheReused`/
+  `budgetDeferred`/`detailRequests`/`due`/`dueNew`/`dueStale`/`ageStarved` and
+  per-reason counts. Request cost is `P + N + S + F` (list pages plus new/blank, due
+  stale, and retry/failure detail attempts bounded by the budgets above). Canaries:
+  Lendi cold 1 list + 70 detail requests, revisit 1 list + 0 detail
+  (`cacheReused=70`); Ramboll 12 list + 100 detail requests, `rawCount=1150`,
+  `jobs=100`, `deferred=1050`, `budgetDeferred=1050`, warning
+  `listed=1150 returned=1150 total=1150 pages=12 state=complete`. Reused fresh
+  descriptions record C2 cache-hit detail telemetry (§5.6).
 Shared concerns handled across these files:
 
 - **Relative date parsing** (`parseRelativeDate`) and **posting-level normalization**
@@ -663,22 +833,29 @@ src/
 │       ├── submit/                     # Public company submission intake
 │       ├── salary/                      # Salary aggregate + submission
 │       ├── tracker/, tracker/[id]/       # Tracker entry CRUD
-│       ├── admin/                         # companies, defaults, submissions, users, test-ats, student-attribution (read-only report)
+│       ├── admin/                         # companies, defaults, submissions, users, test-ats, student-attribution + source-yield (read-only reports)
 │       └── test/e2e-login/                # Secret-gated Playwright login (dev/CI only)
 ├── components/                    # admin/, dashboard/, layout/, onboarding/,
 │                                   # pipeline/, salary/, settings/, tracker/
 ├── lib/
-│   ├── runner.ts                  # Cron orchestrator (companies → raw_jobs via lineage RPC)
+│   ├── runner.ts                  # Cron orchestrator (companies → raw_jobs via lineage RPC, hydration flush, attempt telemetry)
 │   ├── cron/
 │   │   ├── raw-job-lineage.ts     # Versioned content hash + work-auth resolution (v1:<sha256>)
-│   │   └── upsert-raw-jobs.ts     # Chunked jr_upsert_raw_jobs RPC writer, outcomes, kill switch
-│   ├── ats-bridge.ts              # DB row → ATS fetcher adapter
+│   │   ├── upsert-raw-jobs.ts     # Chunked jr_upsert_raw_jobs RPC writer, outcomes, kill switch
+│   │   ├── source-fetch-attempt-types.ts    # Attempt states/records + SOURCE_FETCH_TELEMETRY_ENABLED flag
+│   │   ├── source-fetch-attempts.ts         # Attempt drafts/settlement/error classification/DB flush
+│   │   ├── source-fetch-attempts-persistence.ts  # C1 outcome reconciliation, facets, unpersisted ids
+│   │   └── source-fetch-attempts-run.ts     # Runner hook: finalize, flush, telemetry overhead summary
+│   ├── ats-bridge.ts              # DB row → ATS fetcher adapter (exposes rawCount)
 │   ├── canonical-posting-id.ts    # Shared canonical raw_jobs.id helper (bridge + known-jobs caches)
 │   ├── quick-text-match.ts        # Shared quick-text matching helpers (dashboard + attribution)
+│   ├── employment-vocabulary.ts   # Table-driven working-student/assistant/employment vocabulary + role headings
+│   ├── employment-evidence.ts     # Provider/title-or-heading/body evidence classifier + stored-tag reconciliation
 │   ├── student-attribution*.ts    # Gate attribution API, cohort summary, reproducible report
+│   ├── source-fetch-telemetry-report*.ts  # Frozen 7/28-day source yield/streak/latency report builder
 │   ├── sources/ats-utils.ts       # Stable facade over sources/ats/ (15 fetchers + shared utilities)
 │   ├── settings.ts                # Default ⊕ user settings resolution (+ resolveReportSettings)
-│   ├── scoring.ts                 # Date/settings gates + scoring + merge/dedupe
+│   ├── scoring.ts                 # Date/settings gates + scoring + merge/dedupe (title-only seniority)
 │   ├── gemini.ts                  # Per-user Gemini filtering + strategy (fallback/batch/review-cache in sibling files)
 │   ├── email.ts                   # Job alert + salary reminder emails
 │   ├── constants.ts               # Shared skill registry / seniority / geo constants
@@ -691,17 +868,24 @@ src/
 ├── types/                          # Shared types: job.ts (domain unions incl. JobMode), api.ts (route contracts incl. IdRouteContext), index.ts
 └── scripts/cron.ts                 # Local entrypoint for `pnpm run cron`
 scripts/send-salary-reminders.ts    # Local/CI entrypoint for the monthly reminder job
+scripts/backfill-employment-evidence.ts  # Idempotent working-student evidence backfill (dry-run default, --apply writes)
 ```
+
+`src/lib/sources/ats/` additionally contains `request-telemetry.ts` (AsyncLocalStorage
+request collector), `known-jobs.ts` (Workable/SmartRecruiters known descriptions and
+hydration timestamp flush), `smart-recruiters-detail.ts` (detail parsing + guarded list
+walk), and `smart-recruiters-hydration.ts` (freshness/reuse/budget planning).
 
 ---
 
 ## 11. Testing
 
-Unit specs: Vitest in `src/lib/__tests__/` (~65 files, run with `pnpm test`), covering
-scoring/gating logic, settings resolution, the ATS bridge adapter, the cron
-orchestrator + run lock + dispatch cursor, Gemini filtering and the review cache,
-email notifications, domain-counts persistence, account deletion, and route handlers
-invoked directly via `Request` objects.
+Unit specs: Vitest in `src/lib/__tests__/` (~100 files, run with `pnpm test`), covering
+scoring/gating logic, employment evidence, settings resolution, the ATS bridge adapter,
+the cron orchestrator + run lock + dispatch cursor, source fetch attempt telemetry and
+yield report, SmartRecruiters parsing/reuse/pagination, Gemini filtering and the review
+cache, email notifications, domain-counts persistence, account deletion, and route
+handlers invoked directly via `Request` objects.
 
 E2E: a Playwright suite in `e2e/` (`playwright.config.ts` boots `pnpm dev` locally and
 `pnpm start` in CI; a secret-gated `/api/test/e2e-login` route stands in for Google
@@ -726,8 +910,18 @@ folder, so hand-applying migrations in the SQL editor is off the table. The only
 exception: destructive one-off runs live in `supabase/manual-migrations/`
 (excluded from `db push` by design; they require a reviewed backup and explicit
 operator execution). Additive data fixes that must reuse application logic (e.g.
-the location normalizer) ship as `scripts/*.ts` one-shots run from the repo
-(`pnpm run backfill-country-codes`), never as duplicated SQL lists.
+the location normalizer or employment-evidence classifier) ship as `scripts/*.ts`
+one-shots run from the repo (`pnpm run backfill-country-codes`,
+`pnpm run backfill-employment-evidence`), never as duplicated SQL lists.
+
+Recent additive migrations in this wave: `20261230135000_add_smartrecruiters_description_hydrated_at.sql`
+(nullable `raw_jobs.description_hydrated_at`), `20261230140000_source_fetch_attempts.sql`
+(`source_fetch_attempts` + `cron_logs_v2.run_id`), and
+`20261230145000_source_fetch_attempts_hardening.sql` (`new_job_ids` parity constraint).
+The telemetry/hydration migration headers record rollback: `source_fetch_attempts` is a
+standalone table that can be dropped without affecting scraping or cursor state, and
+`cron_logs_v2.run_id` may remain or be dropped; SmartRecruiters rollback flags disable
+reuse/paging behavior without reverting schema or parsing safeguards.
 
 ---
 
@@ -749,6 +943,9 @@ E2E_TEST_SECRET=                  # gates /api/test/e2e-login (test environments
 TEST_USER_EMAIL=                  # the account e2e-login signs in as
 SUPABASE_ACCESS_TOKEN=            # local only — pnpm gen:types / pre-push drift check / supabase db push
 RAW_JOB_LINEAGE_ENABLED=          # optional; default on — 0/false/off/no disables the lineage RPC (plain raw_jobs upsert)
+SOURCE_FETCH_TELEMETRY_ENABLED=   # optional; default on — 0/false/off/no disables source_fetch_attempts collection
+SMARTRECRUITERS_REUSE_DISABLED=   # optional; default off — 1/true/on/yes disables fresh-description reuse skipping
+SMARTRECRUITERS_PAGING_DISABLED=  # optional; default off — 1/true/on/yes returns to first-page enumeration
 ```
 
 GitHub Actions additionally requires `VERCEL_PRODUCTION_URL` as a repo secret (target

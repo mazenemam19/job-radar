@@ -6,6 +6,151 @@ All notable changes to this project are documented in this file.
 
 ### Added
 
+- Source fetch attempt facts, request telemetry, and read-only yield report (#183):
+  migrations `20261230140000_source_fetch_attempts.sql` and hardening
+  `20261230145000_source_fetch_attempts_hardening.sql` add
+  `public.source_fetch_attempts` keyed `(run_id, company_id, mode)` (exactly one
+  immutable fact per selected company×mode task per run) plus nullable
+  `cron_logs_v2.run_id`. Each fact records trigger/identity, state
+  (`selected`/`skipped`/`succeeded`/`empty`/`failed`/`persist-failed`), selected/started/
+  completed timestamps, duration, error class/message, cooldown/budget flags, provider
+  raw/normalized/valid-empty counts, actual request counters (attempts, initial, retry,
+  retry-after-429, list/page/detail, cache-hit detail, duration, status-class counts),
+  persistence counts (`persisted`, `upsert_failure`, lineage enabled, `new`/`changed`/
+  `unchanged`), new DE/student/DE-student facets, partial-persist flag, `new_job_ids`,
+  and `unpersisted_job_ids`; check constraints enforce state/valid-empty, request-count
+  parity (`request_attempts = initial + retry = list + page + detail`), retry-429,
+  unpersisted-parity, new-id parity, facet bounds, partial-persist, and lineage
+  reconciliation (`new + changed + unchanged = persisted`). RLS is enabled with no
+  policies and only `service_role` holds `select`/`insert` (revoked from `public`,
+  `anon`, `authenticated`). `runner.ts` threads the existing lock-token `runId` and
+  trigger through fetch task tracking, writes `cron_logs_v2.run_id`, logs measured
+  telemetry overhead, and returns optional `source_attempt_telemetry`.
+  `source-fetch-attempts.ts`/`-persistence.ts`/`-run.ts` settle states (valid empty is
+  `empty` with `valid_empty_count = 1`, never failure/abort; abort is `failed` with
+  `error_class = aborted`; budget-skipped tasks have null started/duration and
+  `budget_exceeded = true`), reconcile persisted outcomes through
+  `upsertRawJobsWithOutcomes` (`inputIdToResolvedId` for legacy resolved IDs, cross-chunk
+  duplicate outcomes preferring `inserted` over `changed` over `unchanged`, a shared
+  canonical posting counted new once, provider success with partial upsert failure marked
+  `persist-failed`/`partial_persist` with unpersisted remainders excluded from new yield,
+  and lineage-disabled legacy rows kept `lineage_enabled = false` without fabricated
+  facets), and compute DE/student/DE-student facets from persisted inserted rows using the
+  existing student-evidence classifier with no live Gemini or per-user filtering.
+  `request-telemetry.ts` scopes an `AsyncLocalStorage` collector per company×mode task
+  and instruments shared `safeFetch` plus Workable's separate wrapper, counting actual
+  attempts (initial + 429 retries), request kinds (`list`, `page` via page/cursor/
+  `offset > 0` URL classification, `detail` via SmartRecruiters/BambooHR/Workable URL
+  shapes, plus explicit Workable kinds), status classes
+  (`2xx`/`3xx`/`4xx`/`5xx`/`429`/`network`/`aborted`), and cache-hit detail counts for
+  Workable known descriptions and reused SmartRecruiters descriptions. `ats-bridge.ts`
+  exposes `rawCount` while response `fetched` stays response volume. The frozen read-only
+  report builder `source-fetch-telemetry-report*.ts` computes rolling 7/28-day windows
+  relative to a snapshot, new relevant yield per attempt/request, last attempt, trailing
+  empty/error streaks, duration, and provider-posted-to-first-seen latency from
+  `raw_jobs` facts, and `GET /api/admin/source-yield` (`requireAdmin`) serves it read-only
+  by paginating all attempts in the 28-day window with deterministic ordering
+  (`selected_at desc, run_id, company_id, mode`) and
+  `query: { pageSize, attemptsLoaded, truncated: false }`. `SOURCE_FETCH_TELEMETRY_ENABLED`
+  (default on; `0`/`false`/`off`/`no` disables) turns collection off, telemetry failures
+  are caught and surfaced as warnings without breaking scraping, cursor task identity and
+  order are unchanged, and no dashboard load creates an ATS request or consumes
+  scheduler/ranking state. Migration headers document rollback (drop the standalone table;
+  `cron_logs_v2.run_id` may remain or be dropped). See
+  `docs/solutions/features/2026-12-30-source-fetch-attempt-telemetry.md`.
+- SmartRecruiters fresh-description reuse with bounded hydration budgets (#185):
+  migration `20261230135000_add_smartrecruiters_description_hydrated_at.sql` adds nullable
+  `raw_jobs.description_hydrated_at`, advanced only after a 2xx detail response yields
+  validated nonempty `JobAdSection` text and preserved on reuse, failure, and blank
+  outcomes. `smart-recruiters-detail.ts` validates detail refs under
+  `https://api.smartrecruiters.com/v1/companies/` (rejecting other origins as `schema`
+  without a request), parses strict `{ title, text }` sections in priority order
+  (jobDescription → qualifications → additionalInformation → companyDescription), strips
+  HTML, and classifies detail failures as `network`/`http`/`json`/`schema`/`blank`.
+  `smart-recruiters-hydration.ts` and `known-jobs.ts` reuse a stored description only
+  while nonblank with `description_hydrated_at` parsing to a non-future age under 7 days
+  (exact 7-day boundary, future, expired, null/invalid age, blank, unseen, and
+  failed-hydration entries hydrate), rebuild raw input from current list metadata before
+  `processJobs`, order due jobs unseen/blank newest-first by `releasedDate` then expired
+  oldest-first by hydration timestamp (provider-id tiebreak), cap detail requests at
+  `min(listed, 100)` per company and 100 per run with concurrency 5 and 500 ms inter-batch
+  pacing, preserve prior nonblank text as explicit stale fallback or defer the posting,
+  and never replace known text with blank output. Known state loads from `raw_jobs` in
+  1,000-row pages ordered by id and keyed by canonical `raw_jobs.id`
+  (`smartRecruitersDescriptionKey` via `canonicalPostingId`); a failed page clears the
+  cache so the run fails safe by hydrating. `runner.ts` resets the per-run detail budget,
+  flushes `description_hydrated_at` only for upsert-confirmed persisted IDs
+  (`upsertRawJobsWithOutcomes` outcome IDs when lineage is enabled, otherwise fetched
+  minus `nonPersistedIds`; pending entries outside that set are dropped), chunks `.in()`
+  updates by 5,600 encoded characters, and appends non-throwing flush errors to the run's
+  `errors` while retaining failed chunks for retry; `/api/admin/test-ats` resets the
+  per-caller budget before fetching. Rollback `SMARTRECRUITERS_REUSE_DISABLED`
+  (`1`/`true`/`on`/`yes`) disables reuse skipping while preserving parsing, timestamps,
+  stale fallback, and nonblank safeguards. Warnings carry `listed`/`hydrated`/
+  `staleFallback`/`failed`/`deferred`/`blankInvalid`/`cacheReused`/`budgetDeferred`/
+  `detailRequests`/`due`/`dueNew`/`dueStale`/`ageStarved` plus per-reason counts. Lendi
+  canary: cold run 1 list + 70 detail requests; immediate revisit 1 list + 0 detail
+  requests with `cacheReused = 70`. See
+  `docs/solutions/features/2026-12-30-smartrecruiters-hydration-pagination.md`.
+- SmartRecruiters guarded full-board pagination (#188): `smart-recruiters-detail.ts` and
+  `smart-recruiters.ts` walk `GET https://api.smartrecruiters.com/v1/companies/{slug}/postings`
+  with explicit `limit=100` and advancing `offset`, strictly validate numeric
+  `totalFound`/`limit`/`offset` and `content` entries, advance by the server-confirmed
+  page length (never the requested limit), dedupe provider IDs, track unique `listed` vs
+  raw `returned`, and cap the walk at 100 pages (10,000 postings). Walk states
+  `complete`/`deferred`/`partial` with reason surface through warnings alongside
+  `listed`/`returned`/`total`/`pages`/`state`/`reason` and hydration
+  `detailRequests`/`due`/`dueNew`/`dueStale`/`ageStarved`; aborts on malformed page,
+  empty page before `totalFound`, non-advancing/mismatched cursor, changing `totalFound`,
+  page overshoot, duplicate/no-progress page, abort/deadline, or page cap return
+  `ok:false` with `jobs: []`, no hydration, and known data untouched, keeping enumeration
+  failure distinct from hydration failure. Request cost stays `P + N + S + F` (list pages
+  plus new/blank, due stale, and retry/failure details bounded by the #185 budgets).
+  Rollback `SMARTRECRUITERS_PAGING_DISABLED` (`1`/`true`/`on`/`yes`, parsed at call time)
+  stops after page one (`state=deferred reason=paging-disabled` when more pages exist)
+  while preserving parsing, reuse, timestamps, stale fallback, and hydration budgets. List
+  metadata maps `typeOfEmployment.id/label` and `location.remote/hybrid` with focused
+  fixtures (freshness stays based only on `description_hydrated_at`, not these metadata
+  fields); C2 cache-hit detail telemetry for
+  reused fresh descriptions is preserved. Lendi canary 1 list + 70 detail requests;
+  Ramboll canary 12 list + 100 detail requests, `rawCount = 1150`, `jobs = 100`,
+  `deferred = 1050`, `budgetDeferred = 1050`, walk warning
+  `listed=1150 returned=1150 total=1150 pages=12 state=complete`. See
+  `docs/solutions/features/2026-12-30-smartrecruiters-hydration-pagination.md`.
+- Employment evidence sources and working-student confidence (#179):
+  `src/lib/employment-vocabulary.ts` and `src/lib/employment-evidence.ts` split evidence
+  into provider metadata, title/role-heading (title plus validated markdown/HTML headings
+  and `Position`/`Role`/`Job Title`/`Title`/`Stellenbezeichnung`/`Berufsbezeichnung`
+  labels in the first 12 lines; max 90 characters, no sentence/clause headings,
+  non-role heading words rejected, accepted headings stripped from the body source), and
+  body-only claims. The table-driven vocabulary covers `Werkstudent` forms,
+  `Werkstudentenstelle`/`Werkstudententätigkeit`, `Werkstudierende:r`, `working student`/
+  `working-student`/`working_student`, `Workingstudent`, `student worker`, and
+  `student employee`, plus uncertain assistant vocabulary (`studentische`/
+  `wissenschaftliche Hilfskraft`, combined slash/oder form, `HiWi`). Evidence categories
+  are `provider_metadata_confirmed`, `title_or_heading_confirmed`,
+  `stored_tag_provider_presumed`, `body_only_uncertain`, `assistant_role_uncertain`, and
+  `none`; only provider metadata or title/heading evidence is confident and tags
+  `working_student` (existing stored tags with no local signal are reported honestly as
+  `stored_tag_provider_presumed`), body-only mentions are recorded as uncertain and never
+  promote a generic junior role, assistant roles stay untagged unless contract status is
+  explicit, multi-label alternatives like `Werkstudent:in / Praktikant:in` yield both
+  `working_student` and `internship`, and generic Teilzeit, mandatory/full-time
+  `Praktikum`, or Praktikum alone do not become working-student evidence.
+  `job-normalization.ts` `inferEmploymentTypes(providerMetadata?, title?, description?)`
+  delegates to the classifier; `student-attribution*.ts` expose `workingStudentEvidence`
+  on snapshots, `byWorkingStudentEvidence`, `workingStudentConfidentCohort`, and
+  `studentConfidenceEvidence` (`employment-evidence.classifyStoredEmploymentEvidence`) in
+  the reproducible report. Idempotent `scripts/backfill-employment-evidence.ts` (package
+  script `pnpm run backfill-employment-evidence`) reuses the same classifier, defaults to
+  dry run, requires `--apply` to write reconciled `employment_types`, skips rows with
+  unrecognized employment-type values (`skippedUnknown`), and prints per-category counts
+  and samples with no duplicated SQL term list. Read-only precision audit (no DB writes):
+  50 of 190 stored tagged rows sampled → 47 title/heading-confirmed (94%), 3 body-only
+  uncertain real false positives; recent 500-row scan → 16 title/heading-confirmed, 1
+  body-only uncertain, 3 assistant-role FAU rows kept untagged. Required/skill/scoring/
+  Gemini/seniority/location outcomes are unchanged. See
+  `docs/solutions/features/2026-12-30-employment-evidence.md`.
 - FAU Jobs connector (#166, single-employer feed source): `src/lib/sources/ats/fau.ts`
   makes one bounded pull of Friedrich-Alexander-Universität Erlangen-Nürnberg's public
   jobs RSS feed (`GET https://www.jobs.fau.de/jobs/feed/`, WordPress RSS 2.0, ~32 items,
@@ -152,6 +297,22 @@ All notable changes to this project are documented in this file.
 
 ### Fixes
 
+- Seniority eligibility gate now derives from the job title only (#180):
+  `getMatchedLevels` in `src/lib/scoring.ts` matches `job.title` instead of
+  `title + description`, so description mentions of `senior`/`staff`/`lead`/`architect`/
+  managers no longer veto explicit working-student/Werkstudent or unlabelled titles;
+  genuine unselected seniority titles (`Senior Engineer`, `Staff Engineer`, `Lead`,
+  `Principal Architect`, `Head`, `Director`, etc.) still fail, and selected junior/mid
+  behavior is unchanged. The seniority veto, display badge, and attribution evidence
+  (`matchedSeniorityLevels`, `gates.exact_seniority.matchedTerms`) are title-derived;
+  attribution gate order and shape are unchanged, and no student exemption or changes to
+  required keywords, exclusions, meaningful-skill matching, global gates, scoring/Gemini,
+  employment vocabulary, location semantics, or persistence were added. Frozen cohorts:
+  41-row working-student cohort independent `exact_seniority` failures 6 → 0 (total
+  179 → 173; other independent counts unchanged, all six transitioned rows keep their
+  required/skill/title-exclusion failures); 485-row cohort independent `exact_seniority`
+  34 → 0 (1837 → 1803), sequential `exact_seniority` 20 → 0, `passed`/pre-Gemini
+  7 → 27. See `docs/solutions/features/2026-12-30-title-only-seniority.md`.
 - SmartRecruiters postings had empty descriptions (#178): the fetcher read
   `jobAd.sections.jobDescription.content` while the documented `JobAdSection` contract
   exposes `title` + `text`, so schema-valid blank details silently wrote empty text and
