@@ -13,6 +13,7 @@ import {
   fetchArbeitnow,
   fetchWeWorkRemotely,
   fetchWorkingNomads,
+  fetchFau,
 } from "@/lib/sources/ats-utils";
 import { canonicalPostingId } from "./canonical-posting-id";
 
@@ -39,6 +40,7 @@ const FETCHERS: Record<ATSConfig["ats"], Fetcher> = {
   arbeitnow: fetchArbeitnow,
   weworkremotely: fetchWeWorkRemotely,
   workingnomads: fetchWorkingNomads,
+  fau: fetchFau,
 };
 
 /** Convert a DB row + pipeline mode to the ATSConfig shape. */

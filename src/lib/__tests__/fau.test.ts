@@ -8,7 +8,7 @@ const company: ATSConfig = {
   slug: "fau",
   country: "Germany",
   countryFlag: "🇩🇪",
-  ats: "fau" as unknown as ATSConfig["ats"],
+  ats: "fau",
 };
 
 const BASE_FIELDS = {
