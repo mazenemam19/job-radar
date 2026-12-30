@@ -1,4 +1,5 @@
 import { trackDomainRequest } from "./run-state";
+import { recordAtsRequestAttempt } from "./request-telemetry";
 
 export const HOST_LANE_COUNT = 2;
 const hostLanes = new Map<string, Promise<unknown>[]>();
@@ -92,7 +93,21 @@ export async function safeFetch(
       return null;
     }
 
-    const res = await queueByHost(host, doFetch);
+    let attemptDurationMs = 0;
+    const res = await queueByHost(host, async () => {
+      const attemptStarted = Date.now();
+      const response = await doFetch();
+      attemptDurationMs = Date.now() - attemptStarted;
+      return response;
+    });
+    recordAtsRequestAttempt({
+      url,
+      initial: attempt === 0,
+      retriedAfter429: attempt > 0,
+      status: res?.status ?? null,
+      aborted: signal?.aborted === true,
+      durationMs: attemptDurationMs,
+    });
     const elapsed = Date.now() - t0;
 
     if (!res) {

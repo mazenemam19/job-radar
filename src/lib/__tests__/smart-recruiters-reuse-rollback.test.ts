@@ -138,4 +138,35 @@ describe("SmartRecruiters reuse rollback and persistence", () => {
       },
     ]);
   });
+
+  it("records reused fresh descriptions as cache-hit detail telemetry", async () => {
+    await seedKnown(mockDb, [
+      {
+        id: knownKey("1"),
+        description: "Fresh known",
+        description_hydrated_at: isoOffset(-60 * 60 * 1000),
+      },
+    ]);
+    const fetchMock = vi
+      .fn()
+      .mockImplementation(() => Promise.resolve(listResponse([listing("1")])));
+    vi.stubGlobal("fetch", fetchMock);
+    const { fetchSmartRecruiters } = await import("../sources/ats/smart-recruiters");
+    const { createAtsRequestTelemetryCollector, runWithAtsRequestTelemetry } =
+      await import("../sources/ats/request-telemetry");
+    const collector = createAtsRequestTelemetryCollector();
+
+    const pending = runWithAtsRequestTelemetry(collector, () =>
+      fetchSmartRecruiters({ ...baseCompany }, "global"),
+    );
+    await vi.advanceTimersByTimeAsync(ADVANCE_MS);
+    const result = await pending;
+    const summary = collector.summary();
+
+    expect(result.ok).toBe(true);
+    expect(result.jobs[0].description).toBe("Fresh known");
+    expect(summary.listRequestCount).toBe(1);
+    expect(summary.detailRequestCount).toBe(0);
+    expect(summary.cacheHitDetailCount).toBe(1);
+  });
 });

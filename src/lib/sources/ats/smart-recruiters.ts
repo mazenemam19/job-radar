@@ -1,6 +1,7 @@
 import type { ATSConfig, ATSRawInput, FetcherResult, SRJob } from "@/types";
 import type { JobMode } from "@/lib/types";
 import { safeFetchJson } from "./http";
+import { recordAtsCacheHitDetail } from "./request-telemetry";
 import { processJobs } from "./job-processing";
 import {
   isRecord,
@@ -134,6 +135,7 @@ function recordOutcome(
       return;
     case "reused":
       counts.cacheReused += 1;
+      recordAtsCacheHitDetail();
       rawInputs.push(toRawInput(r, c, mode, outcome.description));
       return;
     case "stale":

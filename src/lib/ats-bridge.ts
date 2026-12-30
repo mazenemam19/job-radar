@@ -63,6 +63,7 @@ interface FetchResult {
   error: string | null;
   /** Non-blocking issues from the fetcher (see FetcherResult.warnings). */
   warnings?: string[];
+  rawCount?: number;
 }
 
 /**
@@ -134,9 +135,16 @@ export async function fetchCompany(
       };
     });
 
-    return { company: row.name, mode, jobs, error: fetchError, warnings: fetchWarnings };
+    return {
+      company: row.name,
+      mode,
+      jobs,
+      error: fetchError,
+      warnings: fetchWarnings,
+      rawCount: result.rawCount ?? rawJobs.length,
+    };
   } catch (err) {
     const error = err instanceof Error ? err.message : String(err);
-    return { company: row.name, mode, jobs: [], error };
+    return { company: row.name, mode, jobs: [], error, rawCount: 0 };
   }
 }
