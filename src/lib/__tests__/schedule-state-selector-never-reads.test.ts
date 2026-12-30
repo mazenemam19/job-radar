@@ -95,7 +95,9 @@ function productionSourceFiles(dir = path.join(process.cwd(), "src")): string[] 
 function isReportModulePath(relativePath: string): boolean {
   return (
     relativePath.startsWith("src/lib/source-baseline-") ||
+    relativePath === "src/lib/source-schedule-shadow-store.ts" ||
     relativePath === "src/scripts/source-baseline-report.ts" ||
+    relativePath === "src/scripts/source-schedule-shadow-report.ts" ||
     relativePath === "src/lib/database.types.ts"
   );
 }
@@ -118,6 +120,9 @@ describe("source_schedule_state is never read by production task selection", () 
     for (const relativePath of selectorSourceFiles()) {
       const source = readFileSync(path.join(process.cwd(), relativePath), "utf8");
       expect(source, relativePath).not.toContain("source-baseline-");
+      if (relativePath !== "src/lib/runner.ts") {
+        expect(source, relativePath).not.toContain("source-schedule-");
+      }
     }
   });
 

@@ -13,6 +13,7 @@ import {
 } from "./source-fetch-attempts";
 import {
   isSourceFetchTelemetryEnabled,
+  sourceFetchAttemptTaskKey,
   type CronRunTrigger,
   type SourceFetchAttemptDraft,
 } from "./source-fetch-attempt-types";
@@ -82,6 +83,7 @@ export interface FetchAllCompanyJobsResult {
   errors: string[];
   warnings: string[];
   attempts: SourceFetchAttemptDraft[];
+  selectedTaskKeys: string[];
 }
 
 interface ResolvedFetchOptions {
@@ -171,7 +173,13 @@ function makeFetchTask(
     if (tracking.attempt) tracking.attempt.startedAt = new Date(startedAtMs).toISOString();
     const result = await runFetchOutcome(row, mode, signal, tracking);
     if (tracking.attempt && tracking.collector) {
-      settleSourceFetchAttempt(tracking.attempt, tracking.collector, result, signal.aborted, startedAtMs);
+      settleSourceFetchAttempt(
+        tracking.attempt,
+        tracking.collector,
+        result,
+        signal.aborted,
+        startedAtMs,
+      );
     }
     const completed: FetchTaskResult = { ...result, completed: !signal.aborted };
     onSettle(task, completed);
@@ -246,5 +254,14 @@ export async function fetchAllCompanyJobs(
     await dispatchComplete;
   }
   recordDispatchCursor(selectedTasks, startedTaskKeys);
-  return { allJobs, sourceHealth, errors, warnings, attempts };
+  return {
+    allJobs,
+    sourceHealth,
+    errors,
+    warnings,
+    attempts,
+    selectedTaskKeys: selectedTasks.map((task) =>
+      sourceFetchAttemptTaskKey(task.row.id, task.mode),
+    ),
+  };
 }
