@@ -47,11 +47,15 @@ locations, your source-country visibility, and the dashboard's per-user tab
 grouping decide which matches you see and where they land — two users with
 different profiles see different "local" results from the same pool.
 
-Companies are sourced through thirteen ingest paths — Greenhouse, Lever, Ashby,
+Companies are sourced through fourteen ingest paths — Greenhouse, Lever, Ashby,
 Workable, Teamtailor, Breezy, SmartRecruiters, BambooHR, and the Remotive,
-RemoteOK, Himalayas, Arbeitnow, and WeWorkRemotely job boards (board-level
-connectors: one catalog row each, many hiring companies). New companies can be submitted publicly at
+RemoteOK, Himalayas, Arbeitnow, WeWorkRemotely, and Working Nomads job boards
+(board-level connectors: one catalog row each, many hiring companies). New companies can be submitted publicly at
 `/submit` and approved by an admin at `/admin/submissions`.
+
+The interface is available in English and German (language toggle in the
+navigation; unsupported locales fall back to English). Job postings always keep
+their original language.
 
 Per-user **source-country visibility** in `/settings` hides or shows employers
 by the country of their source; postings whose source country is unknown are
