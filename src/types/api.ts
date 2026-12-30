@@ -21,7 +21,8 @@ export interface ATSConfig extends BaseCompany {
     | "remoteok"
     | "himalayas"
     | "arbeitnow"
-    | "weworkremotely";
+    | "weworkremotely"
+    | "workingnomads";
   slug: string;
 }
 

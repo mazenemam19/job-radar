@@ -3,8 +3,8 @@ import { VALID_ATS, VALID_STATUSES, COUNTRY_MAP, COUNTRY_FLAGS } from "../consta
 import type { ATSType, TrackerStatus } from "../types";
 
 describe("VALID_ATS", () => {
-  it("contains all 13 supported ATS types", () => {
-    expect(VALID_ATS).toHaveLength(13);
+  it("contains all 14 supported ATS types", () => {
+    expect(VALID_ATS).toHaveLength(14);
   });
 
   it.each([
@@ -21,6 +21,7 @@ describe("VALID_ATS", () => {
     "himalayas",
     "arbeitnow",
     "weworkremotely",
+    "workingnomads",
   ])("includes %s as a valid ATS type", (ats) => {
     expect(VALID_ATS).toContain(ats as ATSType);
   });

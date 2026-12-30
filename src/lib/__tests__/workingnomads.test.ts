@@ -2,13 +2,13 @@ import { createHash } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ATSConfig } from "@/types";
 
-const company = {
+const company: ATSConfig = {
   name: "Working Nomads",
   slug: "workingnomads",
   country: "Worldwide",
   countryFlag: "🌍",
   ats: "workingnomads",
-} as unknown as ATSConfig;
+};
 
 interface FeedEntry {
   url?: unknown;
