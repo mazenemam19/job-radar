@@ -1,14 +1,27 @@
+/**
+ * SmartRecruiters list contract:
+ * - GET https://api.smartrecruiters.com/v1/companies/{slug}/postings
+ *   (https://developers.smartrecruiters.com/docs/endpoints#postings) accepts
+ *   `limit` and `offset` and returns strict `ListResult` fields
+ *   `{ totalFound, content, limit, offset }`.
+ * - The live API caps a page at 100 items even when a larger limit is requested
+ *   (observed: `limit=1000` returned 100), so the walk requests `limit=100`,
+ *   advances `offset` by the server-confirmed returned item count, dedupes
+ *   provider ids, and stops after `SMARTRECRUITERS_MAX_LIST_PAGES` pages.
+ * - Rollback: `SMARTRECRUITERS_PAGING_DISABLED=1` returns to first-page
+ *   enumeration while preserving parsing, reuse, stale fallback and hydration
+ *   budgets.
+ */
 import type { ATSConfig, ATSRawInput, FetcherResult, SRJob } from "@/types";
 import type { JobMode } from "@/lib/types";
-import { safeFetchJson } from "./http";
 import { recordAtsCacheHitDetail } from "./request-telemetry";
 import { processJobs } from "./job-processing";
 import {
-  isRecord,
   employmentLabel,
-  stringOrNull,
+  enumerateSmartRecruiters,
   smartRecruitersListingUrl,
   type DetailFailureReason,
+  type SmartRecruitersWalkResult,
 } from "./smart-recruiters-detail";
 import {
   hydrateSelectedDueJobs,
@@ -22,10 +35,23 @@ import {
   SMARTRECRUITERS_MAX_DETAIL_REQUESTS_PER_COMPANY,
   SMARTRECRUITERS_MAX_DETAIL_REQUESTS_PER_RUN,
   type HydrationCounts,
+  type HydrationPlan,
   type ResolvedJobOutcome,
 } from "./smart-recruiters-hydration";
 
-export { parseSmartRecruitersDetail } from "./smart-recruiters-detail";
+export function isSmartRecruitersPagingEnabled(
+  value: string | undefined = process.env.SMARTRECRUITERS_PAGING_DISABLED,
+): boolean {
+  const normalized = value?.trim().toLowerCase();
+  if (!normalized) return true;
+  return !["1", "true", "on", "yes"].includes(normalized);
+}
+
+export {
+  parseSmartRecruitersDetail,
+  SMARTRECRUITERS_LIST_PAGE_LIMIT,
+  SMARTRECRUITERS_MAX_LIST_PAGES,
+} from "./smart-recruiters-detail";
 export type { SmartRecruitersDetailParseResult } from "./smart-recruiters-detail";
 export {
   isSmartRecruitersReuseEnabled,
@@ -36,36 +62,33 @@ export {
   SMARTRECRUITERS_MAX_DETAIL_REQUESTS_PER_RUN,
 };
 
-function normalizeListItem(item: unknown): SRJob | null {
-  if (!isRecord(item)) return null;
-  const id = stringOrNull(item.id);
-  const name = stringOrNull(item.name);
-  const ref = stringOrNull(item.ref);
-  if (!id || !name || !ref) return null;
-  const fullLocation = isRecord(item.location)
-    ? (stringOrNull(item.location.fullLocation) ?? "")
-    : "";
-  return {
-    id,
-    name,
-    ref,
-    location: { fullLocation },
-    releasedDate: stringOrNull(item.releasedDate) ?? "",
-    typeOfEmployment: employmentLabel(item.typeOfEmployment),
-    employmentType: stringOrNull(item.employmentType),
-    workplaceType: stringOrNull(item.workplaceType),
-  };
+interface HydrationStats {
+  detailRequests: number;
+  due: number;
+  dueNew: number;
+  dueStale: number;
+  ageStarved: number;
 }
 
-function parseListResponse(data: unknown): { ok: true; content: SRJob[] } | { ok: false } {
-  if (!isRecord(data) || !Array.isArray(data.content)) return { ok: false };
-  const content: SRJob[] = [];
-  for (const item of data.content) {
-    const normalized = normalizeListItem(item);
-    if (!normalized) return { ok: false };
-    content.push(normalized);
-  }
-  return { ok: true, content };
+function walkNeedsWarning(walk: SmartRecruitersWalkResult): boolean {
+  return walk.state !== "complete" || walk.pages > 1 || walk.returned !== walk.listed;
+}
+
+function walkWarning(walk: SmartRecruitersWalkResult): string {
+  const reason = walk.reason ? ` reason=${walk.reason}` : "";
+  return (
+    `SmartRecruiters list: listed=${walk.listed} returned=${walk.returned} ` +
+    `total=${walk.total} pages=${walk.pages} state=${walk.state}${reason}`
+  );
+}
+
+function buildWarning(
+  hydrationSummary: string,
+  hasNonCleanOutcome: boolean,
+  walk: SmartRecruitersWalkResult,
+): string | null {
+  if (!hasNonCleanOutcome && !walkNeedsWarning(walk)) return null;
+  return `${hydrationSummary} | ${walkWarning(walk)}`;
 }
 
 function hydrationWarning(
@@ -82,7 +105,9 @@ function hydrationWarning(
     `deferred=${counts.deferred} blankInvalid=${counts.blankInvalid} ` +
     `cacheReused=${counts.cacheReused} ` +
     `(http=${reasons.http} network=${reasons.network} json=${reasons.json} ` +
-    `schema=${reasons.schema} blank=${reasons.blank}) budgetDeferred=${counts.budgetDeferred}` +
+    `schema=${reasons.schema} blank=${reasons.blank}) budgetDeferred=${counts.budgetDeferred} ` +
+    `detailRequests=${counts.detailRequests} due=${counts.due} dueNew=${counts.dueNew} ` +
+    `dueStale=${counts.dueStale} ageStarved=${counts.ageStarved}` +
     `${staleNote}${reuseNote}`
   );
 }
@@ -155,10 +180,12 @@ function collectOutcomes(
   outcomes: Array<ResolvedJobOutcome | undefined>,
   c: ATSConfig,
   mode: JobMode,
+  stats: HydrationStats,
 ): {
   counts: HydrationCounts;
   rawInputs: ATSRawInput[];
-  warning: string | null;
+  hydrationSummary: string;
+  hasNonCleanOutcome: boolean;
 } {
   const counts: HydrationCounts = {
     listed: content.length,
@@ -169,6 +196,11 @@ function collectOutcomes(
     deferred: 0,
     blankInvalid: 0,
     budgetDeferred: 0,
+    detailRequests: stats.detailRequests,
+    due: stats.due,
+    dueNew: stats.dueNew,
+    dueStale: stats.dueStale,
+    ageStarved: stats.ageStarved,
   };
   const reasons: Record<DetailFailureReason, number> = {
     network: 0,
@@ -186,8 +218,19 @@ function collectOutcomes(
   return {
     counts,
     rawInputs,
-    warning: hasNonCleanOutcome ? hydrationWarning(counts, reasons) : null,
+    hydrationSummary: hydrationWarning(counts, reasons),
+    hasNonCleanOutcome,
   };
+}
+
+function countAgeStarved(plan: HydrationPlan): number {
+  let count = 0;
+  for (const dueJob of plan.due) {
+    if (!dueJob.expired) continue;
+    const outcome = plan.outcomes[dueJob.index];
+    if (outcome?.kind === "stale" && !outcome.reason) count += 1;
+  }
+  return count;
 }
 
 export async function fetchSmartRecruiters(
@@ -196,36 +239,41 @@ export async function fetchSmartRecruiters(
   signal?: AbortSignal,
 ): Promise<FetcherResult> {
   const t0 = Date.now();
-  const url = `https://api.smartrecruiters.com/v1/companies/${c.slug}/postings`;
-  const result = await safeFetchJson<unknown>(url, undefined, undefined, signal);
-
-  if (!result.ok)
+  const walk = await enumerateSmartRecruiters(c, signal, isSmartRecruitersPagingEnabled());
+  if (walk.error) {
     return {
       jobs: [],
       rawCount: 0,
-      error: result.error,
+      error: walk.error,
+      warnings: [walkWarning(walk)],
       durationMs: Date.now() - t0,
       ok: false,
     };
+  }
 
-  const list = parseListResponse(result.data);
-  if (!list.ok)
-    return {
-      jobs: [],
-      rawCount: 0,
-      error: "Invalid SmartRecruiters list response shape",
-      durationMs: Date.now() - t0,
-      ok: false,
-    };
-
-  const { content } = list;
+  const content = walk.content;
   const rawCount = content.length;
   const plan = planSmartRecruitersHydration(content, c, t0, isSmartRecruitersReuseEnabled());
+  const dueStale = plan.due.filter((dueJob) => dueJob.expired).length;
+  const dueNew = plan.due.length - dueStale;
   const selected = selectBudgetedDueJobs(plan, rawCount);
-  await hydrateSelectedDueJobs(selected, plan.outcomes, signal);
+  const detailRequests = await hydrateSelectedDueJobs(selected, plan.outcomes, signal);
   rememberHydratedOutcomes(plan.outcomes, plan.knownKeysByIndex);
 
-  const { counts, rawInputs, warning } = collectOutcomes(content, plan.outcomes, c, mode);
+  const { counts, rawInputs, hydrationSummary, hasNonCleanOutcome } = collectOutcomes(
+    content,
+    plan.outcomes,
+    c,
+    mode,
+    {
+      detailRequests,
+      due: plan.due.length,
+      dueNew,
+      dueStale,
+      ageStarved: countAgeStarved(plan),
+    },
+  );
+  const warning = buildWarning(hydrationSummary, hasNonCleanOutcome, walk);
   const usableCount = counts.hydrated + counts.cacheReused + counts.staleFallback;
   if (rawCount > 0 && usableCount === 0) {
     return {

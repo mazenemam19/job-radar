@@ -51,6 +51,34 @@ export function listResponse(items: unknown[]) {
   });
 }
 
+export interface PagedListResponseOptions {
+  pageCap?: number;
+  totalFound?: number;
+  limit?: number;
+  offset?: number;
+}
+
+export function pagedListResponse(
+  allItems: unknown[],
+  url: string,
+  options: PagedListResponseOptions = {},
+) {
+  const parsed = new URL(url);
+  const requestedLimit = Number(parsed.searchParams.get("limit") ?? 100);
+  const requestedOffset = Number(parsed.searchParams.get("offset") ?? 0);
+  const serverLimit = Math.min(
+    Number.isFinite(requestedLimit) ? requestedLimit : 100,
+    options.pageCap ?? 100,
+  );
+  const offset = options.offset ?? (Number.isFinite(requestedOffset) ? requestedOffset : 0);
+  return jsonResponse({
+    content: allItems.slice(offset, offset + serverLimit),
+    totalFound: options.totalFound ?? allItems.length,
+    limit: options.limit ?? serverLimit,
+    offset,
+  });
+}
+
 export function liveShapedDetail() {
   return {
     jobAd: {
