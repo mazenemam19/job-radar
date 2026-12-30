@@ -174,7 +174,7 @@ const EMPLOYMENT_PATTERNS: Array<[JobEmploymentType, RegExp]> = [
   ["internship", /\b(internship|intern|praktikum|praktikant(?:in)?)\b/i],
   ["mini_job", /\b(mini[ -]?job|minijob)\b/i],
   ["apprenticeship", /\b(apprentice(?:ship)?|ausbildung|trainee program)\b/i],
-  ["contract", /\b(contractor?|fixed[ -]term contract)\b/i],
+  ["contract", /\b(contract(?:or)?|fixed[ -]term contract)\b/i],
   ["temporary", /\b(temporary|befristet)\b/i],
   ["freelance", /\b(freelance|freiberuflich)\b/i],
 ];

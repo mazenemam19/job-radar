@@ -6,6 +6,8 @@ import { processJobs, stripHtml } from "./job-processing";
 
 const WEWORKREMOTELY_FEED_URL = "https://weworkremotely.com/remote-jobs.rss";
 const FALLBACK_COMPANY = "We Work Remotely";
+/** The live all-jobs feed is ~900 KB; reject larger bodies before parsing. */
+const WEWORKREMOTELY_MAX_FEED_CHARS = 2_000_000;
 
 /**
  * We Work Remotely is a job board rather than a per-company ATS: one catalog
@@ -23,8 +25,9 @@ const FALLBACK_COMPANY = "We Work Remotely";
  * to one entry. Logos (`media:content` and description <img> tags) are not
  * ingested.
  *
- * The feed is flat RSS 2.0, so tags are parsed with bounded non-greedy
- * regexes plus entity/CDATA decoding rather than adding an XML dependency.
+ * The feed is flat RSS 2.0, so items and tags are scanned with linear,
+ * non-backtracking patterns plus entity/CDATA decoding rather than adding an
+ * XML dependency, and response bodies over 2 MB are rejected before parsing.
  * Descriptions arrive XML-escaped HTML; entities are decoded before
  * `stripHtml` removes the markup.
  */
@@ -48,12 +51,15 @@ export async function fetchWeWorkRemotely(
     );
   }
 
+  if (text.length > WEWORKREMOTELY_MAX_FEED_CHARS) {
+    return failedFetch("Unexpected WeWorkRemotely feed shape (response too large)", t0);
+  }
   const parsed = parseFeed(text);
   if (!parsed) {
     return failedFetch("Unexpected WeWorkRemotely feed shape (expected RSS with items)", t0);
   }
 
-  const live = selectLive(dedupeByIdentity(parsed));
+  const live = dedupeByIdentity(selectLive(parsed));
   const processed = processJobs(
     live.map((item) => toRawInput(item, mode)),
     c,
@@ -81,7 +87,8 @@ interface ParsedItem {
   link: string;
 }
 
-const ITEM_PATTERN = /<item(?:\s[^>]*)?>([\s\S]*?)<\/item>/gi;
+const ITEM_OPEN = /<item(?:\s[^>]*)?>/gi;
+const ITEM_CLOSE = /<\/item>/gi;
 
 const FIELD_PATTERNS = {
   title: /<title(?:\s[^>]*)?>([\s\S]*?)<\/title>/i,
@@ -114,7 +121,7 @@ const CDATA_PATTERN = /<!\[CDATA\[([\s\S]*?)\]\]>/g;
 
 function parseFeed(text: string): ParsedItem[] | null {
   if (!/<rss\b/i.test(text) || !/<channel\b/i.test(text)) return null;
-  const blocks = Array.from(text.matchAll(ITEM_PATTERN), (match) => match[1]);
+  const blocks = extractItemBlocks(text);
   if (!blocks.length) return null;
 
   const items: ParsedItem[] = [];
@@ -123,6 +130,20 @@ function parseFeed(text: string): ParsedItem[] | null {
     if (item) items.push(item);
   }
   return items;
+}
+
+function extractItemBlocks(text: string): string[] {
+  const blocks: string[] = [];
+  ITEM_OPEN.lastIndex = 0;
+  ITEM_CLOSE.lastIndex = 0;
+  while (ITEM_OPEN.exec(text)) {
+    ITEM_CLOSE.lastIndex = ITEM_OPEN.lastIndex;
+    const close = ITEM_CLOSE.exec(text);
+    if (!close) break;
+    blocks.push(text.slice(ITEM_OPEN.lastIndex, close.index));
+    ITEM_OPEN.lastIndex = ITEM_CLOSE.lastIndex;
+  }
+  return blocks;
 }
 
 function parseItem(block: string): ParsedItem | null {
@@ -150,6 +171,8 @@ function parseItem(block: string): ParsedItem | null {
 function extractField(block: string, tag: FeedTag): string {
   const match = FIELD_PATTERNS[tag].exec(block);
   if (!match) return "";
+  // Entities are decoded after unwrapping CDATA so HTML-escaped text inside
+  // CDATA still renders as plain text once stripHtml removes the markup.
   return decodeEntities(unwrapCdata(match[1])).trim();
 }
 
@@ -167,7 +190,14 @@ function decodeEntities(value: string): string {
 function decodeNumericEntity(body: string, fallback: string): string {
   const isHex = body[1] === "x" || body[1] === "X";
   const codePoint = isHex ? parseInt(body.slice(2), 16) : parseInt(body.slice(1), 10);
-  if (!Number.isFinite(codePoint) || codePoint < 0 || codePoint > 0x10ffff) return fallback;
+  if (
+    !Number.isFinite(codePoint) ||
+    codePoint <= 0 ||
+    codePoint > 0x10ffff ||
+    (codePoint >= 0xd800 && codePoint <= 0xdfff)
+  ) {
+    return fallback;
+  }
   try {
     return String.fromCodePoint(codePoint);
   } catch {
@@ -222,13 +252,14 @@ function splitTitle(title: string): { company: string; role: string } {
 }
 
 function locationLabel(item: ParsedItem): string {
+  if (item.region.trim().toLowerCase() === "anywhere in the world") return "Worldwide";
   const parts: string[] = [];
-  for (const value of [item.region, item.country, item.state]) {
+  for (const value of [item.region.trim(), item.country.trim()]) {
     if (!value) continue;
     if (parts.some((existing) => existing.toLowerCase() === value.toLowerCase())) continue;
     parts.push(value);
   }
-  return parts.join(", ");
+  return parts.join(", ") || "Worldwide";
 }
 
 function toIsoDate(value: string): string {
@@ -247,6 +278,7 @@ function buildDescription(description: string, category: string, skills: string)
   return body ? `${body}\n\n${extraBlock}` : extraBlock;
 }
 
+/** Keeps generated ids under ~102 chars even for slug-derived keys. */
 const SAFE_SLUG_PATTERN = /^[a-z0-9][a-z0-9._-]{0,79}$/i;
 
 function sourceKey(identity: string): string {
@@ -262,6 +294,7 @@ function slugFromGuidUrl(identity: string): string | null {
   } catch {
     return null;
   }
+  if (url.hostname.toLowerCase() !== "weworkremotely.com") return null;
   const parts = url.pathname.split("/").filter(Boolean);
   const marker = parts.indexOf("remote-jobs");
   if (marker < 0) return null;

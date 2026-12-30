@@ -1,13 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ATSConfig } from "@/types";
 
-const company = {
+const company: ATSConfig = {
   name: "We Work Remotely",
   slug: "weworkremotely",
   country: "Worldwide",
   countryFlag: "🌍",
   ats: "weworkremotely",
-} as unknown as ATSConfig;
+};
 
 const BASE_FIELDS = {
   title: "Acme GmbH: Senior React Engineer",
@@ -94,21 +94,23 @@ describe("fetchWeWorkRemotely normalization", () => {
     expect(result.jobs[0].description).not.toContain("<strong>");
   });
 
-  it("combines region, country, and state without repeating empty parts", async () => {
+  it("maps an unrestricted region to Worldwide and ignores company HQ state", async () => {
     const result = await runFetch([
-      itemXml({ region: "Anywhere in the World", country: "Germany", state: "Berlin" }),
+      itemXml({ region: "Anywhere in the World", country: "Germany", state: "California" }),
     ]);
 
-    expect(result.jobs[0].location).toBe("Anywhere in the World, Germany, Berlin");
+    expect(result.jobs[0].location).toBe("Worldwide");
+    expect(result.jobs[0].countryCode ?? null).toBeNull();
+    expect(result.jobs[0].city ?? null).toBeNull();
     expect(result.jobs[0].workplaceType).toBe("remote");
   });
 
-  it("passes a region-only restriction through the normalizer", async () => {
+  it("passes a restricted region through without state noise", async () => {
     const result = await runFetch([
-      itemXml({ region: "Anywhere in the World", country: "", state: "" }),
+      itemXml({ region: "USA Only", country: "", state: "California" }),
     ]);
 
-    expect(result.jobs[0].location).toBe("Anywhere in the World");
+    expect(result.jobs[0].location).toBe("USA Only");
     expect(result.jobs[0].workplaceType).toBe("remote");
   });
 
@@ -146,6 +148,18 @@ describe("fetchWeWorkRemotely normalization", () => {
     expect(result.jobs[1].company).toBe("Café 😀");
     expect(result.jobs[1].title).toBe("Senior <Dev>");
     expect(result.jobs[1].description).toContain("Ship & iterate");
+  });
+
+  it("maps the Contract type through employment inference", async () => {
+    const result = await runFetch([
+      itemXml({
+        type: "Contract",
+        guid: "https://weworkremotely.com/remote-jobs/contract-role",
+        link: "https://weworkremotely.com/remote-jobs/contract-role",
+      }),
+    ]);
+
+    expect(result.jobs[0].employmentTypes).toContain("contract");
   });
 
   it("falls back to the board name and full title when there is no colon", async () => {
@@ -232,6 +246,19 @@ describe("fetchWeWorkRemotely guards and identity", () => {
     expect(result.jobs[0].id).not.toContain("https://");
   });
 
+  it("accepts guid attributes and hashes guids from other hosts", async () => {
+    const result = await runFetch([
+      itemXml().replace("<guid>", '<guid isPermaLink="false">'),
+      itemXml({
+        guid: "https://other.example/remote-jobs/other-host-job",
+        link: "https://other.example/remote-jobs/other-host-job",
+      }),
+    ]);
+
+    expect(result.jobs[0].id).toBe("global_weworkremotely_acme-gmbh-senior-react-engineer");
+    expect(result.jobs[1].id).toMatch(/^global_weworkremotely_[0-9a-f]{16}$/);
+  });
+
   it("keeps items with unparseable dates and marks postedAt unknown", async () => {
     const result = await runFetch([
       itemXml({ pubDate: "not a date", expires_at: "also not a date" }),
@@ -275,6 +302,18 @@ describe("fetchWeWorkRemotely errors", () => {
 
   it("reports an RSS channel with no items as a wrong feed shape", async () => {
     mockFeed(rssXml([]));
+
+    const { fetchWeWorkRemotely } = await import("../sources/ats/weworkremotely");
+    const result = await fetchWeWorkRemotely(company, "global");
+
+    expect(result.ok).toBe(false);
+    expect(result.jobs).toEqual([]);
+    expect(result.rawCount).toBe(0);
+    expect(result.error).toContain("shape");
+  });
+
+  it("rejects oversized feed bodies before parsing", async () => {
+    mockFeed(`<rss><channel>${"x".repeat(2_000_010)}</channel></rss>`);
 
     const { fetchWeWorkRemotely } = await import("../sources/ats/weworkremotely");
     const result = await fetchWeWorkRemotely(company, "global");

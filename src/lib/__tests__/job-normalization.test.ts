@@ -168,6 +168,8 @@ describe("posting attributes", () => {
 
   it("recognizes common German employment categories", () => {
     expect(inferEmploymentTypes("Werkstudent Frontend Developer")).toContain("working_student");
+    expect(inferEmploymentTypes("Contract")).toContain("contract");
+    expect(inferEmploymentTypes("Contractor")).toContain("contract");
     expect(inferEmploymentTypes("Teilzeit or Vollzeit")).toEqual(["part_time", "full_time"]);
   });
 
