@@ -128,6 +128,14 @@ describe("posting location normalization", () => {
     expect(normalizePostingLocation("Global").countryCode).toBeNull();
   });
 
+  it("does not treat timezone windows as a city", () => {
+    for (const location of ["Time zone: CET (+/- 3 hours)", "CET (+/- 3 hours)"]) {
+      const result = normalizePostingLocation(location);
+      expect(result.city).toBeNull();
+      expect(result.countryCode).toBeNull();
+    }
+  });
+
   it("never pins a region name as the city of a multi-region listing", () => {
     const multi = normalizePostingLocation("Europe, EMEA, Germany, European timezones");
     expect(multi.countryCode).toBe("DE");

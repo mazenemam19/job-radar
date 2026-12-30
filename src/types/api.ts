@@ -21,7 +21,8 @@ export interface ATSConfig extends BaseCompany {
     | "remoteok"
     | "himalayas"
     | "arbeitnow"
-    | "weworkremotely";
+    | "weworkremotely"
+    | "workingnomads";
   slug: string;
 }
 
@@ -147,6 +148,18 @@ export interface HimalayasFeedResponse {
 }
 
 /** One listing from the Arbeitnow public job-board feed (arbeitnow.com/api/job-board-api). */
+/** One listing from the Working Nomads public exposed-jobs feed. */
+export interface WorkingNomadsJob {
+  url: string;
+  title: string;
+  description?: string;
+  company_name?: string;
+  category_name?: string;
+  tags?: string;
+  location?: string;
+  pub_date?: string;
+}
+
 export interface ArbeitnowJob {
   slug?: string;
   company_name?: string;
