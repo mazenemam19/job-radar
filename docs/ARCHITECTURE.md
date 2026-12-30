@@ -494,10 +494,9 @@ Shared concerns handled across these files:
   the app went multi-tenant (see §3).
 
 `src/lib/ats-bridge.ts` is a thin adapter layer: it converts a `ats_companies` DB row
-into the `ATSConfig` shape the fetchers expect, dispatches to the right fetcher based on
-`row.ats`, and normalizes the result into the `RawJob` shape used by the rest of the
-pipeline (including the `date_unknown` heuristic: if a parsed `postedAt` lands within 30
-seconds of `fetchedAt`, it's treated as a fallback/unknown date rather than a real one).
+into the `ATSConfig`shape the fetchers expect, dispatches to the right fetcher based on`row.ats`, and normalizes the result into the `RawJob`shape used by the rest of the
+pipeline (including the`date_unknown`heuristic: if a parsed`postedAt`lands within 30
+seconds of`fetchedAt`, it's treated as a fallback/unknown date rather than a real one).
 
 ---
 
@@ -599,6 +598,7 @@ src/
 ├── lib/
 │   ├── runner.ts                  # Cron orchestrator (companies → raw_jobs)
 │   ├── ats-bridge.ts              # DB row → ATS fetcher adapter
+│   ├── canonical-posting-id.ts    # Shared canonical raw_jobs.id helper (bridge + Workable cache)
 │   ├── sources/ats-utils.ts       # Stable facade over sources/ats/ (13 fetchers + shared utilities)
 │   ├── settings.ts                # Default ⊕ user settings resolution
 │   ├── scoring.ts                 # Date/settings gates + scoring + merge/dedupe
