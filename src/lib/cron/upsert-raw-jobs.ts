@@ -1,5 +1,11 @@
 import type { createAdminClient } from "../supabase/admin";
+import type { Json } from "../database.types";
 import type { RawJob } from "../types";
+import {
+  computeRawJobContentHash,
+  resolveWorkAuthorizationStatus,
+  type RawJobUpsertOutcome,
+} from "./raw-job-lineage";
 
 const CHUNK_SIZE = 500;
 
@@ -7,10 +13,55 @@ type AdminDb = ReturnType<typeof createAdminClient>;
 
 const LEGACY_PIPELINE_PREFIX = /^(?:local|global|visa)_/;
 const LEGACY_PIPELINE_NAMES = ["local", "global", "visa"] as const;
+const LINEAGE_DISABLED_VALUES = new Set(["0", "false", "off", "no"]);
 
-function toRawJobRow(j: RawJob) {
+export type { RawJobUpsertOutcome } from "./raw-job-lineage";
+
+export interface RawJobUpsertOptions {
+  /** Observing run identity persisted on every row this call reaches. */
+  runId?: string | null;
+}
+
+export interface RawJobUpsertRowOutcome {
+  id: string;
+  outcome: RawJobUpsertOutcome;
+}
+
+export interface RawJobUpsertReport {
+  errors: string[];
+  /** Row-level lineage outcomes for chunks accepted by the lineage RPC. */
+  outcomes: RawJobUpsertRowOutcome[];
+  /** Canonical IDs not confirmed persisted because their chunk failed or was skipped. */
+  nonPersistedIds: string[];
+  /** False when RAW_JOB_LINEAGE_ENABLED bypassed the lineage RPC. */
+  lineageEnabled: boolean;
+}
+
+export type RawJobRowPayload = ReturnType<typeof toRawJobRow>;
+export type RawJobLineageRowPayload = RawJobRowPayload & { content_hash: string };
+
+interface ResolvedJob {
+  id: string;
+  job: RawJob;
+}
+
+interface ChunkPersistenceResult {
+  error: string | null;
+  outcomes: RawJobUpsertRowOutcome[];
+  missingIds: string[];
+}
+
+export function isRawJobLineageEnabled(
+  value: string | undefined = process.env.RAW_JOB_LINEAGE_ENABLED,
+): boolean {
+  const normalized = value?.trim().toLowerCase();
+  if (!normalized) return true;
+  return !LINEAGE_DISABLED_VALUES.has(normalized);
+}
+
+function toRawJobRow(j: RawJob, id: string) {
   return {
-    id: j.id,
+    id,
     title: j.title,
     company: j.company,
     location: j.location,
@@ -33,13 +84,22 @@ function toRawJobRow(j: RawJob) {
     city: j.city ?? null,
     workplace_type: j.workplace_type ?? "unknown",
     employment_types: j.employment_types ?? [],
-    work_authorization_status:
-      j.work_authorization_status ?? (j.visa_sponsorship ? "sponsorship_available" : "unclear"),
+    work_authorization_status: resolveWorkAuthorizationStatus(j),
     work_authorization_evidence: j.work_authorization_evidence ?? null,
     language_requirements: j.language_requirements ?? [],
     language_evidence: j.language_evidence ?? null,
     source_country_code: j.source_country_code ?? null,
   };
+}
+
+function toLineageRawJobRow(j: RawJob, id: string): RawJobLineageRowPayload {
+  return { ...toRawJobRow(j, id), content_hash: computeRawJobContentHash(j) };
+}
+
+function toLegacyRawJobRow(j: RawJob, id: string) {
+  const { created_at: omittedCreatedAt, ...row } = toRawJobRow(j, id);
+  void omittedCreatedAt;
+  return row;
 }
 
 function dedupeById<T extends { id: string }>(rows: T[]): T[] {
@@ -49,6 +109,10 @@ function dedupeById<T extends { id: string }>(rows: T[]): T[] {
     seen.add(row.id);
     return true;
   });
+}
+
+function uniqueIds(ids: string[]): string[] {
+  return Array.from(new Set(ids));
 }
 
 /**
@@ -116,41 +180,148 @@ async function findExistingTransitionIds(
   return { ids, error: null };
 }
 
-function applyTransitionIds(jobs: RawJob[], existingIds: Set<string>) {
-  return jobs.map((job) => {
-    const existingId = transitionCandidateIds(job).find((candidate) => existingIds.has(candidate));
-    return { ...toRawJobRow(job), id: existingId ?? job.id };
+function resolvedJobId(job: RawJob, existingIds: Set<string>): string {
+  return transitionCandidateIds(job).find((candidate) => existingIds.has(candidate)) ?? job.id;
+}
+
+function isUpsertOutcome(value: unknown): value is RawJobUpsertOutcome {
+  return value === "inserted" || value === "changed" || value === "unchanged";
+}
+
+function parseOutcomeRow(value: unknown): RawJobUpsertRowOutcome | null {
+  if (typeof value !== "object" || value === null) return null;
+  if (!("job_id" in value) || !("outcome" in value)) return null;
+  const jobId = value.job_id;
+  const outcome = value.outcome;
+  if (typeof jobId !== "string" || !isUpsertOutcome(outcome)) return null;
+  return { id: jobId, outcome };
+}
+
+function parseOutcomeRows(data: unknown): RawJobUpsertRowOutcome[] {
+  if (!Array.isArray(data)) return [];
+  const parsed: RawJobUpsertRowOutcome[] = [];
+  for (const row of data) {
+    const outcome = parseOutcomeRow(row);
+    if (outcome) parsed.push(outcome);
+  }
+  return parsed;
+}
+
+async function persistLineageChunk(
+  db: AdminDb,
+  chunk: ResolvedJob[],
+  runId: string | undefined,
+): Promise<ChunkPersistenceResult> {
+  const rows: Json[] = chunk.map(({ job, id }) => toLineageRawJobRow(job, id));
+  const args: { p_rows: Json; p_run_id?: string } = { p_rows: rows };
+  if (runId) args.p_run_id = runId;
+  const { data, error } = await db.rpc("jr_upsert_raw_jobs", args);
+
+  if (error) {
+    return {
+      error: error.message,
+      outcomes: [],
+      missingIds: chunk.map(({ id }) => id),
+    };
+  }
+
+  const outcomes = parseOutcomeRows(data);
+  const outcomeIds = new Set(outcomes.map((row) => row.id));
+  const missingIds = chunk.map(({ id }) => id).filter((id) => !outcomeIds.has(id));
+  return { error: null, outcomes, missingIds };
+}
+
+async function persistLegacyChunk(
+  db: AdminDb,
+  chunk: ResolvedJob[],
+): Promise<ChunkPersistenceResult> {
+  const rows = chunk.map(({ job, id }) => toLegacyRawJobRow(job, id));
+  const { error } = await db.from("raw_jobs").upsert(rows, {
+    onConflict: "id",
+    ignoreDuplicates: false,
   });
+
+  if (error) {
+    return {
+      error: error.message,
+      outcomes: [],
+      missingIds: chunk.map(({ id }) => id),
+    };
+  }
+  return { error: null, outcomes: [], missingIds: [] };
+}
+
+/**
+ * Persists jobs through the atomic lineage RPC and reports row-level outcomes
+ * plus canonical ids left unpersisted by failed chunks. When
+ * RAW_JOB_LINEAGE_ENABLED is disabled, the plain upsert path runs with empty
+ * outcomes.
+ */
+export async function upsertRawJobsWithOutcomes(
+  db: AdminDb,
+  jobs: RawJob[],
+  options: RawJobUpsertOptions = {},
+): Promise<RawJobUpsertReport> {
+  const lineageEnabled = isRawJobLineageEnabled();
+  if (jobs.length === 0) {
+    return { errors: [], outcomes: [], nonPersistedIds: [], lineageEnabled };
+  }
+
+  const errors: string[] = [];
+  const outcomes: RawJobUpsertRowOutcome[] = [];
+  const nonPersistedIds: string[] = [];
+
+  const transition = await findExistingTransitionIds(db, jobs);
+  if (transition.error) {
+    return {
+      errors: [`Skipped raw-job upsert because the legacy ID lookup failed: ${transition.error}`],
+      outcomes,
+      nonPersistedIds: uniqueIds(jobs.map((job) => job.id)),
+      lineageEnabled,
+    };
+  }
+
+  const resolved: ResolvedJob[] = jobs.map((job) => ({
+    id: resolvedJobId(job, transition.ids),
+    job,
+  }));
+  const runId = options.runId?.trim() || undefined;
+
+  for (let i = 0; i < resolved.length; i += CHUNK_SIZE) {
+    const chunk = dedupeById(resolved.slice(i, i + CHUNK_SIZE));
+    const persisted = lineageEnabled
+      ? await persistLineageChunk(db, chunk, runId)
+      : await persistLegacyChunk(db, chunk);
+
+    if (persisted.error) {
+      errors.push(`Upsert chunk ${i}-${i + CHUNK_SIZE}: ${persisted.error}`);
+      nonPersistedIds.push(...persisted.missingIds);
+      continue;
+    }
+
+    outcomes.push(...persisted.outcomes);
+    if (persisted.missingIds.length > 0) {
+      errors.push(
+        `Upsert chunk ${i}-${i + CHUNK_SIZE}: database returned no lineage outcome for ${persisted.missingIds.length} row(s)`,
+      );
+      nonPersistedIds.push(...persisted.missingIds);
+    }
+  }
+
+  return { errors, outcomes, nonPersistedIds, lineageEnabled };
 }
 
 /**
  * Upserts all fetched jobs into public.raw_jobs in chunks of CHUNK_SIZE.
- * INSERT ... ON CONFLICT (id) DO UPDATE — updates fetched_at to keep jobs
- * fresh. This is the deduplication mechanism: same URL hash = same id.
- * Returns one error string per chunk that failed.
+ * The lineage RPC handles atomic insert/update conflict semantics per row;
+ * RAW_JOB_LINEAGE_ENABLED=false runs the plain upsert path while preserving
+ * existing created_at. Returns one error string per chunk that failed.
  */
-export async function upsertRawJobs(db: AdminDb, jobs: RawJob[]): Promise<string[]> {
-  if (jobs.length === 0) return [];
-
-  const errors: string[] = [];
-  const transition = await findExistingTransitionIds(db, jobs);
-  if (transition.error) {
-    return [`Skipped raw-job upsert because the legacy ID lookup failed: ${transition.error}`];
-  }
-
-  const rows = applyTransitionIds(jobs, transition.ids);
-
-  for (let i = 0; i < rows.length; i += CHUNK_SIZE) {
-    const chunk = dedupeById(rows.slice(i, i + CHUNK_SIZE));
-    const { error } = await db.from("raw_jobs").upsert(chunk, {
-      onConflict: "id",
-      ignoreDuplicates: false,
-    });
-
-    if (error) {
-      errors.push(`Upsert chunk ${i}-${i + CHUNK_SIZE}: ${error.message}`);
-    }
-  }
-
-  return errors;
+export async function upsertRawJobs(
+  db: AdminDb,
+  jobs: RawJob[],
+  options: RawJobUpsertOptions = {},
+): Promise<string[]> {
+  const report = await upsertRawJobsWithOutcomes(db, jobs, options);
+  return report.errors;
 }
