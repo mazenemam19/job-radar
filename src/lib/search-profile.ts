@@ -63,7 +63,7 @@ function normalizeStringList(value: unknown, maxItems: number, maxLength: number
   return values;
 }
 
-function normalizeCountryCode(value: unknown): string | null {
+export function normalizeCountryCode(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const trimmed = value.trim();
   if (!/^[A-Za-z]{2}$/.test(trimmed)) return null;

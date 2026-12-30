@@ -79,12 +79,12 @@ function wordBoundaryPattern(word: string): string {
  * match past the boilerplate-prone opening window, or two or more distinct
  * keywords matched anywhere (breadth).
  */
-export function hasMeaningfulKeywordMatch(text: string, keywords: string[]): boolean {
+export function getMeaningfulKeywordMatches(text: string, keywords: string[]): string[] {
   if (text.length <= BOILERPLATE_WINDOW_CHARS) {
-    return keywords.some((word) => new RegExp(wordBoundaryPattern(word), "i").test(text));
+    return keywords.filter((word) => new RegExp(wordBoundaryPattern(word), "i").test(text));
   }
 
-  let distinctMatchCount = 0;
+  const matchedWords: string[] = [];
   let matchOutsideWindow = false;
 
   for (const word of keywords) {
@@ -98,21 +98,24 @@ export function hasMeaningfulKeywordMatch(text: string, keywords: string[]): boo
       }
       if (m.index === regex.lastIndex) regex.lastIndex++;
     }
-    if (matchedThisWord) distinctMatchCount++;
+    if (matchedThisWord) matchedWords.push(word);
   }
 
-  return matchOutsideWindow || distinctMatchCount >= 2;
+  return matchOutsideWindow || matchedWords.length >= 2 ? matchedWords : [];
+}
+
+export function hasMeaningfulKeywordMatch(text: string, keywords: string[]): boolean {
+  return getMeaningfulKeywordMatches(text, keywords).length > 0;
 }
 
 /**
- * Compute recency score LIVE from a date string.
- * Recency is always computed live from postedAt.
- * Never pass a pre-stored score; always call this with the current clock.
+ * Compute recency score from a date string; `now` defaults to the current clock
+ * and may be supplied for frozen report snapshots.
  */
-export function computeRecencyScore(postedAt: string): number {
+export function computeRecencyScore(postedAt: string, now: number = Date.now()): number {
   const ms = Date.parse(postedAt);
   if (Number.isNaN(ms)) return 0;
-  const ageDays = (Date.now() - ms) / 86_400_000;
+  const ageDays = (now - ms) / 86_400_000;
   return Math.max(0, Math.round(100 - (ageDays / 7) * 100));
 }
 
@@ -179,13 +182,20 @@ export function hasRelocationSupport(job: RawJob): boolean {
   return job.visa_sponsorship || hasRelocationSupportEvidence(text);
 }
 
+function matchesWholeWord(text: string, word: string): boolean {
+  const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+");
+  const regex = new RegExp(`\\b${escaped}\\b`, "i");
+  return regex.test(text);
+}
+
 /** Word-boundary test: does any word in `words` appear as a whole word in `text`? */
-function matchesAnyWholeWord(text: string, words: string[]): boolean {
-  return words.some((word) => {
-    const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+");
-    const regex = new RegExp(`\\b${escaped}\\b`, "i");
-    return regex.test(text);
-  });
+export function matchesAnyWholeWord(text: string, words: string[]): boolean {
+  return words.some((word) => matchesWholeWord(text, word));
+}
+
+/** Returns the subset of `words` that appear as whole words in `text`. */
+export function getWholeWordMatches(text: string, words: string[]): string[] {
+  return words.filter((word) => matchesWholeWord(text, word));
 }
 
 /** Gate 2: job title must not contain any excluded keyword. */
@@ -293,13 +303,14 @@ export function scoreJob(
   geminiReason: string | null = null,
   geminiReviewed = false,
   geminiQuotaExhausted = false,
+  now: number = Date.now(),
 ): ScoredJob | null {
   if (!passesSeniorityGate(job, settings)) {
     return null;
   }
 
   const dateForRecency = job.date_unknown ? job.fetched_at : job.posted_at;
-  const recency_score = computeRecencyScore(dateForRecency);
+  const recency_score = computeRecencyScore(dateForRecency, now);
 
   const { score: skill_match_score, matched: matched_skills } = computeSkillMatchScore(
     job.description,

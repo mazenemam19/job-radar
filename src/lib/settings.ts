@@ -262,6 +262,17 @@ function resolveSearchProfile(user: UserSettingsRow | null): JobSearchProfile {
   return normalizeSearchProfile(user?.search_profile) ?? structuredClone(EMPTY_SEARCH_PROFILE);
 }
 
+export function resolveReportSettings(
+  defaults: DefaultSettings,
+  profile: ResolvedSettings["search_profile"],
+): ResolvedSettings {
+  const base = mergeWithDefaults(defaults, null);
+  return {
+    ...base,
+    search_profile: normalizeSearchProfile(profile) ?? structuredClone(EMPTY_SEARCH_PROFILE),
+  };
+}
+
 function mergeWithDefaults(
   defaults: DefaultSettings,
   user: UserSettingsRow | null,

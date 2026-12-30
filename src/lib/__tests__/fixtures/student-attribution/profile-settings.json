@@ -1,0 +1,96 @@
+{
+  "frozen_snapshot": "2026-12-29T23:35:14.726Z",
+  "settings": {
+    "expert_skills": [
+      "React",
+      "TypeScript",
+      "JavaScript",
+      "HTML",
+      "CSS",
+      "Redux",
+      "React Query",
+      "Zustand",
+      "MobX",
+      "Tailwind",
+      "Material UI",
+      "Sass",
+      "Next.js",
+      "Vite",
+      "Webpack"
+    ],
+    "secondary_skills": [
+      "Jest",
+      "Vitest",
+      "Testing Library",
+      "React Native",
+      "GraphQL",
+      "WebSockets",
+      "Storybook"
+    ],
+    "bonus_skills": [
+      "Node.js",
+      "Express",
+      "MongoDB",
+      "PostgreSQL",
+      "AWS",
+      "Docker",
+      "Git",
+      "Redis",
+      "Kubernetes"
+    ],
+    "job_age_days": 7,
+    "pipeline_local": true,
+    "pipeline_global": true,
+    "junior_keywords": ["junior", "jr", "entry-level", "entry level", "intern", "graduate"],
+    "mid_keywords": ["mid-level", "mid level", "mid-senior", "intermediate"],
+    "senior_keywords": ["senior", "sr", "lead"],
+    "staff_keywords": ["staff", "principal", "architect", "director", "vp", "head"],
+    "seniority_levels": ["junior", "mid"],
+    "gemini_filter_prompt": "Anonymized fixture profile prompt",
+    "scoring_weights": {
+      "skill": 0.6,
+      "recency": 0.3,
+      "relocation": 0.1
+    },
+    "score_denominator": 18,
+    "excluded_keywords": ["backend", "fullstack", "devops", "sre", "sysadmin", "hr", "marketing"],
+    "blacklisted_locations": ["israel", "tel aviv", "us only", "security clearance required"],
+    "required_keywords": ["react", "next.js", "react native", "react.js", "reactjs"],
+    "global_mode_blocked_regions": ["us only", "usa only", "united states only", "pst", "est"],
+    "global_mode_allowed_locations": [
+      "remote",
+      "worldwide",
+      "anywhere",
+      "emea",
+      "europe",
+      "global"
+    ],
+    "email_alerts_enabled": true,
+    "salary_reminder_enabled": false,
+    "search_profile": {
+      "locations": [
+        {
+          "country_code": "DE",
+          "country_name": "Germany",
+          "cities": ["Buckenhof", "Erlangen", "Nürnberg"],
+          "country_wide": false,
+          "remote_countrywide": true
+        }
+      ],
+      "workplace_types": ["on_site", "hybrid", "remote"],
+      "employment_types": [
+        "full_time",
+        "part_time",
+        "working_student",
+        "internship",
+        "contract",
+        "temporary",
+        "mini_job",
+        "apprenticeship",
+        "freelance",
+        "other"
+      ],
+      "source_country_exclusions": []
+    }
+  }
+}
