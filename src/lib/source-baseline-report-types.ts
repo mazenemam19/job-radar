@@ -14,7 +14,7 @@ export const SOURCE_BASELINE_LEGACY_EXCLUSION_DEFINITION =
   "New counts only include raw_jobs rows with first_seen_basis = 'observed' and a non-null first_seen_at. Legacy rows (first_seen_basis = 'legacy_baseline' or null first_seen_at) are excluded from new counts, new facets and first-seen latency even when a legacy marker was initialized or a legacy id appears in new_job_ids.";
 
 export const SOURCE_BASELINE_ROTATION_DEFINITION =
-  "Cursor rotation follows dispatch-cursor.ts: canonical tasks are active companies ordered by created_at asc, id asc, with local before global; a run resumes after the last contiguous started task and a full rotation starts/ends at a canonical wrap, with every canonical task started at least once inside the segment.";
+  "Cursor rotation follows dispatch-cursor.ts: canonical tasks are active companies ordered by created_at asc, id asc, with local before global; the first in-window run infers its cyclic start from its contiguous attempt set, later runs resume after the last contiguous started task, and a full rotation starts/ends at a canonical wrap with every canonical task started at least once inside the segment. Coverage uses the current active catalog snapshot, so sources deactivated mid-window appear only as orphans.";
 
 export const SOURCE_BASELINE_FACET_DEFINITION =
   "DE facets use raw_jobs.country_code normalized through the existing country-code helper; student facets use raw_jobs.employment_types and the existing student-evidence helper. No Gemini review, user profile or per-user filtering is applied.";

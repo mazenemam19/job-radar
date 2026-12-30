@@ -78,6 +78,28 @@ function selectorSourceFiles(): string[] {
   return [...cronFiles, "src/lib/runner.ts", "src/lib/ats-bridge.ts", "src/app/api/cron/route.ts"];
 }
 
+function productionSourceFiles(dir = path.join(process.cwd(), "src")): string[] {
+  const files: string[] = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (entry.name === "__tests__") continue;
+    const fullPath = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      files.push(...productionSourceFiles(fullPath));
+    } else if (entry.isFile() && /\.(ts|tsx)$/.test(entry.name)) {
+      files.push(path.relative(process.cwd(), fullPath).split(path.sep).join("/"));
+    }
+  }
+  return files;
+}
+
+function isReportModulePath(relativePath: string): boolean {
+  return (
+    relativePath.startsWith("src/lib/source-baseline-") ||
+    relativePath === "src/scripts/source-baseline-report.ts" ||
+    relativePath === "src/lib/database.types.ts"
+  );
+}
+
 describe("source_schedule_state is never read by production task selection", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -85,10 +107,17 @@ describe("source_schedule_state is never read by production task selection", () 
     accessedTables.length = 0;
   });
 
-  it("static guarantee: selection and ingestion modules never reference the table", () => {
-    for (const relativePath of selectorSourceFiles()) {
+  it("static guarantee: only baseline report modules reference the table and selectors never import them", () => {
+    const files = productionSourceFiles();
+    expect(files.length).toBeGreaterThan(50);
+    for (const relativePath of files) {
+      if (isReportModulePath(relativePath)) continue;
       const source = readFileSync(path.join(process.cwd(), relativePath), "utf8");
       expect(source, relativePath).not.toContain("source_schedule_state");
+    }
+    for (const relativePath of selectorSourceFiles()) {
+      const source = readFileSync(path.join(process.cwd(), relativePath), "utf8");
+      expect(source, relativePath).not.toContain("source-baseline-");
     }
   });
 

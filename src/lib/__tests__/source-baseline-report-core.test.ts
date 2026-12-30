@@ -119,9 +119,7 @@ describe("frozen source baseline report core", () => {
     expect(report.evidenceGate.completeRotationCount).toBe(2);
     expect(report.evidenceGate.windowSatisfied).toBe(true);
     expect(report.evidenceGate.rotationsSatisfied).toBe(false);
-    expect(report.evidenceGate.reasons).toContain(
-      "Complete cursor rotations 2; 4 are required.",
-    );
+    expect(report.evidenceGate.reasons).toContain("Complete cursor rotations 2; 4 are required.");
     expect(report.insights.join("\n")).toContain("Evidence gate unmet");
     expect(report.insights.join("\n")).toContain("legacy or null-first-seen");
     expect(report.insights.join("\n")).toContain("Historical 33-run snapshot");

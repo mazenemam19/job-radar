@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import {
   addAttemptToAccumulator,
   compareAttempts,
@@ -7,11 +8,7 @@ import {
   type AttemptEntry,
 } from "./source-baseline-attempts";
 import { postingCompare, resolveNewJobs } from "./source-baseline-new-jobs";
-import {
-  buildCohorts,
-  buildLatency,
-  buildSourceRows,
-} from "./source-baseline-source-metrics";
+import { buildCohorts, buildLatency, buildSourceRows } from "./source-baseline-source-metrics";
 import { buildRotationCoverage } from "./source-baseline-rotation";
 import {
   buildBackgroundRelevantDiscoveries,
@@ -52,6 +49,84 @@ function postingMap(
     map.set(posting.jobId, posting);
   }
   return map;
+}
+
+function canonicalPostingForDigest(posting: SourceBaselinePostingFact | undefined) {
+  if (!posting) return null;
+  return {
+    jobId: posting.jobId,
+    postedAt: posting.postedAt,
+    firstSeenAt: posting.firstSeenAt,
+    firstSeenBasis: posting.firstSeenBasis,
+    dateUnknown: posting.dateUnknown,
+    countryCode: posting.countryCode,
+    employmentTypes: [...posting.employmentTypes].sort(),
+    title: posting.title,
+    description: posting.description,
+  };
+}
+
+function canonicalCatalogForDigest(catalog: SourceBaselineReportInput["catalog"]) {
+  return [...(catalog ?? [])]
+    .map((source) => ({
+      companyId: source.companyId,
+      companyName: source.companyName,
+      atsType: source.atsType,
+      slug: source.slug,
+      createdAt: source.createdAt,
+      pipelineLocal: source.pipelineLocal,
+      pipelineGlobal: source.pipelineGlobal,
+      isActive: source.isActive,
+    }))
+    .sort((left, right) => {
+      const leftKey = JSON.stringify(left);
+      const rightKey = JSON.stringify(right);
+      return leftKey < rightKey ? -1 : leftKey > rightKey ? 1 : 0;
+    });
+}
+
+function computeInputsDigest(
+  inWindowAttempts: SourceBaselineReportInput["attempts"],
+  postings: Map<string, SourceBaselinePostingFact>,
+  catalog: SourceBaselineReportInput["catalog"],
+): string {
+  const referencedPostingIds = Array.from(
+    new Set(inWindowAttempts.flatMap((attempt) => attempt.newJobIds)),
+  ).sort();
+  const payload = {
+    attempts: inWindowAttempts,
+    postings: referencedPostingIds.map((jobId) => canonicalPostingForDigest(postings.get(jobId))),
+    catalog: canonicalCatalogForDigest(catalog),
+  };
+  const digest = createHash("sha256").update(JSON.stringify(payload)).digest("hex");
+  return `sha256:${digest}`;
+}
+
+function snapshotMetadata(
+  inWindowAttempts: SourceBaselineReportInput["attempts"],
+  postings: Map<string, SourceBaselinePostingFact>,
+  catalog: SourceBaselineReportInput["catalog"],
+) {
+  return {
+    inputsDigest: computeInputsDigest(inWindowAttempts, postings, catalog),
+    digestScope:
+      "in-window source_fetch_attempts rows, referenced raw_jobs posting facts, and current ats_companies catalog snapshot",
+    immutableFields: [
+      "source_fetch_attempts.*",
+      "raw_jobs.first_seen_at",
+      "raw_jobs.first_seen_basis",
+    ],
+    mutableFields: [
+      "raw_jobs.title",
+      "raw_jobs.description",
+      "raw_jobs.posted_at",
+      "raw_jobs.country_code",
+      "raw_jobs.employment_types",
+      "ats_companies current snapshot",
+    ],
+    reproducibilityNote:
+      "Attempt facts and first-seen lineage columns are frozen per window; posting facets, first-seen latency, and catalog coverage are recomputed from live raw_jobs/ats_companies reads, so later ingestion can change those values. Compare snapshot.inputsDigest between runs to detect input drift.",
+  };
 }
 
 function sumEntries(entries: AttemptEntry[]) {
@@ -103,6 +178,7 @@ export function buildSourceBaselineReport(input: SourceBaselineReportInput): Sou
     outputVersion: SOURCE_BASELINE_OUTPUT_VERSION,
     generatedAt: new Date(Date.parse(generatedAt)).toISOString(),
     readOnly: true,
+    snapshot: snapshotMetadata(inWindowAttempts, postings, input.catalog),
     window: {
       start: window.start,
       end: window.end,

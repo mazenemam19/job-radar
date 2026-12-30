@@ -126,11 +126,20 @@ export interface SourceBaselineQueryMetadata {
   };
 }
 
+export interface SourceBaselineSnapshotMetadata {
+  inputsDigest: string;
+  digestScope: string;
+  immutableFields: string[];
+  mutableFields: string[];
+  reproducibilityNote: string;
+}
+
 export interface SourceBaselineReport {
   reportVersion: typeof SOURCE_BASELINE_REPORT_VERSION;
   outputVersion: typeof SOURCE_BASELINE_OUTPUT_VERSION;
   generatedAt: string;
   readOnly: true;
+  snapshot: SourceBaselineSnapshotMetadata;
   window: {
     start: string;
     end: string;

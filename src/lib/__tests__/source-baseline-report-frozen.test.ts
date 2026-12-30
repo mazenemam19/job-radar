@@ -69,6 +69,29 @@ describe("frozen source baseline window invariants", () => {
     );
   });
 
+  it("records an input digest and documents mutable posting/catalog snapshot fields", () => {
+    const baseline = buildFixtureReport();
+    const mutatedPostings = fixturePostings().map((posting) =>
+      posting.jobId === "job-de-student"
+        ? { ...posting, title: "Mutated title", employmentTypes: [] }
+        : posting,
+    );
+    const mutated = buildSourceBaselineReport({
+      windowStart: WINDOW_START,
+      windowEnd: WINDOW_END,
+      generatedAt: WINDOW_END,
+      attempts: fixtureAttempts(),
+      postings: mutatedPostings,
+      catalog: fixtureCatalog(),
+    });
+
+    expect(baseline.snapshot.inputsDigest).toMatch(/^sha256:[0-9a-f]{64}$/);
+    expect(baseline.snapshot.mutableFields).toContain("raw_jobs.employment_types");
+    expect(baseline.snapshot.reproducibilityNote).toContain("inputsDigest");
+    expect(mutated.snapshot.inputsDigest).not.toBe(baseline.snapshot.inputsDigest);
+    expect(mutated.snapshot.immutableFields).toEqual(baseline.snapshot.immutableFields);
+  });
+
   it("uses inclusive UTC boundaries and reports unavailable rotation coverage without a catalog", () => {
     const report = buildSourceBaselineReport({
       windowStart: WINDOW_START,
@@ -114,5 +137,12 @@ describe("frozen source baseline window invariants", () => {
         attempts: [],
       }),
     ).toThrow("windowStart before windowEnd");
+    expect(() =>
+      buildSourceBaselineReport({
+        windowStart: "2026-12-01T00:00:00",
+        windowEnd: WINDOW_END,
+        attempts: [],
+      }),
+    ).toThrow("explicit UTC timestamps");
   });
 });

@@ -20,6 +20,8 @@ export interface NormalizedSourceBaselineWindow {
   durationDays: number;
 }
 
+const ZONED_TIMESTAMP_PATTERN = /(?:Z|[+-]\d{2}:\d{2})$/i;
+
 export function normalizeSourceBaselineWindow(
   windowStart: string,
   windowEnd: string,
@@ -28,6 +30,14 @@ export function normalizeSourceBaselineWindow(
   const endMs = Date.parse(windowEnd);
   if (!Number.isFinite(startMs) || !Number.isFinite(endMs)) {
     throw new Error("Source baseline report requires valid windowStart and windowEnd timestamps");
+  }
+  if (
+    !ZONED_TIMESTAMP_PATTERN.test(windowStart.trim()) ||
+    !ZONED_TIMESTAMP_PATTERN.test(windowEnd.trim())
+  ) {
+    throw new Error(
+      "Source baseline report requires explicit UTC timestamps with Z or numeric offset",
+    );
   }
   if (startMs >= endMs) {
     throw new Error("Source baseline report requires windowStart before windowEnd");

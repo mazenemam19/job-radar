@@ -1,8 +1,7 @@
 import { didStart, selectedAtMs } from "./source-baseline-attempts";
+import { inferFirstRunStartIndex } from "./source-baseline-rotation-start";
 import type { SourceBaselineCatalogSource } from "./source-baseline-report-types";
-import {
-  SOURCE_BASELINE_ROTATION_DEFINITION,
-} from "./source-baseline-report-types";
+import { SOURCE_BASELINE_ROTATION_DEFINITION } from "./source-baseline-report-types";
 import type {
   SourceBaselineRotation,
   SourceBaselineRotationCoverage,
@@ -11,6 +10,7 @@ import type {
 import {
   sourceFetchAttemptTaskKey,
   type SourceFetchAttemptRecord,
+  type SourceFetchAttemptState,
 } from "./cron/source-fetch-attempt-types";
 import type { ATSType, JobMode } from "./types";
 
@@ -108,7 +108,10 @@ function rotationPerSourceCounts(task: CanonicalTask): SourceBaselineRotationPer
   };
 }
 
-function incrementStateCount(counts: SourceBaselineRotationPerSource, state: string): void {
+function incrementStateCount(
+  counts: SourceBaselineRotationPerSource,
+  state: SourceFetchAttemptState,
+): void {
   if (state === "succeeded") counts.succeededCount += 1;
   else if (state === "empty") counts.emptyCount += 1;
   else if (state === "failed") counts.failedCount += 1;
@@ -140,10 +143,12 @@ function appendAttempt(
   runId: string,
   item: MappedAttempt,
   task: CanonicalTask,
+  taskCount: number,
 ): void {
   if (
     state.currentSegment &&
     state.previousCanonicalIndex !== null &&
+    state.previousCanonicalIndex === taskCount - 1 &&
     item.index < state.previousCanonicalIndex
   ) {
     state.segments.push(state.currentSegment);
@@ -229,8 +234,7 @@ function finalizeRotation(
     runIds: [...segment.runIds],
     firstAttemptAt: new Date(segment.firstAttemptAtMs).toISOString(),
     lastAttemptAt: new Date(segment.lastAttemptAtMs).toISOString(),
-    complete:
-      taskCount > 0 && canonicalTasks.every((task) => segment.coveredStarted.has(task.key)),
+    complete: taskCount > 0 && canonicalTasks.every((task) => segment.coveredStarted.has(task.key)),
     canonicalTaskCount: taskCount,
     selectedTaskCount: segment.coveredSelected.size,
     startedTaskCount: segment.coveredStarted.size,
@@ -261,9 +265,8 @@ export function buildRotationCoverage(
   }
   const canonicalTasks = buildCanonicalTasks(catalog);
   const taskCount = canonicalTasks.length;
-  const canonicalByKey = new Map(
-    canonicalTasks.map((task, index) => [task.key, { task, index }]),
-  );
+  const canonicalByKey = new Map(canonicalTasks.map((task, index) => [task.key, { task, index }]));
+  const taskIndexByKey = new Map(canonicalTasks.map((task, index) => [task.key, index]));
   const orphanTaskKeys = new Set<string>();
   const traversal: TraversalState = {
     segments: [],
@@ -273,19 +276,18 @@ export function buildRotationCoverage(
   let cursorIndex = -1;
 
   for (const run of groupRuns(attempts)) {
-    const startIndex = taskCount > 0 ? (cursorIndex + 1 + taskCount) % taskCount : 0;
-    const mapped = mapRunAttempts(
-      run,
-      taskCount,
-      startIndex,
-      canonicalByKey,
-      orphanTaskKeys,
-    );
+    const startIndex =
+      cursorIndex === -1
+        ? inferFirstRunStartIndex(run.attempts, taskIndexByKey, taskCount)
+        : taskCount > 0
+          ? (cursorIndex + 1 + taskCount) % taskCount
+          : 0;
+    const mapped = mapRunAttempts(run, taskCount, startIndex, canonicalByKey, orphanTaskKeys);
     for (const item of mapped) {
       const found = canonicalByKey.get(
         sourceFetchAttemptTaskKey(item.attempt.companyId, item.attempt.mode),
       );
-      if (found) appendAttempt(traversal, run.runId, item, found.task);
+      if (found) appendAttempt(traversal, run.runId, item, found.task, taskCount);
     }
     cursorIndex = advanceCursor(mapped, cursorIndex);
   }

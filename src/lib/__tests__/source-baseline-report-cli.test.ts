@@ -11,9 +11,7 @@ const WINDOW_END = "2026-12-15T00:00:00.000Z";
 describe("frozen baseline report CLI", () => {
   it("requires explicit valid UTC window arguments and normalizes to ISO UTC", () => {
     expect(() => parseSourceBaselineReportArgs([])).toThrow("Usage:");
-    expect(() =>
-      parseSourceBaselineReportArgs(["--window-start", WINDOW_START]),
-    ).toThrow("Usage:");
+    expect(() => parseSourceBaselineReportArgs(["--window-start", WINDOW_START])).toThrow("Usage:");
     expect(() =>
       parseSourceBaselineReportArgs([
         "--window-start",
@@ -23,12 +21,7 @@ describe("frozen baseline report CLI", () => {
       ]),
     ).toThrow("windowStart before windowEnd");
     expect(() =>
-      parseSourceBaselineReportArgs([
-        "--window-start",
-        "not-a-date",
-        "--window-end",
-        WINDOW_END,
-      ]),
+      parseSourceBaselineReportArgs(["--window-start", "not-a-date", "--window-end", WINDOW_END]),
     ).toThrow("valid windowStart and windowEnd");
     expect(() =>
       parseSourceBaselineReportArgs([
@@ -106,26 +99,17 @@ describe("frozen baseline report CLI", () => {
     const stdout: string[] = [];
 
     const result = await runSourceBaselineReportCli(
-      [
-        "--window-start",
-        WINDOW_START,
-        "--window-end",
-        WINDOW_END,
-        "--output",
-        "baseline.json",
-      ],
+      ["--window-start", WINDOW_START, "--window-end", WINDOW_END, "--output", "baseline.json"],
       {
         generateReport,
         writeFile,
         writeStdout: (text) => stdout.push(text),
-        now: () => WINDOW_END,
       },
     );
 
     expect(generateReport).toHaveBeenCalledWith({
       windowStart: WINDOW_START,
       windowEnd: WINDOW_END,
-      generatedAt: WINDOW_END,
     });
     expect(result.dryRun).toBe(false);
     expect(result.report).toBe(report);
@@ -134,5 +118,37 @@ describe("frozen baseline report CLI", () => {
     expect(writeFile.mock.calls[0][0]).toBe("baseline.json");
     expect(writeFile.mock.calls[0][1]).toBe(`${JSON.stringify(report, null, 2)}\n`);
     expect(JSON.parse(stdout[0]).window.start).toBe(WINDOW_START);
+  });
+
+  it("defaults generatedAt to the frozen window end instead of the wall clock", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2031-01-01T00:00:00.000Z"));
+    try {
+      const stdout: string[] = [];
+      const result = await runSourceBaselineReportCli(
+        ["--window-start", WINDOW_START, "--window-end", WINDOW_END],
+        {
+          generateReport: async (options) =>
+            buildSourceBaselineReport({ ...options, attempts: [] }),
+          writeFile: vi.fn(),
+          writeStdout: (text) => stdout.push(text),
+        },
+      );
+      expect(result.report?.generatedAt).toBe(WINDOW_END);
+      expect(JSON.parse(stdout[0]).generatedAt).toBe(WINDOW_END);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("rejects unzoned window timestamps instead of using the process timezone", () => {
+    expect(() =>
+      parseSourceBaselineReportArgs([
+        "--window-start",
+        "2026-12-01T00:00:00",
+        "--window-end",
+        WINDOW_END,
+      ]),
+    ).toThrow("explicit UTC timestamps");
   });
 });

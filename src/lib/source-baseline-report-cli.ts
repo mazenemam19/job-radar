@@ -39,11 +39,9 @@ export interface SourceBaselineCliDependencies {
   generateReport: (options: {
     windowStart: string;
     windowEnd: string;
-    generatedAt?: string;
   }) => Promise<SourceBaselineReport>;
   writeFile: (path: string, content: string) => void;
   writeStdout: (text: string) => void;
-  now?: () => string;
 }
 
 export interface SourceBaselineCliResult {
@@ -52,9 +50,7 @@ export interface SourceBaselineCliResult {
   dryRun: boolean;
 }
 
-export function parseSourceBaselineReportArgs(
-  argv: readonly string[],
-): SourceBaselineCliArgs {
+export function parseSourceBaselineReportArgs(argv: readonly string[]): SourceBaselineCliArgs {
   let windowStart: string | null = null;
   let windowEnd: string | null = null;
   let outputPath: string | null = null;
@@ -127,7 +123,6 @@ export async function runSourceBaselineReportCli(
   const report = await dependencies.generateReport({
     windowStart: args.windowStart,
     windowEnd: args.windowEnd,
-    generatedAt: dependencies.now ? dependencies.now() : undefined,
   });
   const serialized = JSON.stringify(report, null, 2);
   dependencies.writeStdout(serialized);

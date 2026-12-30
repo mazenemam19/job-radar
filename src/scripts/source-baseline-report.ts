@@ -31,7 +31,6 @@ async function main(): Promise<void> {
     generateReport: (options) => generateSourceBaselineReport(createReadOnlyDb(), options),
     writeFile: (path, content) => writeFileSync(path, content, "utf8"),
     writeStdout: (text) => console.log(text),
-    now: () => new Date().toISOString(),
   });
   if (result.wroteOutputPath) {
     console.error(`Wrote frozen baseline report to ${result.wroteOutputPath}`);
