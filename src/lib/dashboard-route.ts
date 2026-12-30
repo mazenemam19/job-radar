@@ -1,5 +1,6 @@
 import { filterJobsWithGemini } from "@/lib/gemini";
 import { explainSearchProfileMatch } from "@/lib/search-profile-match";
+import { passesQuickTextCandidate } from "@/lib/quick-text-match";
 import { scoreJob, mergeJobs, passesSettingsGate, passesGlobalModeGate } from "@/lib/scoring";
 import type { RawJob, ScoredJob, PipelineLog, ResolvedSettings } from "@/lib/types";
 import type { RawJobsFunnel } from "@/lib/raw-jobs-query";
@@ -26,35 +27,6 @@ export function shouldServeDashboardCache(cacheIsFresh: boolean, forceRebuild: b
  *  "confirmed" means. */
 export function hasLocationToConfirm(settings: ResolvedSettings): boolean {
   return (settings.search_profile?.locations.length ?? 0) > 0;
-}
-
-function normalizeText(text: string): string {
-  return text.toLowerCase().replace(/\s+/g, " ");
-}
-
-/**
- * A fast, deliberately broad candidate check before the regex-heavy exact
- * gates. Any exact word-boundary match remains a substring after whitespace
- * normalization, so this cannot discard a job that the exact gates would pass.
- */
-function hasQuickCandidate(text: string, terms: string[]): boolean {
-  return terms.some((term) => {
-    const normalizedTerm = normalizeText(term).trim();
-    return normalizedTerm.length > 0 && text.includes(normalizedTerm);
-  });
-}
-
-function passesQuickTextCandidate(
-  job: RawJob,
-  requiredTerms: string[],
-  skillTerms: string[],
-): boolean {
-  const combinedText = normalizeText(`${job.title} ${job.description} ${job.location}`);
-  const description = normalizeText(job.description);
-  const hasRequiredTerm =
-    requiredTerms.length === 0 || hasQuickCandidate(combinedText, requiredTerms);
-
-  return hasRequiredTerm && hasQuickCandidate(description, skillTerms);
 }
 
 /**
