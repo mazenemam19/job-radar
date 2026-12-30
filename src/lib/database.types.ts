@@ -300,6 +300,7 @@ export type Database = {
           ats_type: string | null;
           city: string | null;
           company: string;
+          content_hash: string | null;
           country: string;
           country_code: string | null;
           country_flag: string;
@@ -308,13 +309,19 @@ export type Database = {
           description: string;
           employment_types: string[];
           fetched_at: string;
+          first_seen_at: string | null;
+          first_seen_basis: string;
           id: string;
           is_remote: boolean;
           language_evidence: string | null;
           language_requirements: string[];
+          last_changed_at: string | null;
+          last_seen_at: string | null;
+          last_seen_run_id: string | null;
           location: string;
           mode: string;
           posted_at: string | null;
+          revision_count: number;
           salary: string | null;
           source_country_code: string | null;
           source_location: string | null;
@@ -331,6 +338,7 @@ export type Database = {
           ats_type?: string | null;
           city?: string | null;
           company: string;
+          content_hash?: string | null;
           country: string;
           country_code?: string | null;
           country_flag: string;
@@ -339,13 +347,19 @@ export type Database = {
           description: string;
           employment_types?: string[];
           fetched_at?: string;
+          first_seen_at?: string | null;
+          first_seen_basis?: string;
           id: string;
           is_remote?: boolean;
           language_evidence?: string | null;
           language_requirements?: string[];
+          last_changed_at?: string | null;
+          last_seen_at?: string | null;
+          last_seen_run_id?: string | null;
           location: string;
           mode: string;
           posted_at?: string | null;
+          revision_count?: number;
           salary?: string | null;
           source_country_code?: string | null;
           source_location?: string | null;
@@ -361,6 +375,7 @@ export type Database = {
           ats_type?: string | null;
           city?: string | null;
           company?: string;
+          content_hash?: string | null;
           country?: string;
           country_code?: string | null;
           country_flag?: string;
@@ -369,13 +384,19 @@ export type Database = {
           description?: string;
           employment_types?: string[];
           fetched_at?: string;
+          first_seen_at?: string | null;
+          first_seen_basis?: string;
           id?: string;
           is_remote?: boolean;
           language_evidence?: string | null;
           language_requirements?: string[];
+          last_changed_at?: string | null;
+          last_seen_at?: string | null;
+          last_seen_run_id?: string | null;
           location?: string;
           mode?: string;
           posted_at?: string | null;
+          revision_count?: number;
           salary?: string | null;
           source_country_code?: string | null;
           source_location?: string | null;
@@ -829,6 +850,13 @@ export type Database = {
         Returns: undefined;
       };
       jr_substring_pattern: { Args: { terms: string[] }; Returns: string };
+      jr_upsert_raw_jobs: {
+        Args: { p_rows: Json; p_run_id?: string };
+        Returns: {
+          job_id: string;
+          outcome: string;
+        }[];
+      };
       jr_word_boundary_pattern: { Args: { terms: string[] }; Returns: string };
     };
     Enums: {

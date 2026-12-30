@@ -48,7 +48,7 @@ describe("/api/cron authorization and overlap protection", () => {
     const response = await POST(request("POST", "Bearer cron-secret"));
 
     expect(response.status).toBe(200);
-    expect(mockRunCronJob).toHaveBeenCalledWith("github_actions");
+    expect(mockRunCronJob).toHaveBeenCalledWith("github_actions", { runId: "lock-token" });
     expect(mockRequireAdmin).not.toHaveBeenCalled();
     expect(mockReleaseCronRunLock).toHaveBeenCalledWith(mockAdminDb, { token: "lock-token" });
     await expect(response.json()).resolves.toMatchObject({
@@ -68,7 +68,7 @@ describe("/api/cron authorization and overlap protection", () => {
     const response = await POST(request("POST"));
 
     expect(response.status).toBe(200);
-    expect(mockRunCronJob).toHaveBeenCalledWith("manual");
+    expect(mockRunCronJob).toHaveBeenCalledWith("manual", { runId: "lock-token" });
   });
 
   it("rejects an unauthenticated POST that does not have the cron secret", async () => {

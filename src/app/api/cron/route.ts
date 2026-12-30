@@ -68,7 +68,7 @@ async function handler(request: NextRequest) {
       );
     }
 
-    const result = await runCronJob(authorization.trigger);
+    const result = await runCronJob(authorization.trigger, { runId: lock.token });
 
     return NextResponse.json({
       ok: true,

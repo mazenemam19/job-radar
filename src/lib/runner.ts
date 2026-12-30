@@ -1,6 +1,7 @@
+import { randomUUID } from "crypto";
 import { createAdminClient } from "./supabase/admin";
 import { fetchAllCompanyJobs } from "./cron/fetch-jobs";
-import { upsertRawJobs } from "./cron/upsert-raw-jobs";
+import { upsertRawJobsWithOutcomes } from "./cron/upsert-raw-jobs";
 import { pruneStaleUntrackedRawJobs } from "./cron/prune-raw-jobs";
 import { sendScanNotifications } from "./cron/send-scan-notifications";
 import {
@@ -27,6 +28,11 @@ function pushError(errors: string[], message: string | null): void {
   if (message) errors.push(message);
 }
 
+function resolveRunId(options?: { runId?: string | null }): string {
+  const trimmed = options?.runId?.trim();
+  return trimmed ? trimmed : randomUUID();
+}
+
 /**
  * Runs the global cron job:
  *  1. Fetches one bounded, rotating batch of active companies
@@ -41,10 +47,12 @@ function pushError(errors: string[], message: string | null): void {
  */
 export async function runCronJob(
   trigger: "github_actions" | "vercel_cron" | "manual",
+  options?: { runId?: string | null },
 ): Promise<CronRunResult> {
   const db = createAdminClient();
   const startMs = Date.now();
-  console.log(`[cron] run started (trigger=${trigger})`);
+  const runId = resolveRunId(options);
+  console.log(`[cron] run started (trigger=${trigger}, run_id=${runId})`);
 
   const { data: companies, error: companiesError } = await db
     .from("ats_companies")
@@ -90,8 +98,16 @@ export async function runCronJob(
     `[cron] fetch phase done: ${allJobs.length} jobs, ${errors.length} errors, ${warnings.length} warnings (+${Date.now() - startMs}ms)`,
   );
 
-  errors.push(...(await upsertRawJobs(db, allJobs)));
-  console.log(`[cron] upsert done (+${Date.now() - startMs}ms)`);
+  const upsertReport = await upsertRawJobsWithOutcomes(db, allJobs, { runId });
+  errors.push(...upsertReport.errors);
+  const insertedCount = upsertReport.outcomes.filter((row) => row.outcome === "inserted").length;
+  const changedCount = upsertReport.outcomes.filter((row) => row.outcome === "changed").length;
+  const unchangedCount = upsertReport.outcomes.filter((row) => row.outcome === "unchanged").length;
+  console.log(
+    `[cron] upsert done: inserted=${insertedCount} changed=${changedCount} unchanged=${unchangedCount} ` +
+      `non_persisted=${upsertReport.nonPersistedIds.length} lineage=${upsertReport.lineageEnabled} ` +
+      `(+${Date.now() - startMs}ms)`,
+  );
 
   const prune = await pruneStaleUntrackedRawJobs(db);
   if (!prune.ok) {

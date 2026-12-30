@@ -41,7 +41,16 @@ interface ChainMock extends PromiseLike<{ data: unknown; error: unknown }> {
 
 const mockDb = {
   from: vi.fn(),
+  rpc: vi.fn(),
 };
+
+mockDb.rpc.mockImplementation(async (name: string, args: { p_rows?: { id: string }[] }) => {
+  if (name !== "jr_upsert_raw_jobs") return { data: null, error: null };
+  return {
+    data: (args.p_rows ?? []).map((row) => ({ job_id: row.id, outcome: "inserted" })),
+    error: null,
+  };
+});
 
 function makeChain(data: unknown, error: unknown = null): ChainMock {
   const resolve = () => Promise.resolve({ data, error });
