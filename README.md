@@ -47,10 +47,13 @@ locations, your source-country visibility, and the dashboard's per-user tab
 grouping decide which matches you see and where they land — two users with
 different profiles see different "local" results from the same pool.
 
-Companies are sourced through fourteen ingest paths — Greenhouse, Lever, Ashby,
+Companies are sourced through fifteen ingest paths — Greenhouse, Lever, Ashby,
 Workable, Teamtailor, Breezy, SmartRecruiters, BambooHR, and the Remotive,
 RemoteOK, Himalayas, Arbeitnow, WeWorkRemotely, and Working Nomads job boards
-(board-level connectors: one catalog row each, many hiring companies). New companies can be submitted publicly at
+(board-level connectors: one catalog row each, many hiring companies), plus
+FAU Jobs (Friedrich-Alexander-Universität's jobs RSS feed, a single-employer
+feed-only ingest: title, link, and posting date only, with no description or
+location and no HTML detail fetch). New companies can be submitted publicly at
 `/submit` and approved by an admin at `/admin/submissions`.
 
 The interface is available in English and German (language toggle in the
@@ -180,6 +183,11 @@ Non-exhaustive — see ARCHITECTURE §13 for the full variable contract.
 `/admin` (role-gated via `user_profiles.role = 'admin'`): overview stats,
 user management, company management, global defaults, pending submissions,
 Workable rate-limit status, and a lock-protected manual cron rerun.
+
+Admin-only read-only diagnostic route: `GET /api/admin/student-attribution`
+returns the student-matching gate attribution report over a frozen Germany-pilot
+profile (`germany_pilot_defaults`) with no connector, Gemini, cron, email, or
+database writes.
 
 ---
 

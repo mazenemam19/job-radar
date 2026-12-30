@@ -6,6 +6,59 @@ All notable changes to this project are documented in this file.
 
 ### Added
 
+- FAU Jobs connector (#166, single-employer feed source): `src/lib/sources/ats/fau.ts`
+  makes one bounded pull of Friedrich-Alexander-Universität Erlangen-Nürnberg's public
+  jobs RSS feed (`GET https://www.jobs.fau.de/jobs/feed/`, WordPress RSS 2.0, ~32 items,
+  no pagination, 2 MB response cap) with linear non-backtracking item/tag scans,
+  CDATA/entity decoding and malformed-entry guards. Feed-only by recorded decision: items
+  carry only title, link, guid, and pubDate (company "FAU", `source_name` "FAU Jobs",
+  location empty → "Unknown location", empty description, no workplace/employment/salary
+  guess, no HTML detail-page fetch or anti-bot bypass; older feed items included,
+  matching is title-only). Compact id `${mode}_fau_${slug}` from the `/jobs/<slug>` path
+  segment with a 16-hex sha256 fallback; registration in `ats-bridge.ts`,
+  `ATSType`/`VALID_ATS`, `ats-utils.ts`, and idempotent catalog migration
+  `20261230100000_add_fau_jobs_source.sql` (`ats_companies_ats_check` extended with
+  `fau`, FAU Jobs catalog row Germany / DE flag / global pipeline).
+- Student matching gate attribution and read-only report (#177):
+  `src/lib/quick-text-match.ts` shares the existing quick-text helpers (imported by
+  `dashboard-route.ts`), while `student-attribution-types.ts`, `student-attribution.ts`,
+  `student-attribution-cohort.ts`, and `student-attribution-report.ts` expose a pure
+  `evaluateJobAttribution(job, settings, options?)` API over the existing gates without
+  changing matching or gate order — independent failure bitset plus per-gate evaluations
+  with meaningful matched terms (`getMeaningfulKeywordMatches` in `scoring.ts`, whole-word
+  helper shared), first sequential failure (`quick_required → quick_skill →
+  exact_seniority → title_exclusions → meaningful_required → blacklist →
+  meaningful_skills → global_region`), location/student-evidence outcomes, cohort
+  summaries keeping independent and sequential counters separate
+  (`sequentialReconcilesTotal`), and a reproducible timestamped report (`fetched →
+  effective_fresh → resolved_de → location_stage → pre_gemini → gemini → scored_final`,
+  aggregated by ATS/source/country/student evidence/employment types; Gemini and
+  scored-final stages are null with `unknownReason` unless decisions are supplied;
+  settings arrays/keys/user identifiers excluded). Admin-only read-only
+  `GET /api/admin/student-attribution` (`requireAdmin`) runs the report against
+  `default_settings` via `resolveReportSettings` (`settings.ts`) with
+  `GERMANY_PILOT_SEARCH_PROFILE`, labeled `germany_pilot_defaults`; the effective-date
+  fresh cutoff is applied in SQL before a `limit(2001)` read, sliced to 2,000 with
+  `query: { jobLimit, truncated }`, and no connector/Gemini/cron/email calls or writes
+  occur.
+- Raw-job acquisition lineage (#182): additive `raw_jobs` columns from migration
+  `20261230110000_raw_job_acquisition_lineage.sql` — nullable `first_seen_at` +
+  `first_seen_basis` (`observed` ↔ non-null `first_seen_at`, `legacy_baseline` ↔ NULL,
+  constraint-enforced), `last_seen_at`, `last_seen_run_id`, `content_hash`,
+  `revision_count` (default 0), `last_changed_at` — with pre-lineage rows kept honest
+  (`first_seen_at` NULL / `legacy_baseline`, `last_seen_at = coalesce(fetched_at,
+  created_at)`, `content_hash` NULL). Atomic `public.jr_upsert_raw_jobs(p_rows jsonb,
+  p_run_id text)` RPC (hardening migration `20261230130000_lineage_hardening.sql`;
+  EXECUTE only for `service_role`, lock loop ordered by id, NULL-hash guard,
+  version-prefix re-baseline) returns per-row `inserted`/`changed`/`unchanged` outcomes
+  and preserves `created_at`/`first_seen_*` on conflicts. `src/lib/cron/raw-job-lineage.ts`
+  computes `v1:<sha256>` over normalized substantive content (excluding observation
+  timestamps/run ids/counters and `date_unknown` fallback dates; resolved
+  work-authorization status shared with the writer); `upsertRawJobsWithOutcomes` chunks
+  by 500, threads `runId` from the `/api/cron` lock token through `runCronJob`, reports
+  `nonPersistedIds` for failed/skipped chunks, and keeps `upsertRawJobs` returning
+  errors; kill switch `RAW_JOB_LINEAGE_ENABLED` (default on; `0`/`false`/`off`/`no`
+  disables) falls back to the plain `raw_jobs` upsert with `lineageEnabled: false`.
 - `pnpm gen:types` / `pnpm check:db-types` (`scripts/gen-db-types.mjs`) — regenerate
   `src/lib/database.types.ts` from the live Supabase schema using a personal-access
   token from `.env.local`. The write-free `--check` mode is wired into
@@ -99,6 +152,25 @@ All notable changes to this project are documented in this file.
 
 ### Fixes
 
+- SmartRecruiters postings had empty descriptions (#178): the fetcher read
+  `jobAd.sections.jobDescription.content` while the documented `JobAdSection` contract
+  exposes `title` + `text`, so schema-valid blank details silently wrote empty text and
+  detail failures still reported source success. `smart-recruiters.ts` parses strict
+  `{ title, text }` sections in priority order (jobDescription → qualifications →
+  additionalInformation → companyDescription) with section labels and HTML stripping,
+  validates list/detail payloads strictly (`Invalid SmartRecruiters list response shape`
+  prevents detail fetches), and classifies every detail failure as
+  `network`/`http`/`json`/`schema`/`blank`: valid nonblank text is remembered through the
+  canonical `known-jobs.ts` seam (`smartRecruitersDescriptionKey`), prior nonblank text
+  survives as a stale fallback with current list metadata, and otherwise the posting is
+  deferred; a batch with nothing hydrated or stale returns `ok:false`
+  (`SmartRecruiters hydration failed for all N listed postings`). Aggregate warnings
+  through `FetcherResult.warnings` carry
+  `listed`/`hydrated`/`staleFallback`/`failed`/`deferred`/`blankInvalid` plus per-reason
+  counts (`http`/`network`/`json`/`schema`/`blank`). Employment type objects (`{ id,
+  label }`) normalize via `.label`; first-page enumeration and request ceilings are
+  unchanged (no TTL cache/pagination). See
+  `docs/solutions/bugs/2026-12-30-smartrecruiters-jobad-section-parsing.md`.
 - Workable's known-job description cache never hit for canonical rows (#169): `known-jobs.ts` keys the in-memory map by canonical `raw_jobs.id` (`workable_<40hex>`), while `workable.ts` queried it with the local `${mode}_workable_${slug}_${shortcode}` id before the bridge canonicalized, so every known posting still issued a detail request. `canonicalPostingId()` moved to the shared `src/lib/canonical-posting-id.ts` (no bridge import from the fetcher), `workable.ts` now looks up `canonicalPostingId(c.ats, id, r.url)` — the same identity the bridge persists — and tests use production-shaped canonical IDs asserting one list request + one detail request for a known+unseen pair.
 - Greenhouse postings whose board `location.name` is arrangement-only or a placeholder ("In-Office", "N/A") now fall back to the job's `offices` names — which the list endpoint already returned — instead of piling into "Location needs review" with `country_code NULL` (Cloudflare intern "In-Office" + offices ["Lisbon, Portugal"] → PT; Stripe "N/A" + offices ["US"] → US). The place-content check moved from `job-display.ts` to `job-normalization.ts` (`locationHasNoPlaceContent`) so the fetch layer and the display layer share one vocabulary (#137).
 - Multi-region feed location strings no longer pin a region name as the city: "Europe, EMEA, Germany, European timezones" resolves Germany/DE with `city = null` instead of city "Europe", which made the RPC's city predicate demand a literal match no city has and hid pan-European postings from location-targeting profiles (#70 review finding). Region tokens (europe, emea, asia, africa, middle east, north/south america, latam, apac) are excluded in `cleanCityCandidate`.
