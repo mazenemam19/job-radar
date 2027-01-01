@@ -512,6 +512,8 @@ p_run_id text)` RPC (hardening migration `20261230130000_lineage_hardening.sql`;
 
 ### Fixes
 
+- Monthly salary reminder workflow now runs Node with the `react-server`
+  condition so the standalone script can import the server-only email module.
 - Seniority eligibility gate now derives from the job title only (#180):
   `getMatchedLevels` in `src/lib/scoring.ts` matches `job.title` instead of
   `title + description`, so description mentions of `senior`/`staff`/`lead`/`architect`/
